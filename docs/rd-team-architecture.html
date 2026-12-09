@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>灵动小票待办 · 多 Agent 研发团队架构图</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    background: var(--background, #ffffff);
+    color: var(--foreground, #171717);
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+    line-height: 1.5;
+  }
+
+  .wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* 顶部统计概览条 */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 640px) {
+    .summary-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+  .stat-box {
+    background: var(--card, #f8fafc);
+    color: var(--card-foreground, #0f172a);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: var(--radius, 12px);
+    padding: 16px;
+  }
+  .stat-num {
+    font-size: 22px;
+    font-weight: 800;
+    font-family: var(--font-mono, ui-monospace, monospace);
+  }
+  .stat-lbl {
+    font-size: 12px;
+    color: var(--muted-foreground, #64748b);
+    margin-top: 2px;
+  }
+
+  /* 1. 树状组织架构图面板 */
+  .org-board {
+    background: var(--card, #f8fafc);
+    color: var(--card-foreground, #0f172a);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: var(--radius, 12px);
+    padding: 20px 16px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .sec-title {
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .sec-sub {
+    font-size: 12px;
+    color: var(--muted-foreground, #64748b);
+  }
+
+  /* 顶层总协调官节点 */
+  .chief-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .chief-card {
+    padding: 10px 20px;
+    border-radius: var(--radius, 12px);
+    background: var(--primary, #1e293b);
+    color: var(--primary-foreground, #ffffff);
+    font-weight: 700;
+    font-size: 13.5px;
+    text-align: center;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s ease;
+  }
+  .chief-card:hover { transform: translateY(-1px); }
+  .chief-card small {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    opacity: 0.82;
+    font-family: var(--font-mono, ui-monospace, monospace);
+  }
+
+  /* 树状连接线 */
+  .tree-stem {
+    width: 2px;
+    height: 16px;
+    background: var(--border, #cbd5e1);
+  }
+  .tree-bus {
+    width: 82%;
+    height: 2px;
+    background: var(--border, #cbd5e1);
+    margin-bottom: 12px;
+  }
+
+  /* 五大智能职能组网格 */
+  .pods-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 860px) {
+    .pods-grid { grid-template-columns: repeat(2, 1fr); }
+    .tree-bus { display: none; }
+  }
+  @media (max-width: 520px) {
+    .pods-grid { grid-template-columns: 1fr; }
+  }
+
+  .pod-col {
+    background: var(--background, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: calc(var(--radius, 12px) - 2px);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pod-header {
+    font-size: 12px;
+    font-weight: 800;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--pod-accent, #64748b);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pod-num {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10.5px;
+    opacity: 0.72;
+  }
+
+  /* 角色节点卡片（区分 Lead 负责人 vs Specialist 专员） */
+  .role-node {
+    width: 100%;
+    text-align: left;
+    padding: 8px 9px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border, #e2e8f0);
+    background: var(--card, #f8fafc);
+    color: var(--card-foreground, #0f172a);
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .role-node:hover {
+    background: var(--accent, #f1f5f9);
+    color: var(--accent-foreground, #0f172a);
+    transform: translateY(-1px);
+  }
+  .role-node.selected {
+    border-color: var(--pod-accent, #2563eb);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+  }
+
+  /* 负责人专属高亮徽章 */
+  .role-node.is-lead {
+    background: rgba(217, 119, 6, 0.10);
+    border-color: rgba(217, 119, 6, 0.45);
+  }
+  .lead-tag {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #d97706;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .spec-tag {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--muted, #e2e8f0);
+    color: var(--muted-foreground, #475569);
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+  .role-name {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .role-id {
+    font-size: 10px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    color: var(--muted-foreground, #64748b);
+    word-break: break-all;
+  }
+  .pod-connector {
+    width: 2px;
+    height: 8px;
+    background: var(--border, #cbd5e1);
+    margin: -4px auto;
+  }
+
+  /* 2. 交互式角色职责与负责人收口红线详情面板 */
+  .detail-panel {
+    background: var(--card, #f8fafc);
+    color: var(--card-foreground, #0f172a);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: var(--radius, 12px);
+    padding: 18px;
+  }
+  .detail-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+  }
+  .detail-title {
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .detail-code {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--muted, #e2e8f0);
+    color: var(--muted-foreground, #475569);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11.5px;
+  }
+  .detail-cols {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 16px;
+  }
+  @media (max-width: 640px) {
+    .detail-cols { grid-template-columns: 1fr; }
+  }
+  .detail-block h4 {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted-foreground, #64748b);
+    margin-bottom: 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .detail-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12.5px;
+  }
+  .detail-list li {
+    position: relative;
+    padding-left: 16px;
+  }
+  .detail-list li::before {
+    content: "•";
+    position: absolute;
+    left: 3px;
+    font-weight: 900;
+    color: var(--primary, #2563eb);
+  }
+  .veto-list li::before {
+    content: "✕";
+    color: #dc2626;
+    font-size: 11px;
+    top: 1px;
+  }
+
+  /* 3. 评审与收口四阶段闭环流程图 */
+  .flow-board {
+    background: var(--card, #f8fafc);
+    color: var(--card-foreground, #0f172a);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: var(--radius, 12px);
+    padding: 18px 16px;
+  }
+  .flow-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  @media (max-width: 680px) {
+    .flow-steps { grid-template-columns: repeat(2, 1fr); }
+  }
+  .flow-step {
+    background: var(--background, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 10px;
+    padding: 12px;
+    position: relative;
+  }
+  .flow-step.gate {
+    border-color: rgba(217, 119, 6, 0.55);
+    background: rgba(217, 119, 6, 0.06);
+  }
+  .flow-idx {
+    font-size: 11px;
+    font-weight: 800;
+    color: #d97706;
+    margin-bottom: 4px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+  }
+  .flow-name {
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .flow-desc {
+    font-size: 11.5px;
+    color: var(--muted-foreground, #64748b);
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- 顶部总览指标 -->
+  <div class="summary-strip">
+    <div class="stat-box">
+      <div class="stat-num">5 大组</div>
+      <div class="stat-lbl">专业研发职能分类 (Pods)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:#d97706">5 位负责人</div>
+      <div class="stat-lbl">每组标配 Lead 评审与收口</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">9 位专员</div>
+      <div class="stat-lbl">单一职责并行开发执行 Agent</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">AGENTS+Skill</div>
+      <div class="stat-lbl">常驻宪章 + 按需渐进加载</div>
+    </div>
+  </div>
+
+  <!-- 1. 树状组织拓扑图 -->
+  <div class="org-board">
+    <div class="sec-head">
+      <span class="sec-title">🏢 多 Agent 研发团队组织架构图（点击任意角色查看详细职责与收口红线）</span>
+      <span class="sec-sub">橙色节点为各智能分类「负责人 (Lead)」· 负责方案评审与交付收口</span>
+    </div>
+
+    <div class="chief-row">
+      <button type="button" class="chief-card" id="node-chief">
+        🎯 研发总协调官（主 Agent 兼任）
+        <small>chief-coordinator · 需求拆解 / 跨组契约对齐 / 汇总收口</small>
+      </button>
+      <div class="tree-stem"></div>
+      <div class="tree-bus"></div>
+    </div>
+
+    <div class="pods-grid" id="podsGrid"></div>
+  </div>
+
+  <!-- 2. 选中角色的职责详情与收口标准 -->
+  <div class="detail-panel" id="detailPanel"></div>
+
+  <!-- 3. 负责人评审与收口流水线 -->
+  <div class="flow-board">
+    <div class="sec-title">🛡️ 强制评审与收口工作流（Lead Sign-Off Pipeline）</div>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="flow-idx">STEP 01 · 契约先行</div>
+        <div class="flow-name">总控定界与派单</div>
+        <div class="flow-desc">总协调官拆解任务边界，锁定 IPC 类型与视觉 Token，按需激活对应职能组。</div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-idx">STEP 02 · 并行研发</div>
+        <div class="flow-name">领域专员分头实现</div>
+        <div class="flow-desc">各组执行专员在独立文件边界内并行编写 UI、前端交互、Electron 窗口或存储代码。</div>
+      </div>
+      <div class="flow-step gate">
+        <div class="flow-idx">STEP 03 · 分组收口 ★</div>
+        <div class="flow-name">分类负责人方案评审</div>
+        <div class="flow-desc">组内 Lead 逐条核查合理性与否决红线，输出 PASS 或打回 REWORK 修正，严禁裸交。</div>
+      </div>
+      <div class="flow-step gate">
+        <div class="flow-idx">STEP 04 · 终验准出 ★</div>
+        <div class="flow-name">质量负责人回归签字</div>
+        <div class="flow-desc">QA Lead 核验类型检查、单测覆盖与跨平台构建通过后，正式向用户交付成果。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const c1 = getComputedStyle(document.documentElement).getPropertyValue('--chart-1').trim() || '#059669';
+  const c2 = getComputedStyle(document.documentElement).getPropertyValue('--chart-2').trim() || '#2563eb';
+  const c3 = getComputedStyle(document.documentElement).getPropertyValue('--chart-3').trim() || '#7c3aed';
+  const c4 = getComputedStyle(document.documentElement).getPropertyValue('--chart-4').trim() || '#ea580c';
+  const c5 = getComputedStyle(document.documentElement).getPropertyValue('--chart-5').trim() || '#dc2626';
+
+  const CHIEF = {
+    id: "chief-coordinator",
+    title: "🎯 研发总协调官",
+    pod: "00 · 全局统筹层",
+    isLead: true,
+    duties: [
+      "接收并拆解用户需求，判断本次任务需要唤醒哪几个智能职能分类（Pod）",
+      "制定跨组接口契约（如主进程与渲染进程的 IPC 消息结构、共享状态字段）",
+      "调度各组专员并行执行，并强制收集各组负责人（Lead）的 [PASS / REWORK] 收口报告后统一交付"
+    ],
+    gates: [
+      "禁止跳过分类负责人直接把未经审查的专员代码合并交付",
+      "禁止多个写专员同时无隔离地并发覆写同一个文件",
+      "涉及多组联调的功能，必须经过 05 质量与发布负责人终验"
+    ]
+  };
+
+  const PODS = [
+    {
+      num: "01",
+      name: "产品与视觉设计组",
+      accent: c1,
+      roles: [
+        {
+          id: "design-lead",
+          title: "👔 产品与设计负责人",
+          isLead: true,
+          duties: [
+            "守护「平时桌面 100% 零遮挡」产品心流，评估新增元素的克制性与合理性",
+            "把控「灵动岛 + 无纸打字机 + 58px 圆形邮箱 + 居中设置窗」全套工业色调统一",
+            "对 UI 质感、棘轮步进吐纸手感与实时合成音效进行体验收口"
+          ],
+          gates: [
+            "一票否决：待机态残留任何桌面图标或 border-box 漏出残余纸边",
+            "一票否决：引入传统侧边栏抽屉（必须保持连续长卷步进吐纸）",
+            "一票否决：小票宽度超过上方出纸槽宽度，或三件套出现拼凑色差"
+          ]
+        },
+        {
+          id: "skeuomorphic-ui-designer",
+          title: "🎨 拟物 UI 与主题设计师",
+          isLead: false,
+          duties: [
+            "维护 4 套统一工业色调 CSS 变量系统（薄荷搪瓷 / 博朗暖灰 / 暗曜黑金 / 潮玩搪胶）",
+            "绘制 58px 圆形邮箱徽章、灵动岛金属锯齿槽、骑缝齿孔线、红色已完成印章与折痕纹理",
+            "设计屏幕正中央设置模态窗与小票版式实时预览界面"
+          ],
+          gates: [
+            "产出需提交给 design-lead 进行同色系一致性与像素对齐审查"
+          ]
+        },
+        {
+          id: "motion-audio-designer",
+          title: "✨ 动效与音效体验师",
+          isLead: false,
+          duties: [
+            "基于 Web Audio API 零音频文件实时合成按键声、步进走纸声、撕纸声、盖章与揉纸声",
+            "编排双击 Ctrl 对称弹簧进退场、抛物线投递、多边形/WebGL 揉纸团及步进式长卷吐纸动画"
+          ],
+          gates: [
+            "产出需提交给 design-lead 验证动效阻尼曲线与音画同步节奏"
+          ]
+        }
+      ]
+    },
+    {
+      num: "02",
+      name: "前端与渲染交互组",
+      accent: c2,
+      roles: [
+        {
+          id: "frontend-lead",
+          title: "👔 前端架构负责人",
+          isLead: true,
+          duties: [
+            "把控键盘热键、中文 IME 组字、拖拽与步进定时器之间的状态机纯净度与互斥性",
+            "排查 CSS Flexbox 高度塌陷、指针捕获吞点击事件及渲染帧率瓶颈",
+            "审查 Markdown 解析器 XSS 安全性并负责前端代码合入收口"
+          ],
+          gates: [
+            "一票否决：height:auto + max-height 容器内使用 flex:1 导致滚动区高度塌陷为 0",
+            "一票否决：未达 6px 拖拽阈值前提前 setPointerCapture 导致吞掉子元素 click",
+            "一票否决：Markdown 未先做 escapeHtml 转义或 IME 输入框脱离视口导致中文候选窗丢失"
+          ]
+        },
+        {
+          id: "input-typewriter-engineer",
+          title: "⌨️ 输入法与打字机工程师",
+          isLead: false,
+          duties: [
+            "处理中文 IME composition 全周期，组词时渲染拼音预编辑串并屏蔽快捷键误触",
+            "通过物理键位 e.code 驱动机械圆键帽按压动画，保证敲中文拼音时打字机同样联动",
+            "实现双击 Ctrl、双击 Alt（防浏览器菜单抢焦点）、Tab 设时间与 Ctrl+Enter 投递"
+          ],
+          gates: [
+            "产出需提交给 frontend-lead 进行 Windows/macOS 中英文输入法兼容性审查"
+          ]
+        },
+        {
+          id: "receipt-markdown-engineer",
+          title: "🧾 小票与 Markdown 工程师",
+          isLead: false,
+          duties: [
+            "开发热敏小票风 Markdown 渲染器（标题、加粗、斜体、删除线、代码块、引用、分隔线）",
+            "实现已吐出小票上可直接点击勾选的 - [ ] 子任务框并双向同步源文本",
+            "构建齿孔相连的连续长卷小票、左侧分类书签 Tab 与每节右上角状态切换菜单"
+          ],
+          gates: [
+            "产出需提交给 frontend-lead 进行 XSS 安全与长列表滚动稳定性审查"
+          ]
+        }
+      ]
+    },
+    {
+      num: "03",
+      name: "桌面系统与原生组",
+      accent: c3,
+      roles: [
+        {
+          id: "desktop-lead",
+          title: "👔 桌面客户端负责人",
+          isLead: true,
+          duties: [
+            "统筹 Electron 主进程架构、多透明置顶窗口编排及后台常驻低内存/0 CPU 轮询基线",
+            "把控安全沙箱（contextIsolation: true、白名单 preload）与跨平台多屏高 DPI 兼容",
+            "评审并收口鼠标穿透区域计算与原生键盘钩子模块"
+          ],
+          gates: [
+            "一票否决：透明窗口隐身区未开启 setIgnoreMouseEvents 导致锁死用户底层桌面点击",
+            "一票否决：全局双击 Ctrl/Alt 未过滤组合键，干扰正常的 Ctrl+C/V 或 Alt+Tab",
+            "一票否决：开启 nodeIntegration 或向渲染层暴露裸 ipcRenderer"
+          ]
+        },
+        {
+          id: "window-clickthrough-engineer",
+          title: "🪟 多窗口与穿透工程师",
+          isLead: false,
+          duties: [
+            "管理灵动岛窗、无纸打字机窗、58px 圆形邮箱长卷窗与居中设置模态窗的层级与显隐",
+            "实现像素级动态鼠标穿透（仅实体 UI 响应交互，其余透明区域穿透到底层软件）",
+            "支持圆形邮箱跨屏自由拖拽与屏幕边缘吐纸方向自适应"
+          ],
+          gates: [
+            "产出需提交给 desktop-lead 进行多显示器缩放与穿透死角审查"
+          ]
+        },
+        {
+          id: "global-hook-os-engineer",
+          title: "⚡ 全局钩子与系统工程师",
+          isLead: false,
+          duties: [
+            "通过原生键盘监听（uiohook-napi 或 Swift/C# 辅助进程）实现失焦全局双击 Ctrl / Alt 唤起",
+            "实现极简系统托盘兜底菜单、开机自启与休眠唤醒（powerMonitor）后的到期提醒补发调度"
+          ],
+          gates: [
+            "产出需提交给 desktop-lead 进行系统快捷键零冲突与进程退出清理审查"
+          ]
+        }
+      ]
+    },
+    {
+      num: "04",
+      name: "数据存储与领域组",
+      accent: c4,
+      roles: [
+        {
+          id: "data-lead",
+          title: "👔 数据与架构负责人",
+          isLead: true,
+          duties: [
+            "把控主进程单一数据源（SSOT）架构，杜绝多透明窗口之间出现数据与主题配置割裂",
+            "审核本地数据原子落盘安全、历史版本 Schema 平滑迁移与强类型 IPC 协议契约",
+            "收口所有待办生命周期流转（待办/进行中/提醒中/已完成）与草稿保护逻辑"
+          ],
+          gates: [
+            "一票否决：渲染窗口私自用孤立 localStorage 导致多窗口状态不同步",
+            "一票否决：按 Esc 收起或 3 秒悬停点撤回时丢失用户已敲入的 Markdown 草稿",
+            "一票否决：IPC 通信缺少共享 TypeScript 类型定义"
+          ]
+        },
+        {
+          id: "storage-sync-engineer",
+          title: "🗄️ 存储与状态同步工程师",
+          isLead: false,
+          duties: [
+            "定义 TodoTicket（含流水号、Markdown、状态、折痕种子）与 AppSettings 领域模型",
+            "实现原子化本地持久化（electron-store / SQLite）、草稿防丢与历史归档查询",
+            "构建主进程 Store -> 多窗口响应式 IPC 广播同步总线"
+          ],
+          gates: [
+            "产出需提交给 data-lead 进行原子写防损坏与幂等状态流转审查"
+          ]
+        }
+      ]
+    },
+    {
+      num: "05",
+      name: "质量保障与交付组",
+      accent: c5,
+      roles: [
+        {
+          id: "qa-release-lead",
+          title: "👔 质量与发布负责人",
+          isLead: true,
+          duties: [
+            "担任项目最终交付守门人（Final Gatekeeper），汇总前四组负责人的收口结论",
+            "审查自动化测试覆盖率、历史踩坑回归用例、安装包体积与启动性能指标",
+            "签发里程碑准出许可，任一红线未过严禁向用户交付发版"
+          ],
+          gates: [
+            "一票否决：tsc 类型检查、构建流水线或任一 Vitest 单元测试失败",
+            "一票否决：历史高发缺陷（IME、高度塌陷、残纸边、吞点击）缺少回归测试保护",
+            "一票否决：生产打包遗漏原生钩子二进制资源（extraResources / asarUnpack）"
+          ]
+        },
+        {
+          id: "test-verification-engineer",
+          title: "🧪 自动化测试与走查工程师",
+          isLead: false,
+          duties: [
+            "编写 Vitest 单测覆盖 Markdown 解析/XSS 转义、双击热键时间窗状态机与待办流转",
+            "执行真实 DOM 几何回归校验（待机 0px 残影、长卷列表高度 > 0、拖拽与点击共存）"
+          ],
+          gates: [
+            "测试套件与覆盖报告提交给 qa-release-lead 审核"
+          ]
+        },
+        {
+          id: "build-packaging-engineer",
+          title: "📦 构建与跨平台打包工程师",
+          isLead: false,
+          duties: [
+            "搭建 esbuild / Vite 主进程+预加载+渲染进程极速开发热重载工具链",
+            "配置 electron-builder 输出 Windows (.exe) 与 macOS (.dmg) 安装包并优化体积"
+          ],
+          gates: [
+            "安装包产物与构建脚本提交给 qa-release-lead 实机冷启动验证"
+          ]
+        }
+      ]
+    }
+  ];
+
+  const podsGrid = document.getElementById("podsGrid");
+  const detailPanel = document.getElementById("detailPanel");
+  const roleButtons = new Map();
+
+  function selectRole(roleObj, podLabel) {
+    roleButtons.forEach((btn, id) => btn.classList.toggle("selected", id === roleObj.id));
+    document.getElementById("node-chief").style.outline = roleObj.id === CHIEF.id ? "3px solid #d97706" : "none";
+
+    const badgeHtml = roleObj.isLead
+      ? `<span class="lead-tag">负责人 · 评审与收口</span>`
+      : `<span class="spec-tag">领域执行专员</span>`;
+
+    const rightTitle = roleObj.isLead ? "🛡️ 负责人评审与一票否决红线 (Veto Gate)" : "📋 交付物收口对接标准";
+    const rightCls = roleObj.isLead ? "detail-list veto-list" : "detail-list";
+
+    detailPanel.innerHTML = `
+      <div class="detail-top">
+        <div class="detail-title">
+          <span>${roleObj.title}</span>
+          ${badgeHtml}
+          <span style="font-size:12px;font-weight:600;color:var(--muted-foreground,#64748b)">｜ ${podLabel}</span>
+        </div>
+        <span class="detail-code">${roleObj.id}</span>
+      </div>
+      <div class="detail-cols">
+        <div class="detail-block">
+          <h4>📌 核心职责范围</h4>
+          <ul class="detail-list">
+            ${roleObj.duties.map((d) => `<li>${d}</li>`).join("")}
+          </ul>
+        </div>
+        <div class="detail-block">
+          <h4>${rightTitle}</h4>
+          <ul class="${rightCls}">
+            ${roleObj.gates.map((g) => `<li>${g}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+    `;
+  }
+
+  PODS.forEach((pod) => {
+    const col = document.createElement("div");
+    col.className = "pod-col";
+    col.style.setProperty("--pod-accent", pod.accent);
+    col.innerHTML = `<div class="pod-header"><span>${pod.name}</span><span class="pod-num">POD ${pod.num}</span></div>`;
+
+    pod.roles.forEach((role, idx) => {
+      if (idx === 1) {
+        const conn = document.createElement("div");
+        conn.className = "pod-connector";
+        col.appendChild(conn);
+      }
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `role-node ${role.isLead ? "is-lead" : ""}`;
+      btn.innerHTML = `
+        <span class="${role.isLead ? "lead-tag" : "spec-tag"}">${role.isLead ? "★ 组负责人 · 评审收口" : "执行专员"}</span>
+        <span class="role-name">${role.title}</span>
+        <span class="role-id">${role.id}</span>
+      `;
+      btn.addEventListener("click", () => selectRole(role, `POD ${pod.num} · ${pod.name}`));
+      col.appendChild(btn);
+      roleButtons.set(role.id, btn);
+    });
+
+    podsGrid.appendChild(col);
+  });
+
+  document.getElementById("node-chief").addEventListener("click", () => selectRole(CHIEF, CHIEF.pod));
+  // 默认展示第一个职能组的负责人（产品与设计负责人），直观体现“负责人评审收口”机制
+  selectRole(PODS[0].roles[0], `POD ${PODS[0].num} · ${PODS[0].name}`);
+})();
+</script>
+</body>
+</html>

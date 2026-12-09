@@ -1,0 +1,3962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>灵动小票待办 · Desk Receipt Todo Prototype v2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    user-select: none;
+    background: #181c22;
+    color: #1d1b18;
+  }
+
+  /* =========================================================================
+   * 全套统一工业设计色板（打字机 + 顶部灵动岛 + 右上角邮箱 + 居中弹窗 共用）
+   * ========================================================================= */
+  .desktop {
+    /* 默认主题：Hermes Baby 复古薄荷搪瓷 (mint) */
+    --shell-hi: #93b8a1;
+    --shell-mid: #759b84;
+    --shell-lo: #587a65;
+    --shell-border: #adcbb8;
+    --shell-inner: #1d221f;
+    --shell-inner-hi: #2b322e;
+    --plate-bg: #efe6d2;
+    --plate-fg: #23201c;
+    --plate-muted: #6e665a;
+    --brass-hi: #ebd097;
+    --brass-mid: #c59b52;
+    --brass-lo: #8f6b2d;
+    --accent-signal: #cf5132;
+    --accent-led: #7bf0b2;
+    --key-top: #fbf7ec;
+    --key-mid: #e0d4bc;
+    --key-lo: #bfb196;
+    --key-fg: #231f1c;
+    --key-rim: #d8d6cf;
+    --modal-bg: #f4efe4;
+    --modal-card: #ebe3d3;
+    --modal-fg: #221f1b;
+    --modal-muted: #6f675b;
+    --modal-border: rgba(52, 46, 37, 0.16);
+
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 640px;
+    overflow: hidden;
+    outline: none;
+    background:
+      radial-gradient(960px 560px at 22% 18%, rgba(127, 164, 141, 0.22), transparent 65%),
+      radial-gradient(860px 540px at 82% 78%, rgba(197, 155, 82, 0.15), transparent 62%),
+      linear-gradient(160deg, #1e242b 0%, #161a20 55%, #12151a 100%);
+    transition: background 0.35s ease;
+  }
+
+  /* 主题 2：Braun × Teenage Engineering 博朗暖灰工业风 (braun) */
+  .desktop[data-theme="braun"] {
+    --shell-hi: #efece6;
+    --shell-mid: #dcd7ce;
+    --shell-lo: #bfb9ae;
+    --shell-border: #faf8f4;
+    --shell-inner: #1d1e20;
+    --shell-inner-hi: #2b2d30;
+    --plate-bg: #232427;
+    --plate-fg: #f3f1ec;
+    --plate-muted: #9e9b93;
+    --brass-hi: #ff7b47;
+    --brass-mid: #ea5822;
+    --brass-lo: #b83d10;
+    --accent-signal: #ea5822;
+    --accent-led: #ff8533;
+    --key-top: #f7f5f0;
+    --key-mid: #e3dfd7;
+    --key-lo: #c7c2b8;
+    --key-fg: #1d1e20;
+    --key-rim: #b7b2a8;
+    --modal-bg: #ece9e2;
+    --modal-card: #e0dcd3;
+    --modal-fg: #1c1d1f;
+    --modal-muted: #686660;
+    --modal-border: rgba(28, 29, 31, 0.15);
+    background:
+      radial-gradient(960px 560px at 25% 15%, rgba(234, 88, 34, 0.12), transparent 62%),
+      radial-gradient(860px 540px at 80% 80%, rgba(220, 215, 206, 0.14), transparent 62%),
+      linear-gradient(160deg, #232528 0%, #191a1d 55%, #131416 100%);
+  }
+
+  /* 主题 3：Alcove 暗曜黑金机械风 (obsidian) */
+  .desktop[data-theme="obsidian"] {
+    --shell-hi: #32363f;
+    --shell-mid: #22252c;
+    --shell-lo: #15171c;
+    --shell-border: #c9a25d;
+    --shell-inner: #0d0e12;
+    --shell-inner-hi: #181a20;
+    --plate-bg: #16181e;
+    --plate-fg: #ebd7b2;
+    --plate-muted: #9a8b70;
+    --brass-hi: #ebd097;
+    --brass-mid: #c9a25d;
+    --brass-lo: #8c6c34;
+    --accent-signal: #d94832;
+    --accent-led: #f5b95f;
+    --key-top: #2e323b;
+    --key-mid: #22252c;
+    --key-lo: #17191e;
+    --key-fg: #efe2c8;
+    --key-rim: #c9a25d;
+    --modal-bg: #1e2128;
+    --modal-card: #272b34;
+    --modal-fg: #f0e6d2;
+    --modal-muted: #9c9484;
+    --modal-border: rgba(201, 162, 93, 0.25);
+    background:
+      radial-gradient(960px 560px at 25% 15%, rgba(201, 162, 93, 0.14), transparent 62%),
+      radial-gradient(860px 540px at 80% 80%, rgba(90, 105, 135, 0.14), transparent 62%),
+      linear-gradient(160deg, #16181e 0%, #101216 55%, #0b0c0f 100%);
+  }
+
+  /* 主题 4：CHOMP 潮玩搪胶手办风 (chomp - 粗黑描边 + 苔藓潮玩绿 + 活力橙 + 硬投影) */
+  .desktop[data-theme="chomp"] {
+    --shell-hi: #96dc2e;
+    --shell-mid: #78b81e;
+    --shell-lo: #558711;
+    --shell-border: #111315;
+    --shell-inner: #16181c;
+    --shell-inner-hi: #23262c;
+    --plate-bg: #f3e7cf;
+    --plate-fg: #141517;
+    --plate-muted: #5e5546;
+    --brass-hi: #ff8a42;
+    --brass-mid: #f26722;
+    --brass-lo: #bd4309;
+    --accent-signal: #f26722;
+    --accent-led: #a9f52c;
+    --key-top: #f6ecd7;
+    --key-mid: #e6d7b8;
+    --key-lo: #c9b793;
+    --key-fg: #151618;
+    --key-rim: #141517;
+    --modal-bg: #f2e7d1;
+    --modal-card: #e7d9be;
+    --modal-fg: #16171a;
+    --modal-muted: #5c5344;
+    --modal-border: #181a1d;
+    background:
+      radial-gradient(900px 520px at 22% 18%, rgba(150, 220, 46, 0.14), transparent 62%),
+      radial-gradient(860px 520px at 82% 78%, rgba(242, 103, 34, 0.14), transparent 62%),
+      linear-gradient(160deg, #181a1f 0%, #121418 55%, #0d0e11 100%);
+  }
+  .desktop[data-theme="chomp"] .dynamic-island,
+  .desktop[data-theme="chomp"] .mailbox-orb,
+  .desktop[data-theme="chomp"] .mb-history-basket,
+  .desktop[data-theme="chomp"] .tw-chassis,
+  .desktop[data-theme="chomp"] .settings-modal {
+    border-width: 2.5px;
+    border-color: #111315;
+    box-shadow: 5px 6px 0 #0b0c0e, 0 14px 28px rgba(0,0,0,0.45);
+  }
+  .desktop[data-theme="chomp"] .mb-gear-btn,
+  .desktop[data-theme="chomp"] .tw-key {
+    border-width: 2px;
+    border-color: #111315;
+    color: #141517;
+  }
+
+  .desktop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+    background-size: 36px 36px;
+    pointer-events: none;
+  }
+
+  /* 桌面中央极简无干扰水印提示 */
+  .desk-guide {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: rgba(235, 240, 245, 0.44);
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+    max-width: 460px;
+  }
+  .desk-guide.hidden { opacity: 0; }
+  .desk-guide h2 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    margin-bottom: 10px;
+    color: rgba(238, 242, 246, 0.72);
+  }
+  .desk-guide p {
+    font-size: 12.5px;
+    line-height: 1.9;
+  }
+  .desk-guide .pill {
+    display: inline-block;
+    padding: 1px 7px;
+    margin: 0 2px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.86);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11.5px;
+  }
+  .desk-guide .pill-action {
+    pointer-events: auto;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.18);
+    transition: all 0.15s ease;
+  }
+  .desk-guide .pill-action:hover {
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+  }
+
+  /* =========================================================================
+   * 1. 顶部中央：同色系精工「灵动岛小票舱」（平时隐藏！仅与打字机同时显示）
+   * ========================================================================= */
+  .island-wrap {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translate(-50%, -140%);
+    opacity: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    transition:
+      transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.24s ease;
+  }
+  .island-wrap.visible {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+
+  /* 外层同色系搪瓷/金属机壳包裹内层精密OLED视窗 */
+  .dynamic-island {
+    pointer-events: auto;
+    position: relative;
+    z-index: 3;
+    min-width: 236px;
+    height: 44px;
+    padding: 4px 6px 8px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, var(--shell-hi) 0%, var(--shell-mid) 55%, var(--shell-lo) 100%);
+    border: 1.5px solid var(--shell-border);
+    box-shadow:
+      0 12px 30px rgba(0,0,0,0.48),
+      inset 0 1.5px 1px rgba(255,255,255,0.45),
+      inset 0 -2px 4px rgba(0,0,0,0.32);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    transition:
+      min-width 0.38s cubic-bezier(0.22, 1.25, 0.36, 1),
+      height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.2s ease,
+      box-shadow 0.25s ease;
+  }
+  .dynamic-island:hover {
+    transform: translateY(1px);
+  }
+  .dynamic-island.active {
+    min-width: 328px;
+    height: 48px;
+    box-shadow:
+      0 16px 38px rgba(0,0,0,0.58),
+      0 0 0 3px rgba(255,255,255,0.08),
+      inset 0 1.5px 1px rgba(255,255,255,0.5);
+  }
+
+  /* 灵动岛内嵌深色数码胶囊屏 */
+  .island-screen {
+    width: 100%;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 15px;
+    background: linear-gradient(180deg, var(--shell-inner) 0%, var(--shell-inner-hi) 100%);
+    box-shadow:
+      inset 0 2px 5px rgba(0,0,0,0.85),
+      0 1px 0 rgba(255,255,255,0.22);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: #f3f5f7;
+    font-size: 11.5px;
+  }
+  .dynamic-island.active .island-screen {
+    height: 30px;
+  }
+
+  .island-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  /* 黄铜镶圈状态灯 */
+  .island-led-ring {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    padding: 2px;
+    background: linear-gradient(135deg, var(--brass-hi), var(--brass-lo));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  }
+  .island-dot {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #5b665f;
+    transition: all 0.25s ease;
+  }
+  .dynamic-island.active .island-dot {
+    background: var(--accent-led);
+    box-shadow: 0 0 8px var(--accent-led);
+  }
+
+  /* 敲字律动迷你音柱 (Alcove 风) */
+  .island-eq {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 11px;
+    opacity: 0.35;
+    transition: opacity 0.2s;
+  }
+  .dynamic-island.active .island-eq { opacity: 1; }
+  .island-eq i {
+    display: block;
+    width: 2.5px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--accent-led);
+    transition: height 0.09s ease;
+  }
+  .island-eq.typing i:nth-child(1) { height: 10px; }
+  .island-eq.typing i:nth-child(2) { height: 6px; }
+  .island-eq.typing i:nth-child(3) { height: 11px; }
+
+  .island-title {
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: #f4f1ea;
+    white-space: nowrap;
+  }
+  .island-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11px;
+    color: rgba(244, 241, 234, 0.72);
+  }
+
+  /* 底部阳极氧化铝锯齿出纸口 */
+  .island-slot-bar {
+    position: relative;
+    width: calc(100% - 26px);
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 3px;
+    background: #0a0c0e;
+    box-shadow:
+      inset 0 2px 3px rgba(0,0,0,0.95),
+      0 1px 0 rgba(255,255,255,0.35);
+    overflow: hidden;
+  }
+  /* 精密金属锯齿反光纹 */
+  .island-slot-bar::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 0;
+    height: 2px;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(255,255,255,0.45) 0 2px,
+      transparent 2px 5px
+    );
+    opacity: 0.65;
+  }
+
+  /* 吐纸视口：未出票时 padding-bottom 为 0、opacity 为 0，彻底杜绝 border-box 露出 22px 残纸边！ */
+  .ticket-feeder-viewport {
+    position: relative;
+    z-index: 2;
+    margin-top: -5px;
+    width: 304px;
+    height: 0;
+    padding: 0 20px 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      height 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.04),
+      opacity 0.14s ease,
+      padding-bottom 0.14s ease;
+  }
+  .ticket-feeder-viewport.open {
+    padding: 0 20px 22px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* 独立挂在灵动岛下方的透明 IME 输入框（不放进折叠视口内，确保未吐纸时也能稳定聚焦打中英文） */
+  .tw-ime-input {
+    position: absolute;
+    left: 50%;
+    top: 44px;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 24px;
+    opacity: 0.01;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: transparent;
+    caret-color: transparent;
+    font-size: 14px;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* =========================================================================
+   * 热敏小票通用样式（完美支持中文 + 英文 + 拼音组字态预显）
+   * ========================================================================= */
+  .receipt {
+    --paper-bg: #f6efe0;
+    --paper-ink: #1e1c19;
+    --paper-muted: #787065;
+    --paper-line: rgba(40, 34, 26, 0.18);
+    position: relative;
+    width: 264px;
+    background: var(--paper-bg);
+    color: var(--paper-ink);
+    padding: 14px 15px 14px;
+    font-family: "IBM Plex Mono", "Courier New", ui-monospace, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
+    box-shadow:
+      0 12px 28px rgba(0,0,0,0.38),
+      0 2px 5px rgba(0,0,0,0.2);
+    border-radius: 2px 2px 0 0;
+    transform-origin: top center;
+  }
+  .receipt.theme-warm { --paper-bg: #f4ebd9; }
+  .receipt.theme-mint { --paper-bg: #ebf3ed; }
+  .receipt.theme-pure { --paper-bg: #ffffff; }
+
+  .receipt::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 9px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.2), transparent);
+    pointer-events: none;
+  }
+
+  .rcp-brand {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--paper-muted);
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+    border-bottom: 1px dashed var(--paper-line);
+  }
+  .rcp-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--paper-muted);
+    padding-bottom: 7px;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed var(--paper-line);
+  }
+  .rcp-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 700;
+    font-size: 10.5px;
+    background: rgba(30, 28, 25, 0.08);
+    color: #2f2b26;
+  }
+  .rcp-status.st-due {
+    background: rgba(217, 72, 38, 0.16);
+    color: #c73717;
+  }
+  .rcp-status.st-doing {
+    background: rgba(37, 110, 185, 0.15);
+    color: #1c5ca1;
+  }
+  .rcp-status.st-done {
+    background: rgba(39, 132, 84, 0.14);
+    color: #1f7a4c;
+  }
+
+  .rcp-body {
+    min-height: 24px;
+    font-size: 13.5px;
+    line-height: 1.62;
+    word-break: break-word;
+    letter-spacing: 0.2px;
+  }
+
+  /* ================= 热敏小票 Markdown 语法排版样式 ================= */
+  .md-h {
+    font-weight: 900;
+    color: var(--paper-ink);
+    margin: 4px 0 5px;
+    line-height: 1.35;
+  }
+  .md-h:first-child { margin-top: 0; }
+  .md-h1 {
+    font-size: 15px;
+    padding-bottom: 3px;
+    border-bottom: 1.5px solid rgba(30, 28, 25, 0.45);
+    letter-spacing: 0.5px;
+  }
+  .md-h2 {
+    font-size: 13.8px;
+    padding-bottom: 2px;
+    border-bottom: 1px dashed rgba(30, 28, 25, 0.3);
+  }
+  .md-h3 {
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+  .md-p {
+    margin: 2px 0;
+    white-space: pre-wrap;
+  }
+  .md-bold {
+    font-weight: 900;
+    color: #11100e;
+    background: rgba(30, 28, 25, 0.06);
+    padding: 0 2px;
+    border-radius: 2px;
+  }
+  .md-em { font-style: italic; }
+  .md-del {
+    text-decoration: line-through;
+    opacity: 0.58;
+  }
+  .md-inline-code {
+    font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+    font-size: 0.9em;
+    padding: 0.5px 4px;
+    border-radius: 3px;
+    background: rgba(30, 28, 25, 0.1);
+    border: 1px solid rgba(30, 28, 25, 0.16);
+  }
+  .md-code {
+    margin: 5px 0;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: rgba(30, 28, 25, 0.07);
+    border: 1px dashed rgba(30, 28, 25, 0.25);
+    font-family: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+  .md-quote {
+    margin: 4px 0;
+    padding: 2px 0 2px 8px;
+    border-left: 2.5px solid rgba(30, 28, 25, 0.42);
+    color: var(--paper-muted);
+    font-style: italic;
+  }
+  .md-hr {
+    border: none;
+    border-top: 1px dashed rgba(30, 28, 25, 0.32);
+    margin: 6px 0;
+  }
+  .md-li, .md-task {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 2.5px 0;
+    line-height: 1.5;
+  }
+  .md-bullet, .md-num {
+    flex-shrink: 0;
+    font-weight: 800;
+    color: var(--paper-muted);
+  }
+  .md-task.interactive {
+    cursor: pointer;
+    border-radius: 3px;
+    padding: 1px 2px;
+    margin-left: -2px;
+    transition: background 0.12s;
+  }
+  .md-task.interactive:hover {
+    background: rgba(30, 28, 25, 0.06);
+  }
+  .md-chk {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    margin-top: 2.5px;
+    border: 1.5px solid #2b2722;
+    border-radius: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1;
+    background: rgba(255,255,255,0.5);
+  }
+  .md-task.checked .md-chk {
+    background: #2b2722;
+    color: var(--paper-bg);
+  }
+  .md-task.checked .md-task-txt {
+    text-decoration: line-through;
+    opacity: 0.58;
+  }
+  .rcp-placeholder {
+    color: rgba(120, 112, 101, 0.58);
+    font-style: italic;
+    font-size: 12.5px;
+  }
+  .rcp-ch {
+    display: inline-block;
+    transform: translateY(var(--y, 0px)) rotate(var(--r, 0deg));
+    opacity: var(--ink, 0.94);
+  }
+  /* 中文拼音正在组字时的预编辑下划线显示 */
+  .rcp-ime {
+    display: inline;
+    color: #8a5a36;
+    background: rgba(207, 81, 50, 0.10);
+    border-bottom: 1.5px dashed #cf5132;
+    padding: 0 2px;
+    font-style: normal;
+  }
+  .rcp-cursor {
+    display: inline-block;
+    width: 7px;
+    height: 15px;
+    vertical-align: -2px;
+    margin-left: 1px;
+    background: var(--accent-signal);
+    animation: blink 0.9s steps(2) infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 0.92; } 50% { opacity: 0.15; } }
+
+  .rcp-due-row {
+    margin-top: 9px;
+    padding-top: 7px;
+    border-top: 1px dashed var(--paper-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #b54222;
+  }
+
+  .rcp-time-picker {
+    margin-top: 9px;
+    padding: 8px;
+    border-radius: 4px;
+    background: rgba(30, 28, 25, 0.06);
+    border: 1px solid rgba(30, 28, 25, 0.14);
+    font-size: 11px;
+  }
+  .rcp-time-picker-head {
+    display: flex;
+    justify-content: space-between;
+    color: var(--paper-muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .time-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .time-chip {
+    padding: 3px 6px;
+    border-radius: 3px;
+    border: 1px solid rgba(30,28,25,0.18);
+    background: rgba(255,255,255,0.75);
+    color: #26231e;
+    cursor: pointer;
+    font-size: 10.5px;
+    font-family: inherit;
+  }
+  .time-chip:hover, .time-chip.selected {
+    background: #1e1c19;
+    color: #faf7f0;
+    border-color: #1e1c19;
+  }
+
+  .rcp-barcode {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--paper-line);
+    text-align: center;
+  }
+  .rcp-barcode-bars {
+    height: 18px;
+    width: 82%;
+    margin: 0 auto 3px;
+    background: repeating-linear-gradient(
+      90deg,
+      #25221e 0 2px,
+      transparent 2px 4px,
+      #25221e 4px 5px,
+      transparent 5px 8px,
+      #25221e 8px 11px,
+      transparent 11px 13px
+    );
+    opacity: 0.72;
+  }
+  .rcp-barcode-num {
+    font-size: 9.5px;
+    letter-spacing: 2.5px;
+    color: var(--paper-muted);
+  }
+
+  .tear-edge {
+    position: absolute;
+    left: 0;
+    bottom: -9px;
+    width: 100%;
+    height: 10px;
+    display: block;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,0.16));
+  }
+  .flat-edge { border-bottom: 2px solid rgba(0,0,0,0.08); }
+
+  .done-stamp {
+    position: absolute;
+    right: 14px;
+    top: 28px;
+    padding: 4px 10px;
+    border: 3px solid #c92a2a;
+    border-radius: 5px;
+    color: #c92a2a;
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: 2px;
+    transform: rotate(-14deg) scale(1);
+    background: rgba(250, 247, 240, 0.78);
+    box-shadow: inset 0 0 0 1px rgba(201, 42, 42, 0.35);
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0.92;
+  }
+  .done-stamp small {
+    display: block;
+    font-size: 8.5px;
+    letter-spacing: 0.6px;
+    text-align: center;
+    font-weight: 700;
+    margin-top: -1px;
+  }
+  .done-stamp.stamping {
+    animation: stampSlam 0.34s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+  }
+  @keyframes stampSlam {
+    0% { transform: rotate(-24deg) scale(2.4); opacity: 0; }
+    65% { transform: rotate(-14deg) scale(0.93); opacity: 1; }
+    100% { transform: rotate(-14deg) scale(1); opacity: 0.92; }
+  }
+
+  .crease-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* =========================================================================
+   * 2. 底部：同色系无纸机械打字机机身（中英输入全联动）
+   * ========================================================================= */
+  .typewriter-dock {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 112%);
+    z-index: 55;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .typewriter-dock.open {
+    transform: translate(-50%, 0%);
+  }
+
+  .tw-chassis {
+    position: relative;
+    width: 584px;
+    max-width: calc(100vw - 32px);
+    padding: 13px 20px 16px;
+    border-radius: 22px 22px 0 0;
+    background: linear-gradient(180deg, var(--shell-hi) 0%, var(--shell-mid) 45%, var(--shell-lo) 100%);
+    border: 1.5px solid var(--shell-border);
+    border-bottom: none;
+    box-shadow:
+      0 -14px 40px rgba(0,0,0,0.52),
+      inset 0 2px 2px rgba(255,255,255,0.45),
+      inset 0 -6px 14px rgba(0, 0, 0, 0.32);
+  }
+  .tw-top-deck {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 0 6px;
+  }
+  .tw-badge {
+    padding: 2.5px 11px;
+    border-radius: 99px;
+    background: var(--plate-bg);
+    border: 1px solid rgba(0,0,0,0.2);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.5);
+    color: var(--plate-fg);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+  }
+  .tw-hints {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--plate-bg);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  }
+  .desktop[data-theme="braun"] .tw-hints {
+    color: #262729;
+    text-shadow: none;
+  }
+  .tw-hints kbd {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(15, 18, 20, 0.65);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #f6f3eb;
+    font-family: ui-monospace, monospace;
+    font-size: 10.5px;
+  }
+
+  .tw-well {
+    background: linear-gradient(180deg, var(--shell-inner) 0%, #111214 100%);
+    border-radius: 14px;
+    padding: 11px 10px 13px;
+    box-shadow:
+      inset 0 5px 12px rgba(0,0,0,0.88),
+      0 1px 0 rgba(255,255,255,0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .tw-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+  .tw-key {
+    position: relative;
+    width: 38px;
+    height: 35px;
+    border-radius: 50%;
+    border: 1.8px solid var(--key-rim);
+    background: radial-gradient(circle at 35% 28%, var(--key-top), var(--key-mid) 72%, var(--key-lo) 100%);
+    color: var(--key-fg);
+    font-family: "IBM Plex Mono", "Courier New", monospace;
+    font-weight: 700;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow:
+      0 4.5px 0 #5b5d60,
+      0 6.5px 7px rgba(0,0,0,0.68);
+    transition: transform 0.05s ease, box-shadow 0.05s ease;
+  }
+  .tw-key.wide {
+    width: auto;
+    min-width: 72px;
+    padding: 0 11px;
+    border-radius: 17px;
+    font-size: 11px;
+  }
+  .tw-key.space {
+    width: 206px;
+    border-radius: 17px;
+  }
+  .tw-key.accent {
+    background: radial-gradient(circle at 35% 30%, #e56a47, var(--accent-signal) 85%);
+    color: #fff9f4;
+    border-color: rgba(255,255,255,0.55);
+  }
+  .tw-key:active, .tw-key.pressed {
+    transform: translateY(3.5px);
+    box-shadow:
+      0 1px 0 #47484a,
+      0 2px 3px rgba(0,0,0,0.6);
+  }
+
+  /* =========================================================================
+   * 3. 右上角（平时完全隐藏！按 Ctrl+Enter 投递或 双击 Alt 唤出）：精巧「圆形邮箱图标」
+   * ========================================================================= */
+  .mailbox-rig {
+    position: absolute;
+    top: 18px;
+    right: 22px;
+    z-index: 52;
+    width: 248px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    touch-action: none;
+    opacity: 0;
+    transform: scale(0.72) translateY(-10px);
+    transform-origin: top right;
+    pointer-events: none;
+    transition:
+      opacity 0.24s ease,
+      transform 0.32s cubic-bezier(0.22, 1.25, 0.36, 1);
+  }
+  .mailbox-rig.align-left {
+    align-items: flex-start;
+    transform-origin: top left;
+  }
+  .mailbox-rig.visible {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    pointer-events: auto;
+  }
+  .mailbox-rig.dragging {
+    cursor: grabbing !important;
+    filter: drop-shadow(0 18px 28px rgba(0,0,0,0.55));
+    transition: none;
+  }
+
+  /* 58×58 精致同色系拟物圆形邮箱图标（平时小巧不占地，可拖拽、点击吐长卷小票） */
+  .mb-orb-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    z-index: 5;
+  }
+  .mailbox-orb {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, var(--shell-hi) 0%, var(--shell-mid) 58%, var(--shell-lo) 100%);
+    border: 2px solid var(--shell-border);
+    box-shadow:
+      0 10px 24px rgba(0,0,0,0.46),
+      inset 0 2px 3px rgba(255,255,255,0.48),
+      inset 0 -4px 8px rgba(0,0,0,0.32);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: transform 0.2s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow 0.2s ease;
+  }
+  .mailbox-rig:not(.dragging) .mailbox-orb:hover {
+    transform: scale(1.06);
+  }
+  .mailbox-orb.active {
+    box-shadow:
+      0 0 0 3px rgba(235, 208, 151, 0.35),
+      0 12px 26px rgba(0,0,0,0.55),
+      inset 0 2px 3px rgba(255,255,255,0.5);
+  }
+  .mailbox-orb.swallow {
+    animation: boxSwallow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes boxSwallow {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.16, 0.88); }
+    70% { transform: scale(0.94, 1.06); }
+    100% { transform: scale(1); }
+  }
+  .mailbox-orb.ringing {
+    animation: boxRing 0.52s ease-in-out 3;
+  }
+  @keyframes boxRing {
+    0%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-12deg) scale(1.06); }
+    40% { transform: rotate(12deg) scale(1.06); }
+    60% { transform: rotate(-8deg); }
+    80% { transform: rotate(6deg); }
+  }
+
+  /* 圆形邮箱正面的微缩黄铜弧形投递口 + 信封浮雕图标 */
+  .orb-hood {
+    width: 30px;
+    height: 6px;
+    border-radius: 5px 5px 1px 1px;
+    background: linear-gradient(180deg, var(--brass-hi), var(--brass-mid) 70%, var(--brass-lo));
+    border: 1px solid rgba(0,0,0,0.36);
+    transform-origin: top center;
+    transition: transform 0.2s ease;
+  }
+  .mailbox-orb.slot-open .orb-hood {
+    transform: perspective(100px) rotateX(55deg);
+  }
+  .orb-slot {
+    width: 26px;
+    height: 4px;
+    margin-top: -4px;
+    border-radius: 2px;
+    background: #0b0d10;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .orb-mail-icon {
+    width: 18px;
+    height: 13px;
+    color: var(--plate-bg);
+    opacity: 0.92;
+    margin-top: 1px;
+  }
+  .desktop[data-theme="braun"] .orb-mail-icon { color: #1d1e20; }
+
+  /* 圆形图标右上角：小巧数字角标 */
+  .orb-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent-signal);
+    border: 1.5px solid rgba(255,255,255,0.85);
+    color: #fff;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    z-index: 7;
+  }
+  .orb-badge.empty {
+    background: #3a4048;
+    color: rgba(255,255,255,0.75);
+  }
+
+  /* 圆形图标左下缘：迷你黄铜设置齿轮小圆钮 */
+  .mb-gear-btn {
+    position: absolute;
+    bottom: -3px;
+    left: -5px;
+    z-index: 8;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--brass-hi);
+    background: radial-gradient(circle at 32% 30%, var(--brass-hi), var(--brass-mid) 68%, var(--brass-lo) 100%);
+    color: #1f1910;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .desktop[data-theme="braun"] .mb-gear-btn { color: #fff; }
+  .mb-gear-btn:hover {
+    transform: rotate(75deg) scale(1.14);
+  }
+  .mb-gear-btn svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+  }
+
+  /* 隐藏式窄条出纸轴：平时缩在圆图标后面完全看不见，仅在点开吐长卷小票时横向舒展承接 232px 纸卷！ */
+  .mb-history-basket {
+    position: relative;
+    margin-top: 4px;
+    width: 244px;
+    height: 0;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, var(--shell-mid) 0%, var(--shell-lo) 100%);
+    border: 0 solid var(--shell-border);
+    opacity: 0;
+    transform: scaleX(0.22);
+    transform-origin: top right;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 4;
+    transition:
+      opacity 0.18s ease,
+      transform 0.24s cubic-bezier(0.22, 1.2, 0.36, 1),
+      height 0.18s ease,
+      padding 0.18s ease;
+  }
+  .mailbox-rig.align-left .mb-history-basket {
+    transform-origin: top left;
+  }
+  .mb-history-basket.active {
+    height: 14px;
+    padding: 4px 5px;
+    border-width: 1.5px;
+    opacity: 1;
+    transform: scaleX(1);
+    pointer-events: auto;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.42);
+  }
+  .mb-exit-slot {
+    width: 232px;
+    height: 4px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: #090b0d;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.32);
+  }
+
+  /* =========================================================================
+   * 邮箱底部吐出的「连续长卷小票 + 左侧分类书签 Tab + 每节右上角状态切换」
+   * ========================================================================= */
+  .mb-roll-stage {
+    position: relative;
+    width: 298px; /* 右侧 8px + 232px 连续纸带(精准对准上方234px出纸缝!) + 左侧 46px 书签 Tab + 12px 阴影余量 */
+    margin-top: -4px;
+    margin-right: 0;
+    height: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .mailbox-rig.align-left .mb-roll-stage {
+    margin-right: 0;
+    margin-left: -42px;
+  }
+  .mb-roll-stage.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* 步进吐纸位移层：从 translateY(-fullH) 一格一格像打字机/小票机一样往下吐到 0 */
+  .mb-roll-Mover {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 0;
+    will-change: transform;
+  }
+
+  /* 纸张左边的物理分类书签 Tab（待办 / 进行中 / 已完成 / 全部） */
+  .paper-left-tabs {
+    position: sticky;
+    top: 10px;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 10px;
+    margin-right: -2px; /* 紧贴甚至微插入左侧纸边 */
+    flex-shrink: 0;
+  }
+  .paper-tab-btn {
+    position: relative;
+    width: 48px;
+    padding: 7px 5px 7px 7px;
+    border: 1px solid rgba(35, 28, 20, 0.24);
+    border-right: none;
+    border-radius: 7px 0 0 7px;
+    background: #d8ceb9;
+    color: #4f483d;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.2;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: -3px 3px 7px rgba(0,0,0,0.26), inset -3px 0 4px rgba(0,0,0,0.12);
+    transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
+  }
+  .paper-tab-btn:hover {
+    transform: translateX(-2px);
+    background: #e7decb;
+    color: #1e1c19;
+  }
+  .paper-tab-btn.active {
+    background: #f4ebd9;
+    color: #1b1916;
+    transform: translateX(-3px);
+    z-index: 7;
+    box-shadow: -4px 4px 10px rgba(0,0,0,0.32);
+  }
+  .paper-tab-btn.theme-pure.active { background: #ffffff; }
+  .paper-tab-btn.theme-mint.active { background: #ebf3ed; }
+  .paper-tab-btn small {
+    display: block;
+    margin-top: 2px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 9.5px;
+    opacity: 0.72;
+  }
+  .paper-tab-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-bottom: 2px;
+  }
+
+  /* 滚动窗：当连续小票很长时，可以在吐出的纸带上顺滑滚轮阅读 */
+  .mb-roll-scroll {
+    max-height: 410px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 8px 20px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.24) transparent;
+    display: flex;
+    align-items: flex-start;
+  }
+  .continuous-paper.menu-open {
+    margin-bottom: 92px;
+  }
+  .mb-roll-scroll::-webkit-scrollbar { width: 5px; }
+  .mb-roll-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.24);
+    border-radius: 99px;
+  }
+
+  /* 连续不间断的长卷小票纸带（多个事项连在同一张长纸上！） */
+  .continuous-paper {
+    --paper-bg: #f4ebd9;
+    --paper-ink: #1e1c19;
+    --paper-muted: #787065;
+    --paper-line: rgba(40, 34, 26, 0.2);
+    position: relative;
+    width: 232px;
+    background: var(--paper-bg);
+    color: var(--paper-ink);
+    font-family: "IBM Plex Mono", "Courier New", ui-monospace, "PingFang SC", "Microsoft YaHei", monospace;
+    box-shadow:
+      0 14px 30px rgba(0,0,0,0.42),
+      0 2px 6px rgba(0,0,0,0.22);
+  }
+  .continuous-paper.theme-warm { --paper-bg: #f4ebd9; }
+  .continuous-paper.theme-pure { --paper-bg: #ffffff; }
+  .continuous-paper.theme-mint { --paper-bg: #ebf3ed; }
+
+  /* 顶部出纸辊压痕阴影 */
+  .continuous-paper::before {
+    content: "";
+    position: sticky;
+    display: block;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    margin-bottom: -8px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.24), transparent);
+    z-index: 8;
+    pointer-events: none;
+  }
+
+  /* 长卷上的单节事项（彼此相连，不分开） */
+  .roll-segment {
+    position: relative;
+    padding: 13px 13px 12px;
+  }
+  .roll-seg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 7px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--paper-line);
+  }
+  .roll-seg-meta {
+    font-size: 10px;
+    color: var(--paper-muted);
+    line-height: 1.25;
+  }
+  .roll-seg-meta strong {
+    color: var(--paper-ink);
+    display: block;
+    font-size: 10.5px;
+  }
+
+  /* 每节纸张右上角的「状态切换按钮」+ 下拉微菜单 */
+  .seg-status-box {
+    position: relative;
+    z-index: 9;
+    flex-shrink: 0;
+  }
+  .seg-status-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2.5px 7px;
+    border-radius: 4px;
+    border: 1px solid rgba(30, 28, 25, 0.22);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    background: rgba(30, 28, 25, 0.07);
+    color: #2c2823;
+    transition: all 0.14s ease;
+  }
+  .seg-status-btn:hover {
+    filter: brightness(0.93);
+    transform: translateY(-0.5px);
+  }
+  .seg-status-btn.st-doing {
+    background: rgba(37, 110, 185, 0.15);
+    border-color: rgba(37, 110, 185, 0.35);
+    color: #195696;
+  }
+  .seg-status-btn.st-done {
+    background: rgba(39, 132, 84, 0.15);
+    border-color: rgba(39, 132, 84, 0.35);
+    color: #1b7345;
+  }
+  .seg-status-btn.st-due {
+    background: rgba(217, 72, 38, 0.16);
+    border-color: rgba(217, 72, 38, 0.38);
+    color: #c23516;
+  }
+
+  .seg-status-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 106px;
+    background: #1e2127;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 7px;
+    padding: 4px;
+    box-shadow: 0 10px 22px rgba(0,0,0,0.45);
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 30;
+  }
+  .seg-status-menu.open { display: flex; }
+  .seg-menu-item {
+    padding: 5px 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: #eef2f6;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .seg-menu-item:hover { background: rgba(255,255,255,0.14); }
+  .seg-menu-item.danger { color: #ff8c7a; border-top: 1px solid rgba(255,255,255,0.08); margin-top: 2px; padding-top: 6px; }
+
+  .roll-seg-body {
+    font-size: 12.8px;
+    line-height: 1.58;
+    word-break: break-word;
+    white-space: pre-wrap;
+    position: relative;
+    z-index: 2;
+  }
+  .roll-seg-foot {
+    margin-top: 7px;
+    font-size: 10.5px;
+    color: #a84224;
+    font-weight: 600;
+  }
+  .roll-seg-foot.done-foot {
+    color: #276c45;
+  }
+  .roll-segment .done-stamp {
+    right: 10px;
+    bottom: 10px;
+    top: auto;
+    font-size: 12.5px;
+    padding: 2px 7px;
+    border-width: 2.5px;
+  }
+
+  /* 连接两节小票的「齿孔撕纸骑缝虚线」（左半圆缺口 + 压痕虚线 + 右半圆缺口） */
+  .perf-join {
+    position: relative;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .perf-dashes {
+    width: 100%;
+    border-top: 1.5px dashed rgba(45, 38, 28, 0.32);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.55);
+  }
+  .perf-notch {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #171b21;
+    transform: translateY(-50%);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.65);
+  }
+  .perf-notch.left { left: -6px; }
+  .perf-notch.right { right: -6px; }
+
+  .roll-empty {
+    padding: 24px 14px;
+    text-align: center;
+    color: var(--paper-muted);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  /* =========================================================================
+   * 邮箱旁 3 秒悬停确认区 & 到期吐出区（动态跟随可拖拽的邮箱位置！）
+   * ========================================================================= */
+  .staging-zone {
+    position: absolute;
+    top: 24px;
+    right: 156px;
+    z-index: 53;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .staging-zone.side-right {
+    align-items: flex-start;
+  }
+
+  .staged-card {
+    pointer-events: auto;
+    position: relative;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .confirm-bar {
+    margin-top: 10px;
+    background: rgba(20, 24, 29, 0.92);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: #eef2f6;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.38);
+  }
+  .confirm-progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 0 0 8px 8px;
+    overflow: hidden;
+  }
+  .confirm-progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--accent-led);
+    transform-origin: left center;
+  }
+  .mini-act-btn {
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .mini-act-btn:hover { background: rgba(255,255,255,0.22); }
+  .mini-act-btn.primary {
+    background: #2f9e66;
+    border-color: #3eb87a;
+  }
+  .mini-act-btn.primary:hover { background: #37b374; }
+
+  .spit-due-card {
+    animation: spitOutFromBox 0.52s cubic-bezier(0.18, 0.89, 0.32, 1.24) forwards;
+  }
+  @keyframes spitOutFromBox {
+    0% { transform: translateX(95px) scale(0.55) rotate(8deg); opacity: 0; }
+    70% { transform: translateX(-8px) scale(1.03) rotate(-2deg); opacity: 1; }
+    100% { transform: translateX(0) scale(1) rotate(-1.5deg); opacity: 1; }
+  }
+
+  /* =========================================================================
+   * 4. 点击邮箱 / 下方历史归档匣 弹出的同色系清单面板
+   * ========================================================================= */
+  .overlay-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 10, 14, 0.48);
+    backdrop-filter: blur(3px);
+    z-index: 70;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .overlay-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .mailbox-drawer {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    bottom: 16px;
+    width: 352px;
+    max-width: calc(100vw - 32px);
+    z-index: 75;
+    background: var(--modal-bg);
+    color: var(--modal-fg);
+    border: 2px solid var(--shell-border);
+    border-radius: 18px;
+    box-shadow: -16px 12px 44px rgba(0,0,0,0.55);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(112%);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+  .mailbox-drawer.open {
+    transform: translateX(0);
+  }
+
+  .panel-top-band {
+    padding: 13px 16px;
+    background: linear-gradient(180deg, var(--shell-hi), var(--shell-mid));
+    border-bottom: 1.5px solid var(--shell-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+  }
+  .desktop[data-theme="braun"] .panel-top-band {
+    color: #1d1e20;
+    text-shadow: none;
+  }
+  .panel-top-band h3 {
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .close-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.22);
+    background: var(--plate-bg);
+    color: var(--plate-fg);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .close-btn:hover { filter: brightness(0.94); }
+
+  .drawer-tabs {
+    display: flex;
+    padding: 10px 14px 0;
+    gap: 8px;
+  }
+  .drawer-tab {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--modal-border);
+    background: var(--modal-card);
+    color: var(--modal-muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .drawer-tab.active {
+    background: var(--shell-mid);
+    color: #fff;
+    border-color: var(--shell-lo);
+  }
+  .desktop[data-theme="braun"] .drawer-tab.active {
+    background: #1d1e20;
+    color: #f5f3ee;
+  }
+
+  .drawer-list {
+    flex: 1;
+    min-height: 200px;
+    overflow-y: auto;
+    padding: 16px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .empty-state {
+    margin-top: 48px;
+    text-align: center;
+    color: var(--modal-muted);
+    font-size: 12.5px;
+    line-height: 1.8;
+  }
+
+  .ticket-card-wrap {
+    position: relative;
+    width: 264px;
+  }
+  .ticket-actions {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .ticket-btn {
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--modal-border);
+    background: var(--modal-card);
+    color: var(--modal-fg);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ticket-btn:hover { filter: brightness(0.95); }
+  .ticket-btn.done {
+    background: #2b8a57;
+    color: #fff;
+    border-color: #237348;
+  }
+
+  /* =========================================================================
+   * 5. 屏幕正中央弹出的「统一设置中心」模态窗口（点击邮箱右上角齿轮触发）
+   * ========================================================================= */
+  .settings-modal {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -48%) scale(0.94);
+    width: 640px;
+    max-width: calc(100vw - 32px);
+    z-index: 80;
+    background: var(--modal-bg);
+    color: var(--modal-fg);
+    border: 2px solid var(--shell-border);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.62);
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+  .settings-modal.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .settings-body {
+    max-height: 520px;
+    overflow-y: auto;
+    padding: 16px 18px 18px;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 16px;
+  }
+  @media (max-width: 620px) {
+    .settings-body { grid-template-columns: 1fr; }
+  }
+
+  .set-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .set-card {
+    background: var(--modal-card);
+    border: 1px solid var(--modal-border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .set-card-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--modal-muted);
+    margin-bottom: 10px;
+    letter-spacing: 0.6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* 三套同色系工业设计主题切换器 */
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .theme-pill {
+    padding: 8px 6px;
+    border-radius: 9px;
+    border: 1.5px solid var(--modal-border);
+    background: var(--modal-bg);
+    color: var(--modal-fg);
+    cursor: pointer;
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    transition: all 0.15s;
+  }
+  .theme-pill.active {
+    border-color: var(--accent-signal);
+    box-shadow: 0 0 0 2px rgba(207, 81, 50, 0.22);
+  }
+  .theme-swatch {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    margin-bottom: 5px;
+  }
+  .theme-swatch i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.22);
+  }
+
+  /* 音效包网格与音量条 */
+  .sound-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .sound-chip {
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--modal-border);
+    background: var(--modal-bg);
+    color: var(--modal-fg);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+  .sound-chip.active {
+    background: var(--shell-mid);
+    color: #fff;
+    border-color: var(--shell-lo);
+  }
+  .desktop[data-theme="braun"] .sound-chip.active {
+    background: #1d1e20;
+    color: #fff;
+  }
+
+  .fmt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 0;
+    font-size: 12px;
+  }
+  .fmt-row + .fmt-row {
+    border-top: 1px solid var(--modal-border);
+  }
+  .fmt-input, .fmt-select {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--modal-border);
+    background: var(--modal-bg);
+    color: var(--modal-fg);
+    font-size: 12px;
+  }
+  .fmt-input { width: 148px; }
+
+  .demo-trigger-btn {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 9px;
+    border: 1px dashed var(--accent-signal);
+    background: rgba(207, 81, 50, 0.1);
+    color: var(--accent-signal);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .demo-trigger-btn:hover {
+    background: var(--accent-signal);
+    color: #fff;
+  }
+
+  .fx-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 95;
+  }
+</style>
+</head>
+<body>
+<div class="desktop" id="desktop" data-theme="mint" tabindex="0">
+
+  <!-- 平时完全无遮挡桌面（灵动岛与圆形邮箱默认全隐藏！） -->
+  <div class="desk-guide" id="deskGuide">
+    <h2>灵动小票待办 · 零遮挡纯净桌面</h2>
+    <p>
+      平时灵动岛与邮箱<strong>全部隐身</strong>，不挡任何视线：<br/>
+      1. 按 <span class="pill pill-action" id="guideTrigCtrl" title="点击也可直接模拟触发">双击 Ctrl</span> ── <strong>灵动岛 + 底部打字机同时出现</strong>（支持 <strong>Markdown</strong> 语法，敲字即吐票）<br/>
+      2. 按 <span class="pill">Enter</span> 换行写清单，按 <span class="pill">Tab</span> 设提醒，按 <span class="pill">Ctrl + Enter</span> 撕票 ── <strong>右上角圆形邮箱自动浮现接票</strong>，悬停 3 秒确认吸入后自动隐去<br/>
+      3. 按 <span class="pill pill-action" id="guideTrigAlt" title="点击也可直接模拟触发">双击 Alt</span> ── 随时召唤/隐藏右上角<strong>圆形邮箱图标</strong>（点击圆图标像打字机一样步进吐出相连长卷小票）
+    </p>
+  </div>
+
+  <!-- 1. 屏幕顶部正中央：同色系灵动岛小票舱 -->
+  <div class="island-wrap" id="islandWrap">
+    <div class="dynamic-island" id="dynamicIsland" title="点击唤起打字机开始吐票（或双击键盘 Ctrl）">
+      <div class="island-screen">
+        <div class="island-left">
+          <span class="island-led-ring"><span class="island-dot"></span></span>
+          <span class="island-eq" id="islandEq"><i></i><i></i><i></i></span>
+          <span class="island-title" id="islandTitle">灵动小票舱</span>
+        </div>
+        <div class="island-right">
+          <span id="islandClock">21:38</span>
+        </div>
+      </div>
+      <div class="island-slot-bar"></div>
+    </div>
+
+    <!-- 随文字多少慢慢往外吐的视口（仅在真正出票时展开） -->
+    <div class="ticket-feeder-viewport" id="feederViewport">
+      <div class="receipt" id="liveReceipt"></div>
+    </div>
+    <textarea id="imeInput" class="tw-ime-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+  </div>
+
+  <!-- 2. 屏幕底部：同色系纯键盘机身打字机（无纸，中英文全联动） -->
+  <div class="typewriter-dock" id="twDock">
+    <div class="tw-chassis">
+      <div class="tw-top-deck">
+        <span class="tw-badge">HERMES DESK · CN/EN TYPEWRITER</span>
+        <div class="tw-hints">
+          <span>支持 <strong>Markdown</strong> (`#` `- [ ]` `**粗体**`)</span>
+          <span><kbd>Enter</kbd> 换行</span>
+          <span><kbd>Tab</kbd> 提醒</span>
+          <span><kbd>Ctrl+Enter</kbd> 投递</span>
+        </div>
+      </div>
+      <div class="tw-well" id="twWell"></div>
+    </div>
+  </div>
+
+  <!-- 3. 邮箱旁的悬停确认与到期吐出区（坐标自动跟随邮箱移动！） -->
+  <div class="staging-zone" id="stagingZone"></div>
+
+  <!-- 4. 右上角（平时完全隐藏！按 Ctrl+Enter 投递或 双击 Alt 显示）：小巧「圆形邮箱图标」 -->
+  <div class="mailbox-rig" id="mailboxRig">
+    <div class="mb-orb-row">
+      <div class="mailbox-orb" id="mailboxUnit" title="点击吐出/卷回连续长卷小票 · 按住可拖动 · 双击 Alt 隐藏">
+        <div class="orb-hood"></div>
+        <div class="orb-slot"></div>
+        <svg class="orb-mail-icon" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="20" height="14" rx="3"/>
+          <path d="M2.5 3.5L12 10.5L21.5 3.5"/>
+        </svg>
+        <span class="orb-badge" id="mbCountBadge">3</span>
+
+        <!-- 圆环左下缘迷你设置小齿轮 -->
+        <button type="button" class="mb-gear-btn" id="btnOpenSettings" title="打开设置中心（快捷键 / 主题 / 声音 / 小票格式）">
+          <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 隐藏式纤巧出纸轴（仅在吐长卷小票时展开） -->
+    <div class="mb-history-basket" id="mbHistoryBasket">
+      <div class="mb-exit-slot"></div>
+    </div>
+
+    <!-- 步进吐出的连续长卷小票区（纸张左边是分类 Tab，每节纸右上角切换状态） -->
+    <div class="mb-roll-stage" id="mbRollStage">
+      <div class="mb-roll-Mover" id="mbRollMover">
+        <div class="mb-roll-scroll" id="mbRollScroll">
+          <div class="paper-left-tabs" id="paperLeftTabs"></div>
+          <div class="continuous-paper theme-warm" id="continuousPaper"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公用半透明遮罩（仅用于居中设置窗口） -->
+  <div class="overlay-backdrop" id="overlayBackdrop"></div>
+
+  <!-- 5B. 屏幕正中央：统一设置中心弹窗（色调 / 声音 / 小票格式 / 测试吐票） -->
+  <div class="settings-modal" id="settingsModal">
+    <div class="panel-top-band">
+      <h3>⚙️ 桌面小票机 · 设置中心</h3>
+      <button type="button" class="close-btn" id="btnCloseSettings">✕</button>
+    </div>
+    <div class="settings-body">
+      <!-- 左栏：统一色调、声音设置、小票字段 -->
+      <div class="set-col">
+        <div class="set-card">
+          <div class="set-card-title"><span>🎨 全套统一色调（打字机 + 灵动岛 + 邮箱）</span></div>
+          <div class="theme-grid" id="themeGrid">
+            <button type="button" class="theme-pill active" data-theme-pick="mint">
+              <div class="theme-swatch"><i style="background:#759b84"></i><i style="background:#efe6d2"></i><i style="background:#c59b52"></i></div>
+              薄荷搪瓷
+            </button>
+            <button type="button" class="theme-pill" data-theme-pick="braun">
+              <div class="theme-swatch"><i style="background:#dcd7ce"></i><i style="background:#1d1e20"></i><i style="background:#ea5822"></i></div>
+              博朗暖灰
+            </button>
+            <button type="button" class="theme-pill" data-theme-pick="obsidian">
+              <div class="theme-swatch"><i style="background:#22252c"></i><i style="background:#c9a25d"></i><i style="background:#d94832"></i></div>
+              暗曜黑金
+            </button>
+            <button type="button" class="theme-pill" data-theme-pick="chomp">
+              <div class="theme-swatch"><i style="background:#78b81e"></i><i style="background:#f26722"></i><i style="background:#141517"></i></div>
+              潮玩搪胶 (新)
+            </button>
+          </div>
+        </div>
+
+        <div class="set-card">
+          <div class="set-card-title">
+            <span>🔊 机械与键盘声音设置</span>
+            <span id="volPctLabel">65%</span>
+          </div>
+          <div class="fmt-row">
+            <span>主音量</span>
+            <input type="range" id="rngVolume" min="0" max="100" value="65" style="width:165px;accent-color:var(--accent-signal)"/>
+          </div>
+          <div class="sound-grid" id="soundGrid"></div>
+        </div>
+
+        <div class="set-card">
+          <div class="set-card-title"><span>🧾 小票自定义格式（默认显示创建时间与状态）</span></div>
+          <label class="fmt-row"><span>显示创建时间</span><input type="checkbox" id="chkCreated" checked/></label>
+          <label class="fmt-row"><span>显示当前状态</span><input type="checkbox" id="chkStatus" checked/></label>
+          <label class="fmt-row"><span>显示流水单号 (NO.001)</span><input type="checkbox" id="chkSerial" checked/></label>
+          <label class="fmt-row"><span>显示自定义小票抬头</span><input type="checkbox" id="chkBrand"/></label>
+          <div class="fmt-row"><span>抬头文字</span><input type="text" class="fmt-input" id="inpBrand" value="✦ IDEA & TODO LAB ✦"/></div>
+          <label class="fmt-row"><span>底部拟物条形码</span><input type="checkbox" id="chkBarcode"/></label>
+          <div class="fmt-row">
+            <span>纸张底色</span>
+            <select class="fmt-select" id="selPaperTheme">
+              <option value="warm" selected>复古暖黄纸</option>
+              <option value="pure">热敏纯白纸</option>
+              <option value="mint">薄荷护眼纸</option>
+            </select>
+          </div>
+          <div class="fmt-row">
+            <span>召唤圆形邮箱快捷键</span>
+            <select class="fmt-select" id="selMailboxKey">
+              <option value="Alt" selected>双击 Alt (默认)</option>
+              <option value="Shift">双击 Shift</option>
+            </select>
+          </div>
+          <label class="fmt-row"><span>不规则锯齿撕口</span><input type="checkbox" id="chkTorn" checked/></label>
+        </div>
+      </div>
+
+      <!-- 右栏：实时小票预览 + 到期吐票一键体验 -->
+      <div class="set-col">
+        <div class="set-card" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:14px">
+          <div class="set-card-title" style="width:100%"><span>👁️ 小票版式实时预览</span></div>
+          <div style="padding:4px 0 14px">
+            <div class="receipt theme-warm" id="fmtPreviewBox"></div>
+          </div>
+          <button type="button" class="demo-trigger-btn" id="btnTriggerDemoDue">
+            ⏰ 立即试一下「邮箱到期动态吐票」(2.5秒后)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全屏飞行与揉纸团动画层 -->
+  <div class="fx-layer" id="fxLayer"></div>
+</div>
+
+<script>
+(() => {
+  /* =========================================================================
+   * 一、基础随机与折痕纹理工具（置顶声明，避免任何初始化顺序问题）
+   * ========================================================================= */
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const detRnd = (i, salt) => {
+    const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
+
+  function makeCreaseBackground(n = 14) {
+    const layers = [];
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, 180).toFixed(0), p = rand(6, 90);
+      layers.push(`linear-gradient(${a}deg, transparent ${p.toFixed(1)}%, rgba(70,50,25,.17) ${(p + 0.5).toFixed(1)}%, rgba(255,255,255,.52) ${(p + 1.1).toFixed(1)}%, transparent ${(p + 2.1).toFixed(1)}%)`);
+    }
+    for (let i = 0; i < 4; i++) {
+      layers.push(`conic-gradient(from ${rand(0, 360).toFixed(0)}deg at ${rand(12, 88).toFixed(0)}% ${rand(12, 88).toFixed(0)}%, rgba(60,40,20,.07) 0 ${rand(15, 28).toFixed(0)}%, transparent 0 ${rand(45, 60).toFixed(0)}%, rgba(255,255,255,.15) 0 ${rand(70, 85).toFixed(0)}%, transparent 0)`);
+    }
+    return layers.join(",");
+  }
+
+  /* =========================================================================
+   * 二、Web Audio 实时合成音效引擎（支持主音量调节 + 4套音色包试听）
+   * ========================================================================= */
+  const PACKS = [
+    { id: "typewriter", name: "🔩 老式打字机" },
+    { id: "music", name: "🎹 钢琴音符" },
+    { id: "drop", name: "💧 清脆水滴" },
+    { id: "marimba", name: "🪵 温暖木琴" }
+  ];
+  let packIdx = 0;
+  let volumeLevel = 0.65;
+  let audioCtx = null;
+  let masterGain = null;
+
+  function ac() {
+    if (volumeLevel <= 0) return null;
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    audioCtx = new Ctx();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = volumeLevel;
+    masterGain.connect(audioCtx.destination);
+    return audioCtx;
+  }
+
+  function setMasterVolume(v01) {
+    volumeLevel = Math.max(0, Math.min(1, v01));
+    if (masterGain) masterGain.gain.value = volumeLevel;
+  }
+
+  function noise(dur, freq, q, gain, opts = {}) {
+    const c = ac();
+    if (!c) return;
+    const len = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const data = buf.getChannelData(0);
+    const k = opts.shape ?? 4;
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, k);
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const f = c.createBiquadFilter();
+    f.type = opts.type ?? "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = c.createGain();
+    g.gain.value = gain;
+    src.connect(f).connect(g).connect(masterGain);
+    src.start(c.currentTime + (opts.at ?? 0));
+  }
+
+  function partial(freq, dur, gain, opts = {}) {
+    const c = ac();
+    if (!c) return;
+    const t = c.currentTime + (opts.at ?? 0);
+    const o = c.createOscillator();
+    o.type = opts.type ?? "sine";
+    o.frequency.setValueAtTime(freq, t);
+    if (opts.glideTo) {
+      o.frequency.exponentialRampToValueAtTime(opts.glideTo, t + (opts.glide ?? 0.05));
+    }
+    const g = c.createGain();
+    const a = opts.attack ?? 0.003;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur);
+    o.connect(g).connect(masterGain);
+    o.start(t);
+    o.stop(t + a + dur + 0.04);
+  }
+
+  const PENTA = [0, 2, 4, 7, 9];
+  function noteFor(ch, base = 261.63, octaves = 3) {
+    const code = (ch && ch.codePointAt(0)) || 65;
+    const i = (code * 7) % (PENTA.length * octaves);
+    return base * Math.pow(2, (PENTA[i % PENTA.length] + 12 * Math.floor(i / PENTA.length)) / 12);
+  }
+
+  const sfx = {
+    key(ch = "A") {
+      const id = PACKS[packIdx].id;
+      if (id === "typewriter") {
+        noise(0.042, 1750 + Math.random() * 680, 1.2, 0.95);
+        noise(0.02, 310, 1, 0.38);
+      } else if (id === "music") {
+        const f = noteFor(ch, 261.63);
+        partial(f, 1.05, 0.22);
+        partial(f * 2, 0.48, 0.07);
+        noise(0.01, 3000, 1, 0.06);
+      } else if (id === "drop") {
+        const f = noteFor(ch, 440, 2);
+        partial(f * 0.55, 0.15, 0.25, { glideTo: f * 1.5, glide: 0.055 });
+      } else {
+        const f = noteFor(ch, 261.63, 2);
+        partial(f, 0.45, 0.26);
+        partial(f * 4, 0.1, 0.08);
+        noise(0.01, 900, 1.5, 0.08);
+      }
+    },
+    space() { noise(0.03, 1300, 1, 0.36); },
+    feed() {
+      noise(0.075, 560, 0.9, 0.52);
+      noise(0.025, 2400, 2.0, 0.22, { at: 0.02 });
+    },
+    stepTick() {
+      // 连续长卷一格一格吐纸时的轻快棘轮步进声
+      noise(0.036, 680 + Math.random() * 140, 1.1, 0.36);
+      noise(0.014, 2450, 2.2, 0.16, { at: 0.01 });
+    },
+    tear() {
+      noise(0.24, 2700, 0.55, 0.82);
+      noise(0.12, 1200, 0.8, 0.35, { at: 0.05 });
+    },
+    swallow() {
+      partial(320, 0.14, 0.18, { glideTo: 640, glide: 0.11 });
+      noise(0.09, 420, 0.9, 0.45);
+    },
+    stamp() {
+      noise(0.11, 190, 0.7, 1.0);
+      noise(0.045, 1600, 1.1, 0.48);
+    },
+    crumple() {
+      for (let i = 0; i < 6; i++) {
+        setTimeout(() => noise(0.058, 1250 + Math.random() * 2100, 1.0, 0.52), i * 44);
+      }
+    },
+    mailboxAlert() {
+      partial(1318.5, 0.22, 0.22);
+      partial(2637, 0.15, 0.07);
+      setTimeout(() => {
+        partial(1760, 0.38, 0.24);
+        partial(3520, 0.2, 0.08);
+      }, 130);
+      setTimeout(() => sfx.feed(), 240);
+    }
+  };
+
+  /* =========================================================================
+   * 三、核心状态与配置
+   * ========================================================================= */
+  const formatCfg = {
+    showCreatedAt: true,
+    showStatus: true,
+    showBrand: false,
+    brandText: "✦ IDEA & TODO LAB ✦",
+    showSerial: true,
+    showBarcode: false,
+    paperTheme: "warm",
+    tornEdge: true
+  };
+
+  let serialCounter = 6;
+  let typewriterOpen = false;
+  let draftText = "";
+  let composingText = ""; // 中文拼音输入法正在组字的预编辑串
+  let isComposing = false;
+  let draftCreatedAt = Date.now();
+  let draftDueOffsetMs = null;
+  let draftDueLabel = "";
+  let timePickerOpen = false;
+  let timeChipIdx = 0;
+  let lastLineCount = 1;
+
+  const TIME_PRESETS = [
+    { key: "1", label: "5秒后(测吐票)", ms: 5000 },
+    { key: "2", label: "15秒后", ms: 15000 },
+    { key: "3", label: "30分钟后", ms: 30 * 60 * 1000 },
+    { key: "4", label: "1小时后", ms: 60 * 60 * 1000 },
+    { key: "0", label: "清除提醒", ms: null }
+  ];
+
+  // 预置多条不同状态且包含 Markdown 语法的小票（支持 #标题、- [ ]复选清单、**加粗**、`代码`、>引用）
+  let todos = [
+    {
+      id: "t-105",
+      serial: "NO.005",
+      text: "## 今日发版检查\n- [x] 双击 `Ctrl` 同步唤出灵动岛\n- [ ] 验证 **圆形邮箱** 3秒自动隐身\n- [ ] 点复选框可直接打钩",
+      createdAt: Date.now() - 8 * 60 * 1000,
+      dueAt: null,
+      dueLabel: "",
+      status: "pending", // pending | doing | due | done
+      spitOut: false,
+      completedAt: null,
+      creaseSeed: null
+    },
+    {
+      id: "t-104",
+      serial: "NO.004",
+      text: "下午 **16:30** 评审桌面端架构\n> 重点确认全局热键与透明穿透窗口",
+      createdAt: Date.now() - 19 * 60 * 1000,
+      dueAt: null,
+      dueLabel: "今天 16:30",
+      status: "pending",
+      spitOut: false,
+      completedAt: null,
+      creaseSeed: null
+    },
+    {
+      id: "t-103",
+      serial: "NO.003",
+      text: "### 交互走查\n正在打磨 `双击 Alt` 唤出圆形图标与连续长卷吐纸",
+      createdAt: Date.now() - 31 * 60 * 1000,
+      dueAt: null,
+      dueLabel: "",
+      status: "doing",
+      spitOut: false,
+      completedAt: null,
+      creaseSeed: null
+    },
+    {
+      id: "t-102",
+      serial: "NO.002",
+      text: "统一 **打字机 + 灵动岛 + 圆形邮箱** 同色系工业质感",
+      createdAt: Date.now() - 52 * 60 * 1000,
+      dueAt: null,
+      dueLabel: "",
+      status: "done",
+      spitOut: false,
+      completedAt: Date.now() - 25 * 60 * 1000,
+      creaseSeed: makeCreaseBackground(12)
+    },
+    {
+      id: "t-101",
+      serial: "NO.001",
+      text: "拆解 `desk-typewriter` 实时合成音效与 ~~旧抽屉~~ 连续纸卷方案",
+      createdAt: Date.now() - 95 * 60 * 1000,
+      dueAt: null,
+      dueLabel: "",
+      status: "done",
+      spitOut: false,
+      completedAt: Date.now() - 60 * 60 * 1000,
+      creaseSeed: makeCreaseBackground(12)
+    }
+  ];
+
+  let settingsOpen = false;
+  let mailboxVisible = false;     // 平时圆形邮箱默认隐藏！
+  let mailboxPinned = false;      // 是否由用户双击 Alt 主动召唤常驻
+  let mailboxAutoHideTimer = 0;   // Ctrl+Enter 投递吸入后的自动隐身定时器
+  let mailboxSummonKey = "Alt";   // Alt | Shift（可在设置中切换）
+  let rollOpen = false;           // 邮箱下方连续小票长卷是否处于吐出状态
+  let rollTab = "pending";        // pending | doing | done | all
+  let openStatusMenuId = null;    // 当前展开右上角状态切换菜单的小票 id
+  let rollFeedTimer = 0;
+
+  /* =========================================================================
+   * 四、热敏小票 Markdown 渲染引擎（支持标题/列表/可交互复选框/加粗/斜体/删除线/代码/引用）
+   * ========================================================================= */
+  const desktopEl = document.getElementById("desktop");
+  const islandWrap = document.getElementById("islandWrap");
+  const liveReceiptEl = document.getElementById("liveReceipt");
+  const feederViewport = document.getElementById("feederViewport");
+  const dynamicIsland = document.getElementById("dynamicIsland");
+  const islandTitle = document.getElementById("islandTitle");
+  const islandEq = document.getElementById("islandEq");
+  const deskGuide = document.getElementById("deskGuide");
+  const imeInput = document.getElementById("imeInput");
+
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+  function fmtClock(ts) {
+    const d = new Date(ts);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function paperFillColor() {
+    if (formatCfg.paperTheme === "pure") return "#ffffff";
+    if (formatCfg.paperTheme === "mint") return "#ebf3ed";
+    return "#f4ebd9";
+  }
+  function buildTornEdgeSVG(W = 264) {
+    const pts = ["0,0"];
+    for (let x = 0; x <= W; ) {
+      pts.push(`${x.toFixed(1)},${(2.2 + Math.random() * 6.8).toFixed(1)}`);
+      x += 4 + Math.random() * 6;
+    }
+    pts.push(`${W},3`, `${W},0`);
+    return `<svg class="tear-edge" viewBox="0 0 ${W} 10" preserveAspectRatio="none"><polygon points="${pts.join(" ")}" fill="${paperFillColor()}"/></svg>`;
+  }
+
+  // 解析行内 Markdown：`code`、**bold**、~~del~~、*italic*
+  function parseInlineMarkdown(rawLine) {
+    let s = escapeHtml(rawLine);
+    const codeSlots = [];
+    s = s.replace(/`([^`]+)`/g, (_m, c) => {
+      const token = `\x00CODE${codeSlots.length}\x00`;
+      codeSlots.push(`<code class="md-inline-code">${c}</code>`);
+      return token;
+    });
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="md-bold">$1</strong>');
+    s = s.replace(/~~([^~]+)~~/g, '<del class="md-del">$1</del>');
+    s = s.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em class="md-em">$2</em>');
+    codeSlots.forEach((html, idx) => {
+      s = s.replace(`\x00CODE${idx}\x00`, html);
+    });
+    return s;
+  }
+
+  // 解析完整小票 Markdown（支持代码块、#标题、---分割线、>引用、- [ ]任务框、无序/有序列表）
+  function renderMarkdownHTML(text, opts = {}) {
+    const tailHtml = opts.tailHtml || "";
+    const interactiveTodoId = opts.todoId || "";
+    if (!text && !tailHtml) return "";
+
+    const lines = String(text || "").split("\n");
+    const out = [];
+    let inCode = false;
+    let codeLines = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const isLast = i === lines.length - 1;
+      const suffix = isLast ? tailHtml : "";
+
+      if (line.trim().startsWith("```")) {
+        if (!inCode) {
+          inCode = true;
+          codeLines = [];
+        } else {
+          inCode = false;
+          out.push(`<pre class="md-code"><code>${escapeHtml(codeLines.join("\n"))}${suffix}</code></pre>`);
+        }
+        continue;
+      }
+      if (inCode) {
+        codeLines.push(line);
+        if (isLast) {
+          out.push(`<pre class="md-code"><code>${escapeHtml(codeLines.join("\n"))}${suffix}</code></pre>`);
+        }
+        continue;
+      }
+
+      if (/^---+$|^\*\*\*+$/.test(line.trim())) {
+        out.push(`<hr class="md-hr"/>${suffix}`);
+        continue;
+      }
+
+      const hMatch = line.match(/^(#{1,3})\s+(.*)$/);
+      if (hMatch) {
+        const lvl = hMatch[1].length;
+        out.push(`<div class="md-h md-h${lvl}">${parseInlineMarkdown(hMatch[2])}${suffix}</div>`);
+        continue;
+      }
+
+      const taskMatch = line.match(/^\s*[-*]\s+\[([ xX])\]\s+(.*)$/);
+      if (taskMatch) {
+        const checked = taskMatch[1].toLowerCase() === "x";
+        const interCls = interactiveTodoId ? "interactive" : "";
+        const dataAttr = interactiveTodoId ? `data-toggle-todo="${escapeHtml(interactiveTodoId)}" data-toggle-line="${i}"` : "";
+        out.push(`<div class="md-task ${checked ? "checked" : ""} ${interCls}" ${dataAttr}><span class="md-chk">${checked ? "✓" : ""}</span><span class="md-task-txt">${parseInlineMarkdown(taskMatch[2])}${suffix}</span></div>`);
+        continue;
+      }
+
+      const ulMatch = line.match(/^\s*[-*]\s+(.*)$/);
+      if (ulMatch) {
+        out.push(`<div class="md-li"><span class="md-bullet">▪</span><span>${parseInlineMarkdown(ulMatch[1])}${suffix}</span></div>`);
+        continue;
+      }
+
+      const olMatch = line.match(/^\s*(\d+\.)\s+(.*)$/);
+      if (olMatch) {
+        out.push(`<div class="md-li"><span class="md-num">${escapeHtml(olMatch[1])}</span><span>${parseInlineMarkdown(olMatch[2])}${suffix}</span></div>`);
+        continue;
+      }
+
+      const qMatch = line.match(/^\s*>\s?(.*)$/);
+      if (qMatch) {
+        out.push(`<div class="md-quote">${parseInlineMarkdown(qMatch[1])}${suffix}</div>`);
+        continue;
+      }
+
+      out.push(`<div class="md-p">${parseInlineMarkdown(line) || (isLast && suffix ? "" : "&nbsp;")}${suffix}</div>`);
+    }
+    return out.join("");
+  }
+
+  // 点击已吐出小票上的 Markdown `- [ ]` 复选框时直接切换勾选状态！
+  function toggleMarkdownTaskLine(todoId, lineIdx) {
+    const item = todos.find((t) => t.id === todoId);
+    if (!item) return;
+    const lines = item.text.split("\n");
+    if (lines[lineIdx] === undefined) return;
+    lines[lineIdx] = lines[lineIdx].replace(/^(\s*[-*]\s+\[)([ xX])(\]\s+)/, (_m, p1, mark, p3) =>
+      `${p1}${mark.toLowerCase() === "x" ? " " : "x"}${p3}`
+    );
+    item.text = lines.join("\n");
+    sfx.key("X");
+    refreshCountsAndPanels(false);
+  }
+
+  function statusBadgeHTML(status) {
+    if (status === "due") return `<span class="rcp-status st-due">⏰ 提醒中!</span>`;
+    if (status === "doing") return `<span class="rcp-status st-doing">▶ 进行中</span>`;
+    if (status === "done") return `<span class="rcp-status st-done">✓ 已完成</span>`;
+    return `<span class="rcp-status">● 待办</span>`;
+  }
+
+  function renderReceiptInner(item, opts = {}) {
+    const isLive = !!opts.isLive;
+    const parts = [];
+
+    if (formatCfg.showBrand && formatCfg.brandText.trim()) {
+      parts.push(`<div class="rcp-brand">${escapeHtml(formatCfg.brandText.trim())}</div>`);
+    }
+
+    if (formatCfg.showCreatedAt || formatCfg.showStatus || formatCfg.showSerial) {
+      const leftBits = [];
+      if (formatCfg.showSerial && item.serial) leftBits.push(`<strong>${escapeHtml(item.serial)}</strong>`);
+      if (formatCfg.showCreatedAt) leftBits.push(fmtTime(item.createdAt));
+      const rightBit = formatCfg.showStatus ? statusBadgeHTML(item.status) : "";
+      parts.push(`<div class="rcp-meta"><span>${leftBits.join(" · ")}</span>${rightBit}</div>`);
+    }
+
+    if (isLive) {
+      const hasContent = item.text || item.composing;
+      let bodyHtml = "";
+      if (hasContent) {
+        const tail = (item.composing ? `<span class="rcp-ime">${escapeHtml(item.composing)}</span>` : "") + `<span class="rcp-cursor"></span>`;
+        bodyHtml = renderMarkdownHTML(item.text || "", { tailHtml: tail });
+      } else {
+        bodyHtml = `<span class="rcp-cursor"></span><span class="rcp-placeholder"> 支持 Markdown：# 标题 / - [ ] 清单 / **加粗**</span>`;
+      }
+      parts.push(`<div class="rcp-body">${bodyHtml}</div>`);
+    } else {
+      parts.push(`<div class="rcp-body">${renderMarkdownHTML(item.text, { todoId: item.id })}</div>`);
+    }
+
+    if (item.dueLabel) {
+      parts.push(`<div class="rcp-due-row"><span>⏰ 提醒时间</span><span>${escapeHtml(item.dueLabel)}</span></div>`);
+    }
+
+    if (isLive && timePickerOpen) {
+      const chips = TIME_PRESETS.map((p, idx) =>
+        `<button type="button" class="time-chip ${idx === timeChipIdx ? "selected" : ""}" data-preset-idx="${idx}">[${p.key}] ${p.label}</button>`
+      ).join("");
+      parts.push(`
+        <div class="rcp-time-picker">
+          <div class="rcp-time-picker-head">
+            <span>⏱ 数字键 1-4 / 方向键+回车</span>
+            <span>Tab 关闭</span>
+          </div>
+          <div class="time-chips">${chips}</div>
+        </div>
+      `);
+    }
+
+    if (item.status === "done" && item.completedAt) {
+      const mins = Math.max(1, Math.round((item.completedAt - item.createdAt) / 60000));
+      parts.push(`<div class="rcp-due-row" style="color:#2b6e48"><span>✓ 完成于 ${fmtTime(item.completedAt)}</span><span>历时 ${mins}m</span></div>`);
+    }
+
+    if (formatCfg.showBarcode) {
+      parts.push(`
+        <div class="rcp-barcode">
+          <div class="rcp-barcode-bars"></div>
+          <div class="rcp-barcode-num">${item.serial || "NO.003"} · DESK-TODO</div>
+        </div>
+      `);
+    }
+
+    if (item.status === "done") {
+      parts.push(`<div class="done-stamp ${opts.animateStamp ? "stamping" : ""}">已完成<small>COMPLETED</small></div>`);
+    }
+
+    if (item.creaseSeed) {
+      parts.push(`<div class="crease-layer" style="background:${item.creaseSeed};opacity:0.65"></div>`);
+    }
+
+    if (formatCfg.tornEdge) {
+      parts.push(buildTornEdgeSVG());
+    }
+
+    return parts.join("");
+  }
+
+  function currentSerialStr() {
+    return `NO.${String(serialCounter).padStart(3, "0")}`;
+  }
+
+  let eqTimer = 0;
+  function pulseIslandEq() {
+    islandEq.classList.add("typing");
+    clearTimeout(eqTimer);
+    eqTimer = setTimeout(() => islandEq.classList.remove("typing"), 200);
+  }
+
+  function updateLiveReceipt(playFeedIfGrew = false) {
+    liveReceiptEl.className = `receipt theme-${formatCfg.paperTheme} ${formatCfg.tornEdge ? "" : "flat-edge"}`;
+    const totalLen = [...draftText].length + [...composingText].length;
+    const shouldFeedPaper = typewriterOpen && (totalLen > 0 || timePickerOpen || Boolean(draftDueLabel));
+
+    if (!typewriterOpen) {
+      feederViewport.classList.remove("open");
+      feederViewport.style.height = "0px";
+      liveReceiptEl.innerHTML = "";
+      dynamicIsland.classList.remove("active");
+      islandTitle.textContent = "灵动小票舱";
+      lastLineCount = 0;
+      return;
+    }
+
+    // 打字机已唤起：灵动岛舒展亮灯；但还没敲字/未出票时绝不吐出空白小票头！
+    dynamicIsland.classList.add("active");
+    if (!shouldFeedPaper) {
+      feederViewport.classList.remove("open");
+      feederViewport.style.height = "0px";
+      liveReceiptEl.innerHTML = "";
+      islandTitle.textContent = "准备出票 · 敲字即吐纸";
+      lastLineCount = 0;
+      return;
+    }
+
+    islandTitle.textContent = totalLen > 0 ? `正在出票 · ${totalLen} 字` : "正在设定提醒时间…";
+    const wasClosed = !feederViewport.classList.contains("open");
+    feederViewport.classList.add("open");
+
+    liveReceiptEl.innerHTML = renderReceiptInner({
+      serial: currentSerialStr(),
+      text: draftText,
+      composing: composingText,
+      createdAt: draftCreatedAt,
+      status: "pending",
+      dueLabel: draftDueLabel
+    }, { isLive: true });
+
+    liveReceiptEl.querySelectorAll("[data-preset-idx]").forEach((btn) => {
+      btn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        applyTimePreset(Number(btn.getAttribute("data-preset-idx")));
+      });
+    });
+
+    const targetH = liveReceiptEl.offsetHeight + 24;
+    const approxLines = Math.round(targetH / 24);
+    if (wasClosed || (playFeedIfGrew && approxLines > lastLineCount)) {
+      sfx.feed();
+    }
+    lastLineCount = approxLines;
+    feederViewport.style.height = `${targetH}px`;
+  }
+
+  function applyTimePreset(idx) {
+    const p = TIME_PRESETS[idx];
+    if (!p) return;
+    timeChipIdx = idx;
+    if (p.ms === null) {
+      draftDueOffsetMs = null;
+      draftDueLabel = "";
+    } else {
+      draftDueOffsetMs = p.ms;
+      const targetTs = Date.now() + p.ms;
+      draftDueLabel = p.ms < 60000 ? `${Math.round(p.ms / 1000)}秒后提醒` : fmtTime(targetTs);
+    }
+    timePickerOpen = false;
+    sfx.feed();
+    updateLiveReceipt(true);
+    focusImeInput();
+  }
+
+  /* =========================================================================
+   * 五、底部打字机与中英文 IME 完整闭环控制
+   * ========================================================================= */
+  const twDock = document.getElementById("twDock");
+  const twWell = document.getElementById("twWell");
+  const KEY_ROWS = [
+    ["1","2","3","4","5","6","7","8","9","0","⌫"],
+    ["Q","W","E","R","T","Y","U","I","O","P"],
+    ["A","S","D","F","G","H","J","K","L","⏰Tab"],
+    ["Z","X","C","V","B","N","M","↵换行","投递 ⏎"]
+  ];
+
+  const keyDomMap = new Map();
+  function buildKeyboardUI() {
+    KEY_ROWS.forEach((row) => {
+      const rEl = document.createElement("div");
+      rEl.className = "tw-row";
+      row.forEach((label) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tw-key";
+        if (label === "投递 ⏎") btn.classList.add("wide", "accent");
+        else if (label === "⏰Tab" || label === "⌫" || label === "↵换行") btn.classList.add("wide");
+        btn.textContent = label;
+        btn.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          handleVirtualKeyClick(label, btn);
+        });
+        rEl.appendChild(btn);
+        keyDomMap.set(label.toUpperCase(), btn);
+      });
+      twWell.appendChild(rEl);
+    });
+    const spRow = document.createElement("div");
+    spRow.className = "tw-row";
+    const spBtn = document.createElement("button");
+    spBtn.type = "button";
+    spBtn.className = "tw-key space";
+    spBtn.textContent = "SPACE · 中/英";
+    spBtn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      handleVirtualKeyClick("SPACE", spBtn);
+    });
+    spRow.appendChild(spBtn);
+    twWell.appendChild(spRow);
+    keyDomMap.set("SPACE", spBtn);
+  }
+
+  // 通过物理键位 e.code 驱动键帽动画与机械声：中文输入法敲拼音时同样真实按压发声！
+  function resolvePhysicalKeyLabel(e) {
+    const code = e.code || "";
+    if (code.startsWith("Key")) return code.slice(3).toUpperCase();
+    if (code.startsWith("Digit")) return code.slice(5);
+    if (code === "Space") return "SPACE";
+    if (code === "Backspace") return "⌫";
+    if (code === "Tab") return "⏰TAB";
+    if (code === "Enter" || code === "NumpadEnter") return "投递 ⏎";
+    const k = (e.key || "").toUpperCase();
+    if (keyDomMap.has(k)) return k;
+    return null;
+  }
+
+  function flashKeyCapByEvent(e, playMechanicalForIme = false) {
+    const mapped = resolvePhysicalKeyLabel(e);
+    if (mapped) {
+      const el = keyDomMap.get(mapped);
+      if (el) {
+        el.classList.add("pressed");
+        setTimeout(() => el.classList.remove("pressed"), 90);
+      }
+      if (playMechanicalForIme) {
+        pulseIslandEq();
+        if (mapped === "SPACE" || mapped === "⌫") sfx.space();
+        else sfx.key(mapped[0]);
+      }
+    }
+  }
+
+  function handleVirtualKeyClick(label, btnEl) {
+    btnEl.classList.add("pressed");
+    setTimeout(() => btnEl.classList.remove("pressed"), 90);
+    if (!typewriterOpen) openTypewriter();
+    pulseIslandEq();
+
+    if (label === "⌫") {
+      draftText = [...draftText].slice(0, -1).join("");
+      imeInput.value = draftText;
+      sfx.space();
+      updateLiveReceipt(false);
+    } else if (label === "⏰Tab") {
+      toggleTimePicker();
+    } else if (label === "↵换行") {
+      draftText += "\n";
+      imeInput.value = draftText;
+      sfx.feed();
+      updateLiveReceipt(true);
+    } else if (label === "投递 ⏎") {
+      submitCurrentReceipt();
+    } else if (label === "SPACE") {
+      draftText += " ";
+      imeInput.value = draftText;
+      sfx.space();
+      updateLiveReceipt(true);
+    } else {
+      draftText += label;
+      imeInput.value = draftText;
+      sfx.key(label);
+      updateLiveReceipt(true);
+    }
+    focusImeInput();
+  }
+
+  function focusImeInput() {
+    if (typewriterOpen && !settingsOpen) {
+      imeInput.focus({ preventScroll: true });
+      const len = imeInput.value.length;
+      try { imeInput.setSelectionRange(len, len); } catch (_) {}
+    }
+  }
+
+  function syncDeskGuideVisibility() {
+    // 只有当打字机、灵动岛和圆形邮箱都隐藏时，桌面显示轻水印提示；任一激活时保持清爽
+    const anyActive = typewriterOpen || mailboxVisible;
+    deskGuide.classList.toggle("hidden", anyActive);
+  }
+
+  // 双击 Ctrl：顶部灵动岛与底部打字机同时滑出！
+  function openTypewriter() {
+    if (settingsOpen) closeSettingsModal();
+    if (!typewriterOpen) {
+      typewriterOpen = true;
+      if (!draftText) {
+        draftCreatedAt = Date.now();
+        lastLineCount = 0;
+      }
+      imeInput.value = draftText;
+      islandWrap.classList.add("visible");
+      twDock.classList.add("open");
+      syncDeskGuideVisibility();
+      sfx.feed();
+      updateLiveReceipt(true);
+    }
+    setTimeout(focusImeInput, 30);
+  }
+
+  // 收起打字机时，顶部灵动岛同步退场隐藏！
+  function closeTypewriter() {
+    typewriterOpen = false;
+    timePickerOpen = false;
+    composingText = "";
+    isComposing = false;
+    twDock.classList.remove("open");
+    islandWrap.classList.remove("visible");
+    syncDeskGuideVisibility();
+    updateLiveReceipt(false);
+  }
+
+  function toggleTimePicker() {
+    timePickerOpen = !timePickerOpen;
+    sfx.space();
+    updateLiveReceipt(true);
+    focusImeInput();
+  }
+
+  // 中文 IME 组字全生命周期处理：拼音实时显示在小票上，选词上屏立刻印成汉字！
+  let committedBeforeCompose = "";
+
+  imeInput.addEventListener("compositionstart", () => {
+    isComposing = true;
+    committedBeforeCompose = draftText;
+    composingText = "";
+  });
+
+  imeInput.addEventListener("compositionupdate", (e) => {
+    isComposing = true;
+    composingText = e.data || "";
+    updateLiveReceipt(true);
+  });
+
+  imeInput.addEventListener("compositionend", (e) => {
+    isComposing = false;
+    composingText = "";
+    draftText = imeInput.value;
+    if (e.data) {
+      pulseIslandEq();
+      sfx.key(e.data[e.data.length - 1]);
+      sfx.feed();
+    }
+    updateLiveReceipt(true);
+  });
+
+  imeInput.addEventListener("input", () => {
+    if (isComposing) {
+      // 某些浏览器在 compositionupdate 之外同步修改 value，保持 draftText 为上屏前文本
+      draftText = committedBeforeCompose;
+      updateLiveReceipt(true);
+      return;
+    }
+    const next = imeInput.value;
+    pulseIslandEq();
+    if (next.length > draftText.length) {
+      const added = next.slice(draftText.length);
+      const lastCh = added[added.length - 1] || "A";
+      if (lastCh === " " || lastCh === "\n") sfx.space();
+      else sfx.key(lastCh);
+      draftText = next;
+      updateLiveReceipt(true);
+    } else {
+      sfx.space();
+      draftText = next;
+      updateLiveReceipt(false);
+    }
+  });
+
+  // 点击正在吐出的小票任意位置也保持输入焦点不丢失
+  liveReceiptEl.addEventListener("mousedown", (e) => {
+    if (e.target && e.target.hasAttribute("data-preset-idx")) return;
+    if (typewriterOpen) setTimeout(focusImeInput, 10);
+  });
+
+  /* =========================================================================
+   * 六、右上角实体邮箱自由拖拽 + 悬停吐票区自动左右跟随
+   * ========================================================================= */
+  const mailboxRig = document.getElementById("mailboxRig");
+  const mailboxUnit = document.getElementById("mailboxUnit");
+  const mbHistoryBasket = document.getElementById("mbHistoryBasket");
+  const stagingZone = document.getElementById("stagingZone");
+
+  let rigMovedDuringDrag = false;
+  let dragState = null;
+
+  // 控制右上角小巧「圆形邮箱图标」的显隐（1. Ctrl+Enter 投递时临时浮现；2. 双击 Alt 常驻切换；3. 到期提醒时自动浮现）
+  function showMailbox(opts = {}) {
+    clearTimeout(mailboxAutoHideTimer);
+    if (opts.pinned) mailboxPinned = true;
+    if (!mailboxVisible) {
+      mailboxVisible = true;
+      mailboxRig.classList.add("visible");
+      syncDeskGuideVisibility();
+    }
+    syncStagingZoneToMailbox();
+  }
+
+  function hideMailbox() {
+    clearTimeout(mailboxAutoHideTimer);
+    mailboxPinned = false;
+    if (rollOpen) {
+      clearInterval(rollFeedTimer);
+      rollFeedTimer = 0;
+      rollOpen = false;
+      openStatusMenuId = null;
+      mbHistoryBasket.classList.remove("active");
+      mailboxUnit.classList.remove("active");
+      mbRollStage.classList.remove("open");
+      mbRollStage.style.height = "0px";
+      continuousPaper.innerHTML = "";
+      paperLeftTabs.innerHTML = "";
+    }
+    mailboxVisible = false;
+    mailboxRig.classList.remove("visible");
+    syncDeskGuideVisibility();
+  }
+
+  function scheduleAutoHideMailbox(delayMs = 1200) {
+    clearTimeout(mailboxAutoHideTimer);
+    mailboxAutoHideTimer = setTimeout(() => {
+      const hasStagedCards = stagingZone.children.length > 0;
+      if (!mailboxPinned && !rollOpen && !settingsOpen && !hasStagedCards) {
+        hideMailbox();
+      }
+    }, delayMs);
+  }
+
+  function syncStagingZoneToMailbox() {
+    const deskRect = desktopEl.getBoundingClientRect();
+    const orbRect = mailboxUnit.getBoundingClientRect();
+    const rigRect = mailboxRig.getBoundingClientRect();
+    const orbCenterX = orbRect.left - deskRect.left + orbRect.width / 2;
+    const topRel = Math.max(14, rigRect.top - deskRect.top);
+
+    stagingZone.style.top = `${topRel}px`;
+    // 紧贴 58px 圆形邮箱图标的左/右侧 14px 处悬停展示！
+    if (orbCenterX >= deskRect.width * 0.45) {
+      const rightOffset = deskRect.right - orbRect.left + 14;
+      stagingZone.style.right = `${rightOffset}px`;
+      stagingZone.style.left = "auto";
+      stagingZone.classList.remove("side-right");
+      mailboxRig.classList.remove("align-left");
+    } else {
+      const leftOffset = (orbRect.right - deskRect.left) + 14;
+      stagingZone.style.left = `${leftOffset}px`;
+      stagingZone.style.right = "auto";
+      stagingZone.classList.add("side-right");
+      mailboxRig.classList.add("align-left");
+    }
+  }
+
+  mailboxRig.addEventListener("pointerdown", (e) => {
+    // 仅按住圆形邮箱本体时可拖拽位置（不拦截齿轮按钮和吐出的长卷小票）
+    if (e.target.closest("#btnOpenSettings") || e.target.closest("#mbRollStage") || !e.target.closest("#mailboxUnit")) return;
+    const deskRect = desktopEl.getBoundingClientRect();
+    const rigRect = mailboxRig.getBoundingClientRect();
+    rigMovedDuringDrag = false;
+    dragState = {
+      pointerId: e.pointerId,
+      captured: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      origLeft: rigRect.left - deskRect.left,
+      origTop: rigRect.top - deskRect.top,
+      deskW: deskRect.width,
+      deskH: deskRect.height,
+      rigW: rigRect.width
+    };
+  });
+
+  mailboxRig.addEventListener("pointermove", (e) => {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (!rigMovedDuringDrag && Math.hypot(dx, dy) < 6) return;
+
+    if (!dragState.captured) {
+      dragState.captured = true;
+      try { mailboxRig.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    rigMovedDuringDrag = true;
+    mailboxRig.classList.add("dragging");
+
+    const nextLeft = Math.max(-170, Math.min(dragState.deskW - dragState.rigW - 8, dragState.origLeft + dx));
+    const nextTop = Math.max(10, Math.min(dragState.deskH - 72, dragState.origTop + dy));
+    mailboxRig.style.left = `${nextLeft}px`;
+    mailboxRig.style.top = `${nextTop}px`;
+    mailboxRig.style.right = "auto";
+    syncStagingZoneToMailbox();
+  });
+
+  function endMailboxDrag(e) {
+    if (!dragState) return;
+    if (dragState.captured) {
+      try { mailboxRig.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+    mailboxRig.classList.remove("dragging");
+    dragState = null;
+    if (rigMovedDuringDrag) {
+      setTimeout(() => { rigMovedDuringDrag = false; }, 40);
+    }
+  }
+  mailboxRig.addEventListener("pointerup", endMailboxDrag);
+  mailboxRig.addEventListener("pointercancel", endMailboxDrag);
+  window.addEventListener("resize", syncStagingZoneToMailbox);
+
+  /* =========================================================================
+   * 七、Ctrl + Enter 撕票 → 飞向邮箱口悬停展示 3 秒 → 自动吸入邮箱
+   * ========================================================================= */
+  async function submitCurrentReceipt() {
+    const cleanText = (draftText + composingText).trim();
+    if (!cleanText) {
+      dynamicIsland.animate([
+        { transform: "translateX(0)" },
+        { transform: "translateX(-6px)" },
+        { transform: "translateX(6px)" },
+        { transform: "translateX(0)" }
+      ], { duration: 240 });
+      focusImeInput();
+      return;
+    }
+
+    // 方式 1：按下 Ctrl + Enter 投递时，圆形邮箱自动浮现出来接票！
+    showMailbox({ pinned: false });
+    const startRect = liveReceiptEl.getBoundingClientRect();
+    const newItem = {
+      id: "t-" + Date.now() + "-" + Math.floor(Math.random() * 999),
+      serial: currentSerialStr(),
+      text: cleanText,
+      createdAt: draftCreatedAt,
+      dueAt: draftDueOffsetMs ? Date.now() + draftDueOffsetMs : null,
+      dueLabel: draftDueLabel,
+      status: "pending",
+      spitOut: false,
+      completedAt: null,
+      creaseSeed: null
+    };
+    serialCounter++;
+
+    draftText = "";
+    composingText = "";
+    isComposing = false;
+    draftDueOffsetMs = null;
+    draftDueLabel = "";
+    timePickerOpen = false;
+    imeInput.value = "";
+    sfx.tear();
+    closeTypewriter();
+
+    const stagedWrap = document.createElement("div");
+    stagedWrap.className = "staged-card";
+    stagedWrap.style.visibility = "hidden";
+    stagedWrap.innerHTML = `
+      <div class="receipt theme-${formatCfg.paperTheme} ${formatCfg.tornEdge ? "" : "flat-edge"}">
+        ${renderReceiptInner(newItem)}
+      </div>
+      <div class="confirm-bar">
+        <span class="confirm-text">3.0s 后收进邮箱（移入暂停）</span>
+        <button type="button" class="mini-act-btn" data-act="undo">撤回修改</button>
+        <div class="confirm-progress-track"><div class="confirm-progress-fill"></div></div>
+      </div>
+    `;
+    stagingZone.prepend(stagedWrap);
+    const targetRect = stagedWrap.getBoundingClientRect();
+
+    const flyer = document.createElement("div");
+    flyer.className = `receipt theme-${formatCfg.paperTheme}`;
+    flyer.innerHTML = renderReceiptInner(newItem);
+    flyer.style.position = "fixed";
+    flyer.style.left = `${startRect.left}px`;
+    flyer.style.top = `${startRect.top}px`;
+    flyer.style.width = `${startRect.width}px`;
+    document.getElementById("fxLayer").appendChild(flyer);
+
+    const dx = targetRect.left - startRect.left;
+    const dy = targetRect.top - startRect.top;
+
+    const flyAnim = flyer.animate([
+      { transform: "translate(0, 0) rotate(0deg) scale(1)" },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.3 + 18}px) rotate(4deg) scale(1.02)`, offset: 0.45 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(-1.5deg) scale(1)` }
+    ], { duration: 460, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
+
+    await flyAnim.finished;
+    flyer.remove();
+    stagedWrap.style.visibility = "visible";
+    stagedWrap.style.transform = "rotate(-1.5deg)";
+
+    const fillEl = stagedWrap.querySelector(".confirm-progress-fill");
+    const txtEl = stagedWrap.querySelector(".confirm-text");
+    let remainingMs = 3000;
+    let paused = false;
+    let cancelled = false;
+    let lastTick = performance.now();
+
+    stagedWrap.addEventListener("mouseenter", () => {
+      paused = true;
+      txtEl.textContent = "已暂停 · 移开鼠标收入邮箱";
+    });
+    stagedWrap.addEventListener("mouseleave", () => {
+      paused = false;
+      lastTick = performance.now();
+    });
+
+    stagedWrap.querySelector('[data-act="undo"]').addEventListener("click", () => {
+      cancelled = true;
+      stagedWrap.remove();
+      scheduleAutoHideMailbox(400);
+      draftText = newItem.text;
+      draftCreatedAt = newItem.createdAt;
+      draftDueLabel = newItem.dueLabel;
+      if (newItem.dueAt) draftDueOffsetMs = Math.max(5000, newItem.dueAt - Date.now());
+      imeInput.value = draftText;
+      openTypewriter();
+      updateLiveReceipt(true);
+    });
+
+    function tick(now) {
+      if (cancelled) return;
+      if (!paused) {
+        remainingMs -= (now - lastTick);
+        fillEl.style.transform = `scaleX(${Math.max(0, remainingMs / 3000)})`;
+        txtEl.textContent = `${(Math.max(0, remainingMs) / 1000).toFixed(1)}s 后自动收进邮箱`;
+      }
+      lastTick = now;
+      if (remainingMs <= 0) swallowIntoMailbox(stagedWrap, newItem);
+      else requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  async function swallowIntoMailbox(stagedWrap, item) {
+    mailboxUnit.classList.add("slot-open");
+    sfx.swallow();
+
+    const cardRect = stagedWrap.getBoundingClientRect();
+    const mbRect = mailboxUnit.getBoundingClientRect();
+    const dx = (mbRect.left + mbRect.width * 0.5) - (cardRect.left + cardRect.width * 0.5);
+    const dy = (mbRect.top + mbRect.height * 0.5) - (cardRect.top + cardRect.height * 0.3);
+
+    const anim = stagedWrap.animate([
+      { transform: "translate(0, 0) scale(1) rotate(-1.5deg)", opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.16, 0.35) rotate(8deg)`, opacity: 0.04 }
+    ], { duration: 330, easing: "cubic-bezier(0.4, 0, 0.75, 0.9)", fill: "forwards" });
+
+    await anim.finished;
+    stagedWrap.remove();
+    mailboxUnit.classList.remove("slot-open");
+    pulseMailboxSwallow();
+
+    todos.unshift(item);
+    refreshCountsAndPanels();
+    // 吸入完成后，如果用户没有主动常驻或展开长卷，1.2 秒后圆形邮箱自动隐去！
+    scheduleAutoHideMailbox(1200);
+  }
+
+  function pulseMailboxSwallow() {
+    mailboxUnit.classList.remove("swallow");
+    void mailboxUnit.offsetWidth;
+    mailboxUnit.classList.add("swallow");
+  }
+
+  /* =========================================================================
+   * 八、到期动态吐票（圆形邮箱自动跳出响铃吐票） & 盖红章揉纸团
+   * ========================================================================= */
+  setInterval(() => {
+    const now = Date.now();
+    todos.forEach((item) => {
+      if (item.status === "pending" && item.dueAt && now >= item.dueAt && !item.spitOut) {
+        triggerSpitOutDueTodo(item);
+      }
+    });
+  }, 400);
+
+  function triggerSpitOutDueTodo(item) {
+    showMailbox({ pinned: false });
+    item.status = "due";
+    item.spitOut = true;
+    sfx.mailboxAlert();
+
+    mailboxUnit.classList.remove("ringing");
+    void mailboxUnit.offsetWidth;
+    mailboxUnit.classList.add("ringing", "slot-open");
+    setTimeout(() => mailboxUnit.classList.remove("slot-open"), 600);
+
+    const card = document.createElement("div");
+    card.className = "staged-card spit-due-card";
+    card.dataset.dueId = item.id;
+    card.innerHTML = `
+      <div class="receipt theme-${formatCfg.paperTheme}">
+        ${renderReceiptInner(item)}
+      </div>
+      <div class="confirm-bar">
+        <span style="color:#ffb39e;font-weight:700">🔔 待办到时！</span>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="mini-act-btn primary" data-act="complete">✓ 完成(盖章揉团)</button>
+          <button type="button" class="mini-act-btn" data-act="snooze">收起</button>
+        </div>
+      </div>
+    `;
+    stagingZone.appendChild(card);
+
+    card.querySelectorAll("[data-toggle-todo]").forEach((chkEl) => {
+      chkEl.addEventListener("click", () => {
+        toggleMarkdownTaskLine(chkEl.getAttribute("data-toggle-todo"), Number(chkEl.getAttribute("data-toggle-line")));
+        card.querySelector(".receipt").innerHTML = renderReceiptInner(item);
+      });
+    });
+
+    card.querySelector('[data-act="complete"]').addEventListener("click", () => {
+      completeTodoWithStampAndCrumple(item.id, card.querySelector(".receipt"), () => {
+        card.remove();
+      });
+    });
+    card.querySelector('[data-act="snooze"]').addEventListener("click", () => {
+      sfx.swallow();
+      card.remove();
+      scheduleAutoHideMailbox(1000);
+    });
+
+    refreshCountsAndPanels();
+  }
+
+  function updateFlagState() {}
+
+  function ballPoints(w, h, n, jag) {
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2;
+    return Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const r = R * rand(1 - jag, 1);
+      return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    });
+  }
+  function rectPoints(w, h, n) {
+    const cx = w / 2, cy = h / 2;
+    return Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const t = Math.min(Math.abs(cx / (dx || 1e-9)), Math.abs(cy / (dy || 1e-9)));
+      return [cx + dx * t, cy + dy * t];
+    });
+  }
+  const poly = (pts) => `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(",")})`;
+
+  async function animateCrumpleToHistoryBasket(sourceReceiptEl) {
+    const rect = sourceReceiptEl.getBoundingClientRect();
+    const clone = sourceReceiptEl.cloneNode(true);
+    clone.style.position = "fixed";
+    clone.style.left = `${rect.left}px`;
+    clone.style.top = `${rect.top}px`;
+    clone.style.width = `${rect.width}px`;
+    clone.style.margin = "0";
+    document.getElementById("fxLayer").appendChild(clone);
+
+    const w = rect.width, h = Math.max(80, rect.height), N = 36;
+    const rPts = rectPoints(w, h, N);
+    const bPts = ballPoints(w, h, N, 0.18);
+    const mPts = rPts.map(([x, y], i) => {
+      const [bx, by] = bPts[i];
+      const t = rand(0.35, 0.6);
+      return [x + (bx - x) * t + rand(-0.05, 0.05) * w, y + (by - y) * t + rand(-0.05, 0.05) * h];
+    });
+
+    const creases = document.createElement("div");
+    creases.className = "crease-layer";
+    creases.style.background = makeCreaseBackground(16);
+    clone.appendChild(creases);
+
+    sfx.crumple();
+    const scale = 50 / Math.min(w, h);
+    await clone.animate([
+      { clipPath: poly(rPts), transform: "scale(1) rotate(0deg)", filter: "brightness(1)" },
+      { clipPath: poly(mPts), transform: `scale(0.82) rotate(${rand(-9, 9)}deg)`, filter: "brightness(0.96)", offset: 0.42 },
+      { clipPath: poly(bPts), transform: `scale(${scale}) rotate(${rand(22, 42)}deg)`, filter: "brightness(0.92)" }
+    ], { duration: 540, easing: "cubic-bezier(.45,.05,.3,1)", fill: "forwards" }).finished;
+
+    // 精准抛入右上角圆形邮箱图标中
+    const orbRect = mailboxUnit.getBoundingClientRect();
+    const dx = (orbRect.left + orbRect.width / 2) - (rect.left + rect.width / 2);
+    const dy = (orbRect.top + orbRect.height / 2) - (rect.top + rect.height / 2);
+
+    await clone.animate([
+      { transform: `translate(0px, 0px) scale(${scale}) rotate(25deg)`, opacity: 1 },
+      { transform: `translate(${dx * 0.52}px, ${Math.min(dy * 0.45, -45) - 36}px) scale(${scale * 0.85}) rotate(145deg)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale * 0.35}) rotate(270deg)`, opacity: 0.1 }
+    ], { duration: 440, easing: "cubic-bezier(.32,.04,.62,.98)", fill: "forwards" }).finished;
+
+    clone.remove();
+    pulseMailboxSwallow();
+    scheduleAutoHideMailbox(1100);
+  }
+
+  async function completeTodoWithStampAndCrumple(todoId, receiptDomEl, onBeforeCrumpleDone) {
+    const item = todos.find((t) => t.id === todoId);
+    if (!item || item.status === "done") return;
+
+    item.status = "done";
+    item.completedAt = Date.now();
+    item.creaseSeed = makeCreaseBackground(14);
+
+    if (receiptDomEl) {
+      sfx.stamp();
+      const stampEl = document.createElement("div");
+      stampEl.className = "done-stamp stamping";
+      stampEl.innerHTML = `已完成<small>COMPLETED</small>`;
+      receiptDomEl.appendChild(stampEl);
+      await new Promise((r) => setTimeout(r, 600));
+
+      if (onBeforeCrumpleDone) onBeforeCrumpleDone();
+      await animateCrumpleToHistoryBasket(receiptDomEl);
+    }
+
+    const spitCard = stagingZone.querySelector(`[data-due-id="${todoId}"]`);
+    if (spitCard) {
+      spitCard.remove();
+      updateFlagState();
+    }
+    refreshCountsAndPanels(false);
+  }
+
+  /* =========================================================================
+   * 九、邮箱底部连续长卷吐纸机 + 左侧分类 Tab + 每节纸右上角状态切换
+   * ========================================================================= */
+  const overlayBackdrop = document.getElementById("overlayBackdrop");
+  const settingsModal = document.getElementById("settingsModal");
+  const mbCountBadge = document.getElementById("mbCountBadge");
+
+  const mbRollStage = document.getElementById("mbRollStage");
+  const mbRollMover = document.getElementById("mbRollMover");
+  const mbRollScroll = document.getElementById("mbRollScroll");
+  const paperLeftTabs = document.getElementById("paperLeftTabs");
+  const continuousPaper = document.getElementById("continuousPaper");
+
+  const ROLL_TABS = [
+    { id: "pending", label: "待办", dot: "#c85232" },
+    { id: "doing",   label: "进行中", dot: "#266eb9" },
+    { id: "done",    label: "已完成", dot: "#278454" },
+    { id: "all",     label: "全部", dot: "#8f6b2d" }
+  ];
+
+  function syncOverlayBackdrop() {
+    overlayBackdrop.classList.toggle("open", settingsOpen);
+  }
+
+  function filteredTodosForTab(tabId) {
+    if (tabId === "pending") return todos.filter((t) => t.status === "pending" || t.status === "due");
+    if (tabId === "doing") return todos.filter((t) => t.status === "doing");
+    if (tabId === "done") return todos.filter((t) => t.status === "done");
+    return todos;
+  }
+
+  function statusButtonLabel(st) {
+    if (st === "doing") return "▶ 进行中 ▾";
+    if (st === "done") return "✓ 已完成 ▾";
+    if (st === "due") return "⏰ 提醒中 ▾";
+    return "● 待办 ▾";
+  }
+
+  // 构建整条相连的连续长卷小票 DOM + 左侧分类书签 Tab
+  function buildContinuousRollDOM(animatingStampId = null) {
+    const counts = {
+      pending: todos.filter((t) => t.status === "pending" || t.status === "due").length,
+      doing: todos.filter((t) => t.status === "doing").length,
+      done: todos.filter((t) => t.status === "done").length,
+      all: todos.length
+    };
+
+    // 1. 纸张左边的分类书签 Tab
+    paperLeftTabs.innerHTML = "";
+    ROLL_TABS.forEach((t) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `paper-tab-btn theme-${formatCfg.paperTheme} ${rollTab === t.id ? "active" : ""}`;
+      btn.innerHTML = `<span class="paper-tab-dot" style="background:${t.dot}"></span><br/>${t.label}<small>${counts[t.id]}</small>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openStatusMenuId = null;
+        if (rollTab === t.id) return;
+        rollTab = t.id;
+        mbRollScroll.scrollTop = 0;
+        // 切换左侧 Tab 时重新像小票机一样一格一格吐出该分类的长卷！
+        spitOutContinuousRoll();
+      });
+      paperLeftTabs.appendChild(btn);
+    });
+
+    // 2. 右侧连在一起的连续长卷小票纸带
+    continuousPaper.className = `continuous-paper theme-${formatCfg.paperTheme} ${formatCfg.tornEdge ? "" : "flat-edge"} ${openStatusMenuId ? "menu-open" : ""}`;
+    const list = filteredTodosForTab(rollTab);
+
+    if (list.length === 0) {
+      continuousPaper.innerHTML = `
+        <div class="roll-empty">
+          此分类下暂无小票 ✨<br/>点左侧其他标签或双击 Ctrl 新写一张
+        </div>
+        ${formatCfg.tornEdge ? buildTornEdgeSVG(232) : ""}
+      `;
+      return;
+    }
+
+    continuousPaper.innerHTML = "";
+    list.forEach((item, idx) => {
+      // 多张小票之间用齿孔撕纸虚线连成一整条长纸！
+      if (idx > 0) {
+        const join = document.createElement("div");
+        join.className = "perf-join";
+        join.innerHTML = `<span class="perf-notch left"></span><div class="perf-dashes"></div><span class="perf-notch right"></span>`;
+        continuousPaper.appendChild(join);
+      }
+
+      const seg = document.createElement("div");
+      seg.className = "roll-segment";
+
+      // 若是已完成状态，保留轻微揉纸折痕层 + 红色已完成印章
+      if (item.status === "done" && item.creaseSeed) {
+        const cr = document.createElement("div");
+        cr.className = "crease-layer";
+        cr.style.background = item.creaseSeed;
+        cr.style.opacity = "0.58";
+        seg.appendChild(cr);
+      }
+
+      const head = document.createElement("div");
+      head.className = "roll-seg-head";
+
+      const metaBits = [];
+      if (formatCfg.showSerial && item.serial) metaBits.push(`<strong>${escapeHtml(item.serial)}</strong>`);
+      if (formatCfg.showCreatedAt) metaBits.push(`<span>${fmtTime(item.createdAt)}</span>`);
+      const metaDiv = document.createElement("div");
+      metaDiv.className = "roll-seg-meta";
+      metaDiv.innerHTML = metaBits.join("") || `<strong>${escapeHtml(item.serial || "")}</strong>`;
+
+      // 每节纸张右上角的「切换状态按钮」
+      const stBox = document.createElement("div");
+      stBox.className = "seg-status-box";
+
+      const stBtn = document.createElement("button");
+      stBtn.type = "button";
+      const stCls = item.status === "doing" ? "st-doing" : item.status === "done" ? "st-done" : item.status === "due" ? "st-due" : "";
+      stBtn.className = `seg-status-btn ${stCls}`;
+      stBtn.textContent = statusButtonLabel(item.status);
+      stBtn.title = "点击切换状态（待办 / 进行中 / 已完成）";
+
+      const menu = document.createElement("div");
+      menu.className = `seg-status-menu ${openStatusMenuId === item.id ? "open" : ""}`;
+      [
+        { st: "pending", txt: "● 待办" },
+        { st: "doing",   txt: "▶ 进行中" },
+        { st: "done",    txt: "✓ 已完成" }
+      ].forEach((opt) => {
+        const mBtn = document.createElement("button");
+        mBtn.type = "button";
+        mBtn.className = "seg-menu-item";
+        const activeMark = (item.status === opt.st || (item.status === "due" && opt.st === "pending")) ? "✓" : "";
+        mBtn.innerHTML = `<span>${opt.txt}</span><span>${activeMark}</span>`;
+        mBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openStatusMenuId = null;
+          switchSegmentStatus(item.id, opt.st);
+        });
+        menu.appendChild(mBtn);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "seg-menu-item danger";
+      delBtn.innerHTML = `<span>✕ 撕掉此节</span>`;
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openStatusMenuId = null;
+        sfx.tear();
+        todos = todos.filter((t) => t.id !== item.id);
+        refreshCountsAndPanels(false);
+      });
+      menu.appendChild(delBtn);
+
+      stBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        sfx.space();
+        openStatusMenuId = openStatusMenuId === item.id ? null : item.id;
+        buildContinuousRollDOM();
+        if (rollOpen) mbRollStage.style.height = "auto";
+      });
+
+      stBox.append(stBtn, menu);
+      head.append(metaDiv, stBox);
+      seg.appendChild(head);
+
+      const body = document.createElement("div");
+      body.className = "roll-seg-body";
+      body.innerHTML = renderMarkdownHTML(item.text, { todoId: item.id });
+      body.querySelectorAll("[data-toggle-todo]").forEach((chkEl) => {
+        chkEl.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleMarkdownTaskLine(chkEl.getAttribute("data-toggle-todo"), Number(chkEl.getAttribute("data-toggle-line")));
+        });
+      });
+      seg.appendChild(body);
+
+      if (item.dueLabel && item.status !== "done") {
+        const foot = document.createElement("div");
+        foot.className = "roll-seg-foot";
+        foot.textContent = `⏰ 提醒：${item.dueLabel}`;
+        seg.appendChild(foot);
+      }
+      if (item.status === "done" && item.completedAt) {
+        const mins = Math.max(1, Math.round((item.completedAt - item.createdAt) / 60000));
+        const foot = document.createElement("div");
+        foot.className = "roll-seg-foot done-foot";
+        foot.textContent = `✓ 完成于 ${fmtTime(item.completedAt)} · 历时 ${mins}m`;
+        seg.appendChild(foot);
+      }
+
+      if (item.status === "done") {
+        const stamp = document.createElement("div");
+        stamp.className = `done-stamp ${animatingStampId === item.id ? "stamping" : ""}`;
+        stamp.innerHTML = `已完成<small>DONE</small>`;
+        seg.appendChild(stamp);
+      }
+
+      continuousPaper.appendChild(seg);
+    });
+
+    // 整卷相连长纸只在最底部留一道不规则锯齿撕口
+    if (formatCfg.tornEdge) {
+      continuousPaper.insertAdjacentHTML("beforeend", buildTornEdgeSVG(232));
+    }
+  }
+
+  // 切换单节纸张的状态（右上角按钮触发）
+  function switchSegmentStatus(todoId, nextStatus) {
+    const item = todos.find((t) => t.id === todoId);
+    if (!item) return;
+
+    if (nextStatus === "done" && item.status !== "done") {
+      item.status = "done";
+      item.completedAt = Date.now();
+      item.creaseSeed = item.creaseSeed || makeCreaseBackground(12);
+      sfx.stamp();
+
+      // 如果当前不在“已完成”或“全部”Tab，先在原位盖上红色「已完成」印章展示 520ms 再归入“已完成”！
+      if (rollTab !== "done" && rollTab !== "all") {
+        // 临时先在原地渲染盖章瞬间
+        const prevTab = rollTab;
+        rollTab = "all";
+        buildContinuousRollDOM(item.id);
+        rollTab = prevTab;
+        setTimeout(() => {
+          refreshCountsAndPanels(false);
+        }, 520);
+        return;
+      }
+      refreshCountsAndPanels(false, item.id);
+      return;
+    }
+
+    item.status = nextStatus;
+    if (nextStatus !== "done") {
+      item.completedAt = null;
+    }
+    sfx.key("S");
+    refreshCountsAndPanels(false);
+  }
+
+  // 像打字机 / POS 小票机一样“一格一格步进往下把整卷相连小票吐出来”！
+  function spitOutContinuousRoll(targetTab) {
+    if (targetTab) rollTab = targetTab;
+    showMailbox({ pinned: true });
+    clearInterval(rollFeedTimer);
+    rollOpen = true;
+    openStatusMenuId = null;
+    mailboxUnit.classList.add("active");
+
+    const deskRect = desktopEl.getBoundingClientRect();
+    const orbRect = mailboxUnit.getBoundingClientRect();
+    const availH = Math.max(180, deskRect.bottom - orbRect.bottom - 28);
+    mbRollScroll.style.maxHeight = `${Math.min(415, availH - 16)}px`;
+
+    buildContinuousRollDOM();
+
+    mbRollStage.style.overflow = "hidden";
+    mbRollStage.classList.add("open");
+    mbHistoryBasket.classList.add("active");
+    mbRollMover.style.transform = "translateY(0px)";
+    mbRollStage.style.height = "auto";
+    const fullH = Math.max(96, mbRollMover.offsetHeight || 220);
+
+    let curH = 0;
+    const STEP = 34;
+    mbRollStage.style.height = "0px";
+    mbRollMover.style.transform = `translateY(-${fullH}px)`;
+
+    const doStep = () => {
+      curH = Math.min(fullH, curH + STEP);
+      mbRollStage.style.height = `${curH}px`;
+      mbRollMover.style.transform = `translateY(${curH - fullH}px)`;
+      sfx.stepTick();
+      if (curH >= fullH) {
+        clearInterval(rollFeedTimer);
+        rollFeedTimer = 0;
+        mbRollStage.style.height = `${fullH}px`;
+        mbRollMover.style.transform = "translateY(0px)";
+        mbRollStage.style.overflow = "visible";
+      }
+    };
+    doStep();
+    rollFeedTimer = setInterval(doStep, 44);
+  }
+
+  // 把连续小票长卷平滑卷回圆形邮箱里
+  function retractContinuousRoll() {
+    clearInterval(rollFeedTimer);
+    rollFeedTimer = 0;
+    if (!rollOpen) return;
+    rollOpen = false;
+    openStatusMenuId = null;
+    mailboxUnit.classList.remove("active");
+
+    const startH = mbRollStage.offsetHeight || 180;
+    mbRollStage.style.overflow = "hidden";
+    let curH = startH;
+    const STEP = 48;
+    sfx.feed();
+
+    rollFeedTimer = setInterval(() => {
+      curH = Math.max(0, curH - STEP);
+      mbRollStage.style.height = `${curH}px`;
+      mbRollMover.style.transform = `translateY(${curH - startH}px)`;
+      if (curH <= 0) {
+        clearInterval(rollFeedTimer);
+        rollFeedTimer = 0;
+        mbRollStage.classList.remove("open");
+        mbHistoryBasket.classList.remove("active");
+        mbRollStage.style.height = "0px";
+        continuousPaper.innerHTML = "";
+        paperLeftTabs.innerHTML = "";
+      }
+    }, 28);
+  }
+
+  function openSettingsModal() {
+    if (typewriterOpen) closeTypewriter();
+    settingsOpen = true;
+    settingsModal.classList.add("open");
+    syncOverlayBackdrop();
+    updateFormatPreview();
+  }
+  function closeSettingsModal() {
+    settingsOpen = false;
+    settingsModal.classList.remove("open");
+    syncOverlayBackdrop();
+  }
+
+  function refreshCountsAndPanels(reanimateRoll = false, animatingStampId = null) {
+    const activeCount = todos.filter((t) => t.status !== "done").length;
+
+    mbCountBadge.textContent = String(activeCount);
+    mbCountBadge.classList.toggle("empty", activeCount === 0);
+
+    if (!rollOpen) return;
+    if (reanimateRoll) {
+      spitOutContinuousRoll();
+    } else {
+      buildContinuousRollDOM(animatingStampId);
+      mbRollStage.style.height = "auto";
+      mbRollMover.style.transform = "translateY(0px)";
+      mbRollStage.style.overflow = "visible";
+    }
+  }
+
+  /* =========================================================================
+   * 十、初始化居中设置中心（主题切换 + 声音试听 + 小票格式实时预览）
+   * ========================================================================= */
+  function initSettingsControls() {
+    // 1. 统一色调切换
+    document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const th = btn.getAttribute("data-theme-pick");
+        desktopEl.setAttribute("data-theme", th);
+        document.querySelectorAll("[data-theme-pick]").forEach((b) => b.classList.toggle("active", b === btn));
+        sfx.space();
+      });
+    });
+
+    // 2. 声音设置
+    const soundGrid = document.getElementById("soundGrid");
+    function renderSoundButtons() {
+      soundGrid.innerHTML = "";
+      PACKS.forEach((p, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `sound-chip ${idx === packIdx ? "active" : ""}`;
+        b.textContent = p.name;
+        b.addEventListener("click", () => {
+          packIdx = idx;
+          renderSoundButtons();
+          // 连续播放短琶音试听当前音效包
+          ["H", "E", "Y"].forEach((ch, i) => setTimeout(() => sfx.key(ch), i * 110));
+        });
+        soundGrid.appendChild(b);
+      });
+    }
+    renderSoundButtons();
+
+    const rngVolume = document.getElementById("rngVolume");
+    const volPctLabel = document.getElementById("volPctLabel");
+    rngVolume.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      volPctLabel.textContent = val === 0 ? "静音" : `${val}%`;
+      setMasterVolume(val / 100);
+    });
+    rngVolume.addEventListener("change", () => sfx.key("A"));
+
+    // 3. 小票格式开关
+    const bindChk = (id, key) => {
+      document.getElementById(id).addEventListener("change", (e) => {
+        formatCfg[key] = e.target.checked;
+        updateFormatPreview();
+      });
+    };
+    bindChk("chkCreated", "showCreatedAt");
+    bindChk("chkStatus", "showStatus");
+    bindChk("chkSerial", "showSerial");
+    bindChk("chkBrand", "showBrand");
+    bindChk("chkBarcode", "showBarcode");
+    bindChk("chkTorn", "tornEdge");
+
+    document.getElementById("inpBrand").addEventListener("input", (e) => {
+      formatCfg.brandText = e.target.value;
+      updateFormatPreview();
+    });
+    document.getElementById("selPaperTheme").addEventListener("change", (e) => {
+      formatCfg.paperTheme = e.target.value;
+      updateFormatPreview();
+    });
+    document.getElementById("selMailboxKey").addEventListener("change", (e) => {
+      mailboxSummonKey = e.target.value;
+      const trigAlt = document.getElementById("guideTrigAlt");
+      if (trigAlt) trigAlt.textContent = `双击 ${mailboxSummonKey}`;
+    });
+
+    // 4. 一键体验到期动态吐票
+    document.getElementById("btnTriggerDemoDue").addEventListener("click", () => {
+      closeSettingsModal();
+      const demoItem = {
+        id: "t-due-" + Date.now(),
+        serial: currentSerialStr(),
+        text: "## ⏰ 到期提醒\n圆形邮箱自动跳出来响铃吐票啦！\n- [ ] 点下方按钮体验 **盖红章+揉纸团**",
+        createdAt: Date.now(),
+        dueAt: Date.now() + 1800,
+        dueLabel: "2秒后到期演示",
+        status: "pending",
+        spitOut: false,
+        completedAt: null,
+        creaseSeed: null
+      };
+      serialCounter++;
+      todos.unshift(demoItem);
+      refreshCountsAndPanels();
+    });
+  }
+
+  function updateFormatPreview() {
+    const box = document.getElementById("fmtPreviewBox");
+    if (!box) return;
+    box.className = `receipt theme-${formatCfg.paperTheme} ${formatCfg.tornEdge ? "" : "flat-edge"}`;
+    box.innerHTML = renderReceiptInner({
+      serial: "NO.008",
+      text: "## Markdown 预览\n- [x] 支持 **加粗** 与 `代码`\n- [ ] 平时零遮挡桌面",
+      createdAt: Date.now(),
+      dueLabel: "今天 15:00",
+      status: "pending"
+    });
+    updateLiveReceipt(false);
+    refreshCountsAndPanels();
+  }
+
+  /* =========================================================================
+   * 十一、全局键盘控制：双击 Ctrl 同步唤出打字机+灵动岛 / 双击 Alt 唤出圆形邮箱
+   * ========================================================================= */
+  let lastCtrlUpTime = 0;
+  let ctrlPressedAlone = false;
+  let lastSummonUpTime = 0;
+  let summonPressedAlone = false;
+
+  const isCtrlEvent = (e) => e.key === "Control" || e.code === "ControlLeft" || e.code === "ControlRight";
+  const isSummonEvent = (e) => {
+    if (mailboxSummonKey === "Shift") {
+      return e.key === "Shift" || e.code === "ShiftLeft" || e.code === "ShiftRight";
+    }
+    return e.key === "Alt" || e.code === "AltLeft" || e.code === "AltRight";
+  };
+
+  function toggleMailboxByHotkey() {
+    if (mailboxVisible && mailboxPinned) {
+      sfx.space();
+      hideMailbox();
+    } else {
+      sfx.feed();
+      showMailbox({ pinned: true });
+    }
+  }
+
+  desktopEl.addEventListener("mousedown", (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag === "BUTTON" || tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    if (openStatusMenuId && !e.target.closest(".seg-status-box")) {
+      openStatusMenuId = null;
+      if (rollOpen) buildContinuousRollDOM();
+    }
+    if (typewriterOpen && !settingsOpen) {
+      setTimeout(focusImeInput, 0);
+    } else {
+      desktopEl.focus({ preventScroll: true });
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (isCtrlEvent(e)) {
+      if (!e.repeat) ctrlPressedAlone = true;
+      summonPressedAlone = false;
+    } else if (isSummonEvent(e)) {
+      // 阻止浏览器单按 Alt 时抢夺菜单栏焦点，保证双击 Alt 100% 灵敏！
+      if (mailboxSummonKey === "Alt" && !e.ctrlKey && !e.metaKey) e.preventDefault();
+      if (!e.repeat) summonPressedAlone = true;
+      ctrlPressedAlone = false;
+    } else if (e.key !== "Process") {
+      ctrlPressedAlone = false;
+      summonPressedAlone = false;
+    }
+
+    // 关闭弹窗快捷键
+    if (e.key === "Escape") {
+      if (settingsOpen) { e.preventDefault(); closeSettingsModal(); return; }
+      if (openStatusMenuId) { e.preventDefault(); openStatusMenuId = null; if (rollOpen) buildContinuousRollDOM(); return; }
+    }
+
+    if (!typewriterOpen || settingsOpen) return;
+
+    const imeBusy = isComposing || e.isComposing || e.keyCode === 229;
+
+    // 即使在中文输入法敲拼音组词期间，也根据物理键位压下打字机键帽并发出机械声！
+    flashKeyCapByEvent(e, imeBusy);
+
+    // 如果中文输入法正在选词/敲拼音，绝不拦截空格/回车/数字/Esc，全部交给输入法处理
+    if (imeBusy) return;
+
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeTypewriter();
+      return;
+    }
+
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      submitCurrentReceipt();
+      return;
+    }
+
+    if (e.key === "Tab" || (e.altKey && e.key.toLowerCase() === "t")) {
+      e.preventDefault();
+      toggleTimePicker();
+      return;
+    }
+
+    if (timePickerOpen) {
+      const hitIdx = TIME_PRESETS.findIndex((p) => p.key === e.key);
+      if (hitIdx !== -1) {
+        e.preventDefault();
+        applyTimePreset(hitIdx);
+        return;
+      }
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        timeChipIdx = (timeChipIdx + 1) % TIME_PRESETS.length;
+        updateLiveReceipt(false);
+        return;
+      }
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        timeChipIdx = (timeChipIdx - 1 + TIME_PRESETS.length) % TIME_PRESETS.length;
+        updateLiveReceipt(false);
+        return;
+      }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyTimePreset(timeChipIdx);
+        return;
+      }
+    }
+
+    const activeTag = document.activeElement && document.activeElement.tagName;
+    if (activeTag !== "INPUT" && activeTag !== "SELECT" && document.activeElement !== imeInput) {
+      focusImeInput();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (isCtrlEvent(e) && ctrlPressedAlone) {
+      ctrlPressedAlone = false;
+      const now = performance.now();
+      if (now - lastCtrlUpTime < 500) {
+        lastCtrlUpTime = 0;
+        if (typewriterOpen) closeTypewriter();
+        else openTypewriter();
+      } else {
+        lastCtrlUpTime = now;
+      }
+      return;
+    }
+
+    if (isSummonEvent(e) && summonPressedAlone) {
+      if (mailboxSummonKey === "Alt") e.preventDefault();
+      summonPressedAlone = false;
+      const now = performance.now();
+      if (now - lastSummonUpTime < 500) {
+        lastSummonUpTime = 0;
+        toggleMailboxByHotkey();
+      } else {
+        lastSummonUpTime = now;
+      }
+    }
+  });
+
+  /* =========================================================================
+   * 十二、点击事件绑定与启动
+   * ========================================================================= */
+  dynamicIsland.addEventListener("click", () => {
+    if (!typewriterOpen) openTypewriter();
+    else focusImeInput();
+  });
+
+  // 桌面水印快捷点击辅助（方便未聚焦画布时一键体验双击 Ctrl / 双击 Alt）
+  document.getElementById("guideTrigCtrl").addEventListener("click", (e) => {
+    e.stopPropagation();
+    openTypewriter();
+  });
+  document.getElementById("guideTrigAlt").addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleMailboxByHotkey();
+  });
+
+  // 点击圆形邮箱图标 -> 像打字机一样一格格步进吐出/卷回相连的长卷小票！
+  mailboxUnit.addEventListener("click", (e) => {
+    if (rigMovedDuringDrag || e.target.closest("#btnOpenSettings")) return;
+    clearTimeout(mailboxAutoHideTimer);
+    mailboxPinned = true; // 用户主动点击了邮箱，升级为常驻态直到用户收起
+    if (rollOpen) retractContinuousRoll();
+    else spitOutContinuousRoll(rollTab);
+  });
+
+  mbHistoryBasket.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (rigMovedDuringDrag) return;
+    if (rollOpen) retractContinuousRoll();
+  });
+
+  // 点击邮箱右上角黄铜齿轮 -> 屏幕正中央设置窗口
+  document.getElementById("btnOpenSettings").addEventListener("click", (e) => {
+    e.stopPropagation();
+    sfx.space();
+    openSettingsModal();
+  });
+
+  document.getElementById("btnCloseSettings").addEventListener("click", closeSettingsModal);
+  overlayBackdrop.addEventListener("click", () => {
+    closeSettingsModal();
+  });
+
+  function updateIslandClock() {
+    document.getElementById("islandClock").textContent = fmtClock(Date.now());
+  }
+  updateIslandClock();
+  setInterval(updateIslandClock, 1000);
+
+  buildKeyboardUI();
+  initSettingsControls();
+  refreshCountsAndPanels();
+  syncStagingZoneToMailbox();
+})();
+</script>
+</body>
+</html>
