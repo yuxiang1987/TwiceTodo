@@ -1,0 +1,143 @@
+// src/shared/domain.ts
+
+/** 待办小票生命周期四态 */
+export type TodoStatus = "pending" | "doing" | "due" | "done";
+
+/** 四套全组件统一工业设计色调 */
+export type ThemeId = "mint" | "braun" | "obsidian" | "chomp";
+
+/** 四套实时 WebAudio 合成键盘音色包 */
+export type SoundPackId = "typewriter" | "music" | "drop" | "marimba";
+
+/** 热敏小票纸张底色 */
+export type PaperThemeId = "warm" | "pure" | "mint";
+
+/** 用户可自定义的召唤圆形邮箱双击修饰键（双击 Ctrl 固定召唤灵动岛+打字机） */
+export type MailboxHotkeyMod = "Alt" | "Shift";
+
+/** 连续长卷左侧物理分类书签 Tab */
+export type RollTabId = "pending" | "doing" | "done" | "all";
+
+export const CURRENT_SCHEMA_VERSION = 1 as const;
+export const MAX_BRAND_TEXT_LENGTH = 32;
+export const DEFAULT_BRAND_TEXT = "✦ IDEA & TODO LAB ✦";
+export const DEFAULT_VOLUME = 0.65;
+
+export const TODO_STATUSES: readonly TodoStatus[] = ["pending", "doing", "due", "done"];
+export const THEME_IDS: readonly ThemeId[] = ["mint", "braun", "obsidian", "chomp"];
+export const SOUND_PACK_IDS: readonly SoundPackId[] = ["typewriter", "music", "drop", "marimba"];
+export const PAPER_THEME_IDS: readonly PaperThemeId[] = ["warm", "pure", "mint"];
+export const MAILBOX_HOTKEY_MODS: readonly MailboxHotkeyMod[] = ["Alt", "Shift"];
+export const ROLL_TAB_IDS: readonly RollTabId[] = ["pending", "doing", "done", "all"];
+
+/** 核心待办小票实体 */
+export interface TodoTicket {
+  /** UUID v4 唯一标识 */
+  id: string;
+  /** 格式化流水单号，如 "NO.001" */
+  serial: string;
+  /** Receipt-Flavored Markdown 源文本（含 `- [ ]` / `- [x]` 子任务行） */
+  markdownText: string;
+  /** 当前流转状态 */
+  status: TodoStatus;
+  /** 创建时间戳 (Epoch ms) */
+  createdAt: number;
+  /** 更新时间戳 (Epoch ms) */
+  updatedAt: number;
+  /** 定时提醒目标时间戳 (Epoch ms)，未设提醒为 null */
+  dueAt: number | null;
+  /** 人类可读提醒文案，如 "15:30" 或 "15分钟后" */
+  dueLabel: string;
+  /** 是否已触发过到期响铃（防休眠恢复重复响铃；重新设提醒时重置为 false） */
+  dueNotified: boolean;
+  /** 完成时间戳 (Epoch ms)；从 done 切回 pending/doing 时必须清空为 null！ */
+  completedAt: number | null;
+  /** 固化揉纸折痕 CSS 背景种子；首次切入 done 或揉纸重开时生成并持久化保留 */
+  creaseSeed: string | null;
+}
+
+/** 小票自定义版式字段配置 */
+export interface ReceiptFormatConfig {
+  showCreatedAt: boolean; // 默认 true：显示创建时间
+  showStatus: boolean; // 默认 true：显示当前状态徽章
+  showSerial: boolean; // 默认 true：显示流水单号 (NO.xxx)
+  showBrand: boolean; // 默认 false：显示自定义小票抬头
+  brandText: string; // 默认 "✦ IDEA & TODO LAB ✦"
+  showBarcode: boolean; // 默认 false：底部拟物条形码
+  paperTheme: PaperThemeId; // 默认 "warm"（复古暖黄纸）
+  tornEdge: boolean; // 默认 true：底部不规则锯齿撕口
+}
+
+/** 圆形邮箱多显示器归一化停靠坐标（适配拔插外接显示器与分辨率切换） */
+export interface MailboxDockAnchor {
+  /** Electron Display.id，显示器离线时自动回退至主显示器 */
+  displayId: number | null;
+  /** 圆形邮箱中心点相对于所在显示器 workArea 的归一化比例 [0..1] */
+  normX: number; // 默认 0.94（右上角）
+  normY: number; // 默认 0.08
+}
+
+/** 全局应用设置 */
+export interface AppSettings {
+  theme: ThemeId; // 默认 "mint"
+  volume: number; // 主音量 [0..1]，默认 0.65
+  muted: boolean; // 静音开关（默认 false，与托盘「🔇 静音模式」双向同步）
+  soundPack: SoundPackId; // 默认 "typewriter"
+  mailboxHotkey: MailboxHotkeyMod; // 默认 "Alt"（双击 Alt）
+  openAtLogin: boolean; // 开机静默自启，默认 false
+  receiptFormat: ReceiptFormatConfig; // 其中 brandText 写入 Store 时强制消毒裁剪为 <= 32 字符
+  mailboxDock: MailboxDockAnchor;
+}
+
+/** 未投递打字草稿状态（保障按 Esc 收起或 3秒悬停点击“撤回修改”100% 无损恢复） */
+export interface DraftState {
+  markdownText: string;
+  dueOffsetMs: number | null;
+  dueAt: number | null;
+  dueLabel: string;
+  /** 若是从 3秒悬停确认态点击“撤回修改”退回的草稿，记录原待办 ID 与原流水号以便重投时无损复用流水号 */
+  restoredFromTicketId: string | null;
+  reuseSerial: string | null;
+  previewSerial: string;
+  updatedAt: number;
+}
+
+/** 邮箱旁悬停队列单卡快照（支持多张独立 3s 投递确认卡或同时到期提醒卡并存） */
+export interface StagingEntry {
+  ticketId: string;
+  mode: "confirm-3s" | "due-reminder";
+  remainingMs: number; // confirm-3s 初始 3000ms，due-reminder 为 0（常驻至用户点完成/收起）
+  lastTickAt: number; // 用于暂停/恢复精确扣减剩余毫秒数
+  paused: boolean;
+}
+
+/** 本地持久化根 Schema (state.json) */
+export interface PersistedStoreSchemaV1 {
+  schemaVersion: 1;
+  serialCounter: number;
+  tickets: TodoTicket[];
+  settings: AppSettings;
+  draft: DraftState;
+}
+
+/** 主进程向全窗口广播的只读视图快照 */
+export interface AppStateSnapshot {
+  tickets: TodoTicket[];
+  activeCount: number; // status !== "done" 数量，驱动 58px 圆邮箱红点角标
+  nextSerialPreview: string; // 优先取 draft.reuseSerial，否则为格式化(serialCounter + 1) 如 "NO.004"
+  settings: AppSettings;
+  draft: DraftState;
+  ui: {
+    sessionOpen: boolean; // 顶部灵动岛 + 底部打字机是否处于展开态
+    mailboxVisible: boolean; // 圆形邮箱是否可见
+    mailboxPinned: boolean; // 是否由双击 Alt 召唤常驻
+    stagingQueue: StagingEntry[]; // 多卡悬停队列（队列非空时禁止圆形邮箱自动隐身！）
+    activeRollTab: RollTabId;
+  };
+}
+
+/** 格式化流水单号，如 1 -> "NO.001" */
+export function formatSerial(n: number): string {
+  const safe = Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1;
+  return `NO.${String(safe).padStart(3, "0")}`;
+}

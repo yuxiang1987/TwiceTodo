@@ -1,0 +1,127 @@
+# 灵动小票待办（Desk Receipt Todo）· 真实安装包 48~72 小时连续后台挂机内测报告（`P5-T03`）
+
+> **当前状态**：`IN_PROGRESS（真实 Windows 独立安装包与自包含 drt-hook.exe 已构建并校验通过；等待用户安装独立包完成 >= 48h 连续真机挂机采数与双负责人联合签字）`  
+> **台账任务**：`P5-T03`（阶段 `P5 · 跨平台打包工程化与真机挂机内测期`，关键路径 `critical: true`）  
+> **主责职能组**：`Pod 03 × Pod 05`（`test-verification-engineer`、`window-clickthrough-engineer`）  
+> **强制收口负责人**：`qa-release-lead`、`desktop-lead`  
+> **红线声明**：严禁使用 `npm start` 开发态或临时 PE 测试桩替代真实独立安装包；严禁伪造挂机时长或用单元测试模拟代替真机 48h 连续挂机；本任务仅做观测、采数与缺陷分级归档，严禁修改 `src/` 业务代码（缺陷统一转交 `P5-T04` 修复）。
+
+---
+
+## 0. 开工前预检与当前阻塞项（已实测核验）
+
+| 检查项 | 核验时间 | 实测结果 | 说明 |
+| :--- | :--- | :--- | :--- |
+| 台账前置依赖 (`P5-T02`) | `2026-12-10 17:03` | ✅ `PASS` | `P5-T03` 已通过 `ledger.mjs start` 锁定为 `in_progress` |
+| 本地工程门禁 (`npm run typecheck`) | `2026-12-10 17:03` | ✅ `PASS` | `tsc --noEmit` 0 错误 |
+| 本地工程门禁 (`npm run build`) | `2026-12-10 17:03` | ✅ `PASS` | 全量构建 67.2ms（main + preload + 5 renderer） |
+| 本地工程门禁 (`npm test`) | `2026-12-10 17:03` | ✅ `PASS` | `22/22` 测试文件，`272/272` 用例全绿 |
+| 原生钩子编译环境 (`.NET 8 SDK`) | `2026-12-10 17:06` | ✅ `PASS` | 已通过微软官方 `dotnet-install.ps1` 安装 `.NET SDK 8.0.428`（`C:\Users\Administrator\.dotnet`） |
+| 真实原生钩子编译 (`npm run prepack:win`) | `2026-12-10 17:27` | ✅ `PASS`（首轮检出 `BUG-P5-001` 后按方案 A 修复复跑通过） | `build/win/drt-hook.exe` 大小 `10,570,533 B`，`verify-native-hook.mjs` exit 0（PE `0x4D5A`），脱离 `DOTNET_ROOT` 实测启动输出 `{"ev":"ready","platform":"win32",...}` 且 stdin EOF 优雅退出 `code=0` |
+| 真实独立安装包构建 (`npm run dist:win`) | `2026-12-10 17:30` | ✅ `PASS`（附 2 项 `P2` 打包提示归档） | 已产出 NSIS 安装包与 Portable 便携包，`resources/drt-hook.exe` 与 `build/win/drt-hook.exe` SHA-256 100% 一致 |
+| 连续 `>= 48h` 真机挂机采数 | `2026-12-10 17:37` | 🔄 进行中（已采 `T+0h`） | 独立包已安装于 `D:\Program Files (x86)\Desk Receipt Todo\` 并于 `17:32:28` 启动，已完成 `T+0h` 基线采样，等待后续 `T+12h/24h/48h` 与五大专项实测 |
+
+---
+
+## 1. 独立包构建与运行环境指纹
+
+### 1.1 已核验宿主环境（Windows 真机）
+- **操作系统**：Microsoft Windows 11 专业版（`Version 10.0.22631`，Build `22631`）
+- **显示器拓扑（已采集）**：
+  - 主屏：`\\.\DISPLAY2` — `2560 × 1440`（`Primary = True`，WorkingArea `2560 × 1337`）
+  - 副屏：`\\.\DISPLAY1` — `1920 × 1080`（`Primary = False`，Bounds `X=-1920, Y=346`）
+  - 各屏系统 DPI 缩放率：`[待实机确认，如 150% / 100%]`
+
+### 1.2 真实安装包构建与二进制指纹（已实测核验）
+- **构建命令**：
+  ```powershell
+  $env:PATH = "$env:USERPROFILE\.dotnet;$env:PATH"
+  $env:DOTNET_ROOT = "$env:USERPROFILE\.dotnet"
+  npm run dist:win
+  ```
+- **`verify-native-hook.mjs` 结果**：`exit 0` — `[verify-native-hook] OK (win32): build\win\drt-hook.exe (10570533 bytes, magic=0x4D5A)`
+- **NSIS 独立安装包（`perMachine: false`, `oneClick: false`）**：
+  - 路径：`release\Desk Receipt Todo Setup 0.1.0.exe`
+  - 最新构建 SHA-256（含三段式复古 CRT 电脑剪影 + 图灵机纸带翼灵动岛）：`0F5353C8EE019E72E50B438415CB36621551520109E768EBE4D817CA6210BCF4`
+- **Portable 便携包**：
+  - 路径：`release\Desk Receipt Todo 0.1.0.exe`
+  - 最新构建 SHA-256（含三段式复古 CRT 电脑剪影 + 图灵机纸带翼灵动岛）：`6E49E9ED4878E80D5D61A38B1FD851F9EF00C317EF6371A647DB8F29B16E3502`
+- **内置 `resources/drt-hook.exe` 真实二进制校验**：
+  - 路径：`release\win-unpacked\resources\drt-hook.exe`（与 `build\win\drt-hook.exe` 逐字节一致）
+  - 大小：`10,571,096 B`（自包含裁剪单文件，含 Win32 `AttachThreadInput + SetForegroundWindow` 前台聚焦指令）
+  - SHA-256：`55D78E2E71D07C2D5E914A3A855DD4B6DFFC81C1526CC028E56E5EA18E5618CE`
+  - 脱离 `DOTNET_ROOT` 启动冒烟：`EXIT code=0`, stdout=`{"ev":"ready","platform":"win32","ts":1796895058960}`, stderr=`""`
+- **独立包安装路径**：`D:\Program Files (x86)\Desk Receipt Todo\Desk Receipt Todo.exe`
+- **挂机窗口起止时间**：`2026-12-10 17:32 ~ [进行中，目标 >= 2026-12-12 17:32（>= 48h）]`
+
+---
+
+## 2. 连续 48~72h 资源与稳定度时间线采样
+
+> **采样命令（在 T+0h / T+12h / T+24h / T+48h 各执行一次）**：
+> ```powershell
+> Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+> Get-Process -Name "Desk Receipt Todo*","drt-hook" -ErrorAction SilentlyContinue |
+>   Select-Object Id, ProcessName, @{N="RSS_MB";E={[math]::Round($_.WorkingSet64/1MB,1)}}, CPU, Handles, StartTime |
+>   Format-Table -AutoSize
+> ```
+
+| 采样点 | 实际时间戳 | 主进程 RSS | 渲染进程合计 RSS | `drt-hook` 存活 / PID / RSS | 待机穿透校验 (`E-06`) | 双击 `Ctrl` / `Alt` 响应 | 异常 / 备注 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `T+0h` | `2026-12-10 17:37` | `95.4 MB`（PID `19156`） | `550.0 MB`（5 渲染窗；另 GPU `153.4 MB` + Utility `118.8 MB`） | ✅ 存活 / PID `25328` / `17.3 MB` | `[待用户确认]` | ❌ 异常（`BUG-P5-004` / `BUG-P5-005`） | 17:32:28 启动；`state.json` 正常（1,874 B，2 条待办，0 残留 `.tmp`）；双击 Ctrl 检出 2 项 P0 阻塞 |
+| `T+12h` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` |
+| `T+24h` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` |
+| `T+48h` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` |
+| `T+72h`（可选） | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` | `[待填报]` |
+
+---
+
+## 3. 五大核心真机挂机专项场景实测表
+
+| 编号 | 专项场景 | 验收要求 | 实测轮次与时间戳 | 实测数据与现象记录 | 结论 (`PASS/FAIL`) | 关联缺陷 ID |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `S-01` | 连续 `48~72h` 后台驻留与资源基线 | 主/渲染/`drt-hook` 零内存泄露、零僵尸子进程、待机 CPU 趋近 0 | `[待填报]` | `[待填报]` | `PENDING` | — |
+| `S-02` | 多轮合盖休眠 / 锁屏唤醒到期补偿 (`E-07`) | 预设单条与多条跨休眠窗口 `pending` 待办（含 ≥15m 短休眠与隔夜休眠），唤醒后立即补偿响铃与吐票，0 漏提醒、0 重复触发 | `[待填报]` | `[待填报]` | `PENDING` | — |
+| `S-03` | 双屏异构 DPI 热插拔与拖拽重锚定 | 外接屏反复拔插、缩放率切换、跨屏拖拽 `58px` 圆图标并贴左/贴底展开长卷：`win.setBounds` 无畸变、`.align-left`/`.spit-up` 镜像正常、离线副屏按比例回退主屏不丢窗 | `[待填报]` | `[待填报]` | `PENDING` | — |
+| `S-04` | 全屏软件焦点切换与穿透看门狗 (`E-06`) | 浏览器全屏视频 / IDE / Office / 会议共享间高频切换，穿插 `Ctrl+C/V`、`Alt+Tab`、`Ctrl+滚轮` 与双击 `Ctrl/Alt`：待机态 100% 穿透无锁死，组合键 0% 误触 | `[待填报]` | `[待填报]` | `PENDING` | — |
+| `S-05` | 异常退出 / 断电 / 强制重启数据一致性 (`E-07`) | 草稿未投递退出、`Ctrl+Enter` 投递后立即退出、系统重启与模拟强杀：`.tmp -> fsync -> rename` 与 `before-quit` `flushSync()` 100% 保数据，0 损坏、0 残留 `.tmp` | `[待填报]` | `[待填报]` | `PENDING` | — |
+
+> **`S-05` 持久化数据完整性核验命令（PowerShell）**：
+> ```powershell
+> $dataDir = Join-Path $env:APPDATA "desk-receipt-todo"
+> Get-ChildItem $dataDir | Select-Object Name, Length, LastWriteTime
+> node -e "const fs=require('fs'),p=require('path').join(process.env.APPDATA,'desk-receipt-todo');for(const f of ['state.json','receipts.json']){const fp=require('path').join(p,f);if(fs.existsSync(fp)){const d=JSON.parse(fs.readFileSync(fp,'utf8'));console.log(f,'OK keys:',Object.keys(d));}}"
+> ```
+
+---
+
+## 4. 环境级缺陷分级台账（统一转交 `P5-T04` 修复）
+
+> 分级准则：
+> - **`P0`（阻塞发布）**：鼠标穿透锁死、热键静默失效、到期漏提醒/重复提醒、JSON 数据损坏/丢票、五大高危陷阱（`max-height + flex:1` 塌陷、`border-box` 残纸边、`<6px` 吞点击、`Process/229` 死锁、XSS/宏注入）。
+> - **`P1`（高优修复）**：异构 DPI 偶发偏移、休眠唤醒延迟异常、长卷渲染抖动或边缘贴合偏差。
+> - **`P2`（体验打磨）**：非阻塞性日志告警或细微视觉/动效瑕疵。
+
+| 缺陷 ID | 级别 (`P0/P1/P2`) | 所属场景 | 复现率 | 现象描述与复现步骤 | 定位线索（进程/模块/日志） | 目标修复任务 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `BUG-P5-001` | **`P0`**（已热修解锁打包） | 真实打包门禁 (`prepack:win`) | `100%` (1/1) | 在真实 `.NET SDK 8.0.428` 环境下执行 `npm run prepack:win` 失败，报错 `error NETSDK1176: 仅在发布独立应用程序时才支持在单个文件捆绑包中进行压缩` | `native/hook-win/drt-hook.csproj` 原配置 `<SelfContained>false</SelfContained>` 与 `<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>` 冲突；经用户拍板按方案 A 改为 `<SelfContained>true</SelfContained>` + `<PublishTrimmed>true</PublishTrimmed>` 后已打通 `dist:win` 并实测零 `.NET` 依赖启动 | `P5-T04`（复核并冻结正式配置） |
+| `BUG-P5-002` | **`P2`** | Windows 打包 (`dist:win`) | `100%` (1/1) | `electron-builder` 提示 `author is missed in the package.json` | `package.json` 缺少 `author` 字段，影响安装程序元数据完整性 | `P5-T04` |
+| `BUG-P5-003` | **`P2`** | Windows 打包 (`dist:win`) | `100%` (1/1) | `electron-builder` 提示 `default Electron icon is used — reason=application icon is not set` | 尚未配置正式应用 `.ico` / `.icns` 图标资源 | `P5-T04` |
+| `BUG-P5-004` | **`P0`**（已热修，真机复测通过） | 双击 `Ctrl` 唤起双舱（置顶层级） | 实机实锤 → 已验证解决 | 双击 `Ctrl` 后底部打字机被其他前台软件窗口遮挡；首次懒加载亦存在 `session:visibility` 竞态 | `src/main/windows.ts` 已在 `showWindow` 后重申 `setAlwaysOnTop` + `moveTop()` 并落地 `loadedWindows`/`pendingSessionVisibility`（用户真机复测确认打字机已浮在最顶层） | `P5-T04`（冻结复核） |
+| `BUG-P5-005` | **`P0`**（已热修，真机复测通过） | 灵动岛中英文输入（Win32 前台聚焦） | 实机复现 → 已验证解决 | 双击 `Ctrl` 唤起灵动岛后中英文均无法输入（Windows 11 Foreground Lock 拦截后台 `SetForegroundWindow`） | `native/hook-win/Program.cs` 新增 `PeekMessage` 消息队列初始化 + `stdin` `{"cmd":"focus","hwnd":...}` 执行 Win32 `AttachThreadInput + BringWindowToTop + SetForegroundWindow`（严格 `finally` 逆序解绑）；用户真机复测中英文输入与打字音效均正常 | `P5-T04`（冻结复核） |
+| `BUG-P5-006` | **`P1`**（已热修，真机复测通过） | 失焦防误输入（方案 A） | 实机体验反馈 → 已验证解决 | 打字机打开后若鼠标误点外部浏览器输入框，OS 焦点切至浏览器但双舱仍停留屏幕造成误打字 | 用户拍板采用方案 A（Spotlight/Raycast 模式）：`src/main/windows.ts` 新增 `island` 失焦 120ms 防抖 + 220ms 唤起宽限期自动收起（严禁 `blur` 直接改穿透态）；`src/main/index.ts` 新增 `closeInputSessionOnBlur()` 保留草稿（`desktop-lead` PASS，真机复测通过） | `P5-T04`（冻结复核） |
+| `BUG-P5-007` | **`P1`**（已热修，真机复测通过） | 灵动岛方向键光标移动 | 实机体验反馈 → 已验证解决 | 打字后按左右方向键想在中间插字，视觉光标 `.rcp-caret` 固定在末尾不动 | `markdown.ts` 新增 Escape-First 动态唯一哨兵 `caretOffset`/`caretHtml` 定位（含围栏 `fenceProbe` 保护）；`island/index.ts` 实时跟踪 `selectionStart` 与导航键 `rAF`/`keyup`/`select` 重绘（用户真机复测通过） | `P5-T04`（冻结复核） |
+| `BUG-P5-008` | **`P0`**（已热修，真机复测通过） | Markdown 待办与 IME 删字卡死 | 实机体验反馈 → 已验证解决 | 输入法组字异常卡死导致无法删字；待办语法经用户拍板严格回归原生 GFM 规范 | 1) `ime-session.ts` + `island/index.ts` `isComposing` 双点自愈已验证解决删字卡死；2) `markdown.ts` 与 `store.ts` 三端正则保持严格原生 GFM（`- [ ] ` / `* [ ] ` / `- [x] `）（`frontend-lead` PASS，289/289 单测全绿） | `P5-T04`（冻结复核） |
+| `BUG-P5-009` | **`P0`**（已热修，待复测） | 到期提醒卡「完成盖章/收起」无法点击 | 实机截图反馈 | 到期提醒卡弹出后，底部「✓ 完成(盖章揉团)」与「收起」按钮均无法点击（点击穿透到后方浏览器） | `.due-card.spit-due-card` 520ms 缩放动画导致 `t=0ms` 采样的 `HitGuard` AABB 停留在 `scale(0.55)`；已在 `hit-guard.ts` 监听 `animationend`/`transitionend` 自动刷新热区并在 `mailbox/index.ts` 增加动画结束兜底刷新（`desktop-lead` PASS） | `P5-T04`（重打包复测） |
+| `BUG-P5-010` | **`P1`**（已热修，待复测） | 展开历史长卷被到期浮卡遮挡 + 单快捷键改造 | 实机截图反馈 | 有到期浮卡时点击圆形邮箱展开历史长卷，到期浮卡压住长卷首节与左侧分类书签；另用户要求去掉 `双击 Alt` 仅留 `双击 Ctrl` 全唤出 | 1) `mailbox/index.ts` `openRoll()` 自动收起非揉团中的到期浮卡并发送 `staging:dismiss`；2) `hotkey-bridge.ts`/`index.ts` 启用 `enableMailboxHotkey: false` 屏蔽 `双击 Alt`，`toggleInputSession()` 同步唤出/按需隐身圆形邮箱并置位 `store.setMailboxVisible(true)`（`desktop-lead` 复审 PASS，290/290 单测全绿） | `P5-T04`（重打包复测） |
+| `BUG-P5-011` | **`P1`**（已热修，待复测） | 设置中心去黑框 + 2 Tab 极简布局 + 自定义存储路径 | 实机截图与产品优化反馈 | 1) 设置弹窗外围露出 `720×580` 半透明黑框；2) 需按「通用设置 / 小票版式」分 2 Tab；3) 通用设置需增加自定义数据存储路径 | 1) `settings.css` 移除 `.settings-backdrop` 深色底与模糊；2) 落地 `⚙️ 通用设置` / `🧾 小票版式` 2 Tab 双栏布局（4 主题全 Token 适配）；3) 新增 `storage-config.ts`、`store.ts` `switchStateFile` 与 4 项白名单 `storage:*` IPC 支持原生选目录安全迁移/加载/打开/恢复默认（`frontend-lead` + `desktop-lead` 双签 PASS，295/295 单测全绿） | `P5-T04`（重打包复测） |
+| `OPT-P5-012` | **`P1`**（已落地，待真机体验） | 复古 CRT 电脑邮箱 + 图灵机读写头灵动岛（方案 B） | 用户拍板参考 Kimi CRT/图灵机风替换主视觉 | 邮箱升级为 1984 复古两段式 CRT 电脑（青色扫描线喜怒哀乐表情屏 + 跑马灯 + 软盘吸票槽），灵动岛升级为图灵机读写头终端（四角定位方块 + 扫描线屏 + 底部读写小三角） | `tokens.css` 4 主题补齐 11 组 CRT/图灵机语义 Token（零硬编码 hex）；`mailbox` 升级为 `88×86px` 两段式 `.crt-monitor` + `.crt-base`（保留 4 态表情/跑马灯与 0px 连续长卷）；`island` 升级为 `.turing-corner` + `.turing-pointer`（严守 `328×48px` / `302px` 槽 / 吐纸三归零）（`frontend-lead` PASS，23 文件 / 305 用例全绿） | `P5-T04`（冻结复核） |
+
+---
+
+## 5. 双负责人联合评审与签字栏（Mandatory Gatekeeper Sign-Off）
+
+| 角色 | 审查重点 | 结论 (`PASS / REWORK / PENDING`) | 评审意见与签字时间 |
+| :--- | :--- | :--- | :--- |
+| **`desktop-lead`** | 真实 `drt-hook.exe` 驻留、穿透零锁死 (`E-06`)、休眠补偿 (`E-07`)、异构 DPI 热插拔与安全隔离 | `PENDING` | 待 >= 48h 实机证据回填后评审 |
+| **`qa-release-lead`** | 独立安装包完整性、`>=48h` 采数真实性与可追溯性、缺陷分级完整性、本地门禁零回退 | `PENDING` | 待 >= 48h 实机证据回填后评审 |

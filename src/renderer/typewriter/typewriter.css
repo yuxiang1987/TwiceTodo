@@ -1,0 +1,200 @@
+/* ============================================================================
+ * 部件二：底部中央「无纸机械打字机」（Paperless Mechanical Typewriter）
+ * 几何契约：外壳 584px（圆角 22px 22px 0 0）、5 行圆键帽（38×35px / 72px 宽键 / 206×35px 空格）
+ * 动效契约：隐藏 translate(-50%, 112%) -> 展开 translate(-50%, 0%)，360ms 曲线；按压 translateY(3.5px)
+ * ============================================================================ */
+
+#typewriterRoot,
+.typewriter-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 55;
+  transform: translate(-50%, 112%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 240ms cubic-bezier(0.4, 0, 0.6, 1),
+    opacity 200ms ease;
+}
+
+#typewriterRoot.is-open,
+.typewriter-dock.open {
+  transform: translate(-50%, 0%);
+  opacity: 1;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+}
+
+#typewriterRoot:not(.is-open) #typewriterBody {
+  pointer-events: none;
+}
+
+/* 同色系金属搪瓷打字机机身 */
+#typewriterBody,
+.tw-chassis {
+  position: relative;
+  width: 584px;
+  max-width: calc(100vw - 32px);
+  padding: 13px 20px 16px;
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(
+    180deg,
+    var(--shell-hi) 0%,
+    var(--shell-mid) 45%,
+    var(--shell-lo) 100%
+  );
+  border: var(--shell-border-width, 1.5px) solid var(--shell-border);
+  border-bottom: none;
+  box-shadow: var(--typewriter-shadow);
+  pointer-events: auto;
+}
+
+/* 顶部铭牌甲板 */
+.tw-top-deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0 6px;
+}
+
+.tw-badge {
+  flex-shrink: 0;
+  padding: 2.5px 11px;
+  border-radius: 99px;
+  background: var(--plate-bg);
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: var(--plate-fg);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  white-space: nowrap;
+}
+
+.tw-hints {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--shell-hint-fg);
+  text-shadow: var(--shell-hint-shadow);
+  white-space: nowrap;
+}
+
+.tw-hints kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(15, 18, 20, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--kbd-fg);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.tw-last-code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(15, 18, 20, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--accent-led);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  min-width: 44px;
+  text-align: center;
+}
+
+/* 下沉式机械键槽 */
+.tw-well {
+  background: linear-gradient(
+    180deg,
+    var(--shell-inner) 0%,
+    var(--shell-well-lo) 100%
+  );
+  border-radius: 14px;
+  padding: 11px 10px 13px;
+  box-shadow:
+    inset 0 5px 12px rgba(0, 0, 0, 0.88),
+    0 1px 0 rgba(255, 255, 255, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tw-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* 复古圆键帽：标准圆键 38×35px，宽键 72px，空格键 206×35px */
+.tw-key {
+  position: relative;
+  width: 38px;
+  height: 35px;
+  border-radius: 50%;
+  border: var(--key-rim-width, 1.8px) solid var(--key-rim);
+  background: radial-gradient(
+    circle at 35% 28%,
+    var(--key-top),
+    var(--key-mid) 72%,
+    var(--key-lo) 100%
+  );
+  color: var(--key-fg);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow:
+    0 4.5px 0 var(--key-stem),
+    0 6.5px 7px rgba(0, 0, 0, 0.68);
+  transform: translateY(0);
+  transition: transform 50ms ease, box-shadow 50ms ease;
+}
+
+.tw-key.wide {
+  width: auto;
+  min-width: 72px;
+  height: 35px;
+  padding: 0 11px;
+  border-radius: 17px;
+  font-size: 11px;
+}
+
+.tw-key.space {
+  width: 206px;
+  height: 35px;
+  border-radius: 17px;
+  font-size: 11px;
+  letter-spacing: 0.6px;
+}
+
+.tw-key.accent {
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--accent-signal-hi),
+    var(--accent-signal) 85%
+  );
+  color: var(--accent-key-fg);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+/* 物理按压态同时兼容 .pressed 与 P0 .is-pressed */
+.tw-key:active,
+.tw-key.pressed,
+.tw-key.is-pressed {
+  transform: translateY(3.5px);
+  box-shadow:
+    0 1px 0 var(--key-stem-pressed),
+    0 2px 3px rgba(0, 0, 0, 0.6);
+}

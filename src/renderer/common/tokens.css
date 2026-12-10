@@ -1,0 +1,632 @@
+/* ============================================================================
+ * Desk Receipt Todo · Unified Industrial Palette & Thermal Paper Tokens
+ * 4 套全系统统一工业设计色板：mint / braun / obsidian / chomp
+ * 3 套热敏纸材质：warm / pure / mint
+ * 四大部件（灵动岛 / 无纸打字机 / 58px 圆形邮箱 / 居中设置窗）唯一色彩与材质真源
+ * ============================================================================ */
+
+:root,
+:root[data-theme="mint"] {
+  /* 外壳金属搪瓷三段漆面与描边 */
+  --shell-hi: #93b8a1;
+  --shell-mid: #759b84;
+  --shell-lo: #587a65;
+  --shell-border: #adcbb8;
+
+  /* 机身深色内舱（OLED 屏与下沉键槽） */
+  --shell-inner: #1d221f;
+  --shell-inner-hi: #2b322e;
+  --shell-well-lo: #111214;
+
+  /* 复古冲压铭牌与辅助文字 */
+  --plate-bg: #efe6d2;
+  --plate-fg: #23201c;
+  --plate-muted: #6e665a;
+
+  /* 黄铜五金件（状态灯圈 / 投递盖 / 22px 齿轮钮） */
+  --brass-hi: #ebd097;
+  --brass-mid: #c59b52;
+  --brass-lo: #8f6b2d;
+  --brass-glow: rgba(235, 208, 151, 0.35);
+
+  /* 信号强调色与荧光指示灯 */
+  --accent-signal: #cf5132;
+  --accent-signal-hi: #e56a47;
+  --accent-led: #7bf0b2;
+
+  /* 机械圆键帽材质与键柱底座 */
+  --key-top: #fbf7ec;
+  --key-mid: #e0d4bc;
+  --key-lo: #bfb196;
+  --key-fg: #231f1c;
+  --key-rim: #d8d6cf;
+  --key-stem: #5b5d60;
+  --key-stem-pressed: #47484a;
+
+  /* 居中设置窗与卡片语义色 */
+  --modal-bg: #f4efe4;
+  --modal-card: #ebe3d3;
+  --modal-fg: #221f1b;
+  --modal-muted: #615a4f;
+  --modal-border: rgba(52, 46, 37, 0.16);
+  --modal-accent-fg: #b53d20;
+
+  /* 差异化材质语义变量（默认 mint：温润搪瓷描边与柔和立体投影） */
+  --shell-border-width: 1.5px;
+  --orb-border-width: 2px;
+  --key-rim-width: 1.8px;
+  --shell-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.48),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.32);
+  --island-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.48),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.32);
+  --island-active-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.58),
+    0 0 0 3px rgba(255, 255, 255, 0.08),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.5);
+  --typewriter-shadow:
+    0 -14px 40px rgba(0, 0, 0, 0.52),
+    inset 0 2px 2px rgba(255, 255, 255, 0.45),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.32);
+  --orb-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.46),
+    inset 0 2px 3px rgba(255, 255, 255, 0.48),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.32);
+  --orb-active-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.55),
+    inset 0 2px 3px rgba(255, 255, 255, 0.5);
+  --modal-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --shell-hint-fg: #18241d;
+  --shell-hint-shadow: none;
+  --mailbox-icon-fg: #18241d;
+
+  /* 数码屏 / 角标 / 齿轮 / 状态徽章 / 微菜单共享语义色 */
+  --screen-fg: #f4f1ea;
+  --screen-muted: rgba(244, 241, 234, 0.72);
+  --led-off: #5b665f;
+  --badge-fg: #ffffff;
+  --badge-empty-bg: #3a4048;
+  --badge-empty-fg: rgba(255, 255, 255, 0.75);
+  --gear-fg: #1f1910;
+  --kbd-fg: #f6f3eb;
+  --accent-key-fg: #fff9f4;
+
+  /* 连续长卷物理分类书签与微菜单 */
+  --tab-bg: #d8ceb9;
+  --tab-hover-bg: #e7decb;
+  --tab-fg: #4f483d;
+  --tab-dot-pending: #c85232;
+  --tab-dot-doing: #266eb9;
+  --tab-dot-done: #278454;
+  --tab-dot-all: #8f6b2d;
+  --status-pending-bg: rgba(30, 28, 25, 0.07);
+  --status-pending-fg: #2c2823;
+  --status-doing-bg: rgba(37, 110, 185, 0.15);
+  --status-doing-fg: #195696;
+  --status-done-bg: rgba(39, 132, 84, 0.15);
+  --status-done-fg: #156139;
+  --status-due-bg: rgba(217, 72, 38, 0.16);
+  --status-due-fg: #a4260b;
+  --menu-bg: #1e2127;
+  --menu-fg: #eef2f6;
+  --menu-danger: #ff8c7a;
+  --notch-bg: #171b21;
+
+  /* 方案 B · 极客复古 CRT 电脑与图灵机读写头 OLED 语义色板 */
+  --robot-screen-bg: #0b1114;
+  --robot-screen-border: #2a3b3f;
+  --robot-eye-happy: #22d3ee;
+  --robot-eye-angry: #ff5e42;
+  --robot-eye-sad: #7cc4ff;
+  --robot-eye-joy: #fde047;
+  --robot-blush: #fb7185;
+  --robot-marquee-fg: #38bdf8;
+  --robot-ear-inner: #ebd097;
+  --crt-scanline: rgba(34, 211, 238, 0.09);
+  --turing-corner: #18241d;
+
+  /* 字体栈 */
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "IBM Plex Mono", "Courier New", ui-monospace, SFMono-Regular, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
+}
+
+/* 主题 2：博朗暖灰 (braun) · Braun × TE 极简工业风（浅壳深字/深图标反转） */
+:root[data-theme="braun"] {
+  --shell-hi: #efece6;
+  --shell-mid: #dcd7ce;
+  --shell-lo: #bfb9ae;
+  --shell-border: #8f897e;
+
+  --shell-inner: #1d1e20;
+  --shell-inner-hi: #2b2d30;
+  --shell-well-lo: #111214;
+
+  --plate-bg: #232427;
+  --plate-fg: #f3f1ec;
+  --plate-muted: #9a968e;
+
+  --brass-hi: #ff7b47;
+  --brass-mid: #ea5822;
+  --brass-lo: #b83d10;
+  --brass-glow: rgba(234, 88, 34, 0.36);
+
+  --accent-signal: #c43d10;
+  --accent-signal-hi: #ff7b47;
+  --accent-led: #ff8533;
+
+  --key-top: #f7f5f0;
+  --key-mid: #e3dfd7;
+  --key-lo: #c7c2b8;
+  --key-fg: #1d1e20;
+  --key-rim: #b7b2a8;
+
+  --modal-bg: #ece9e2;
+  --modal-card: #e0dcd3;
+  --modal-fg: #1d1e20;
+  --modal-muted: #5c5952;
+  --modal-border: rgba(29, 30, 32, 0.16);
+  --modal-accent-fg: #ad340b;
+
+  /* 专属材质差异：浅色机壳自动反转提示字与信封图标为深灰 #1d1e20 */
+  --shell-hint-fg: #1d1e20;
+  --shell-hint-shadow: none;
+  --mailbox-icon-fg: #1d1e20;
+
+  /* 方案 B · 博朗暖灰 CRT 终端与图灵机语义色板 */
+  --robot-screen-bg: #0c1014;
+  --robot-screen-border: #3a3f46;
+  --robot-eye-happy: #38bdf8;
+  --robot-eye-angry: #ff5226;
+  --robot-eye-sad: #93c5fd;
+  --robot-eye-joy: #facc15;
+  --robot-blush: #fb7185;
+  --robot-marquee-fg: #67e8f9;
+  --robot-ear-inner: #ff7b47;
+  --crt-scanline: rgba(56, 189, 248, 0.09);
+  --turing-corner: #1d1e20;
+}
+
+/* 主题 3：暗曜黑金 (obsidian) · Alcove 精密黑金机械风 */
+:root[data-theme="obsidian"] {
+  --shell-hi: #32363f;
+  --shell-mid: #22252c;
+  --shell-lo: #15171c;
+  --shell-border: #c9a25d;
+
+  --shell-inner: #0d0e12;
+  --shell-inner-hi: #181a21;
+  --shell-well-lo: #08090c;
+
+  --plate-bg: #16181e;
+  --plate-fg: #ebd7b2;
+  --plate-muted: #9a8b70;
+
+  --brass-hi: #ebd097;
+  --brass-mid: #c9a25d;
+  --brass-lo: #8c6c34;
+  --brass-glow: rgba(201, 162, 93, 0.42);
+
+  --accent-signal: #d94832;
+  --accent-signal-hi: #ef634d;
+  --accent-led: #f5b95f;
+
+  --key-top: #2e323b;
+  --key-mid: #22252c;
+  --key-lo: #17191e;
+  --key-fg: #efe2c8;
+  --key-rim: #c9a25d;
+  --key-stem: #0d0e12;
+  --key-stem-pressed: #07080a;
+
+  --modal-bg: #1e2128;
+  --modal-card: #272b34;
+  --modal-fg: #efe8da;
+  --modal-muted: #9aa0ad;
+  --modal-border: rgba(201, 162, 93, 0.24);
+  --modal-accent-fg: #f26b55;
+
+  --shell-hint-fg: #ebd7b2;
+  --shell-hint-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --mailbox-icon-fg: #ebd7b2;
+
+  /* 方案 B · 暗曜黑金 CRT 终端与图灵机语义色板 */
+  --robot-screen-bg: #070a0d;
+  --robot-screen-border: #4e4229;
+  --robot-eye-happy: #22d3ee;
+  --robot-eye-angry: #ff5b45;
+  --robot-eye-sad: #7dd3fc;
+  --robot-eye-joy: #fde047;
+  --robot-blush: #f472b6;
+  --robot-marquee-fg: #67e8f9;
+  --robot-ear-inner: #ebd097;
+  --crt-scanline: rgba(34, 211, 238, 0.08);
+  --turing-corner: #c9a25d;
+}
+
+/* 主题 4：潮玩搪胶 (chomp) · CHOMP 粗黑描边 + 硬边漫画投影 */
+:root[data-theme="chomp"] {
+  --shell-hi: #96dc2e;
+  --shell-mid: #78b81e;
+  --shell-lo: #558711;
+  --shell-border: #111315;
+
+  --shell-inner: #16181c;
+  --shell-inner-hi: #23262c;
+  --shell-well-lo: #0c0d10;
+
+  --plate-bg: #f3e7cf;
+  --plate-fg: #141517;
+  --plate-muted: #666055;
+
+  --brass-hi: #ff8a42;
+  --brass-mid: #f26722;
+  --brass-lo: #bd4309;
+  --brass-glow: rgba(242, 103, 34, 0.42);
+
+  --accent-signal: #f26722;
+  --accent-signal-hi: #ff8a42;
+  --accent-led: #a9f52c;
+
+  --key-top: #f6ecd7;
+  --key-mid: #e6d7b8;
+  --key-lo: #c9b793;
+  --key-fg: #151618;
+  --key-rim: #141517;
+  --key-stem: #141517;
+  --key-stem-pressed: #0b0c0e;
+
+  --modal-bg: #f2e7d1;
+  --modal-card: #e7d9be;
+  --modal-fg: #141517;
+  --modal-muted: #5d574c;
+  --modal-border: #111315;
+  --modal-accent-fg: #a83505;
+  --accent-key-fg: #141517;
+  --badge-fg: #141517;
+
+  /* 专属材质差异：2.5px 纯黑描边 + 2px 黑键圈 + 5px 6px 0 #0b0c0e 硬边漫画投影 */
+  --shell-border-width: 2.5px;
+  --orb-border-width: 2.5px;
+  --key-rim-width: 2px;
+  --shell-shadow: 5px 6px 0 #0b0c0e;
+  --island-shadow: 5px 6px 0 #0b0c0e;
+  --island-active-shadow: 5px 6px 0 #0b0c0e;
+  --typewriter-shadow: 5px 6px 0 #0b0c0e;
+  --orb-shadow: 5px 6px 0 #0b0c0e;
+  --orb-active-shadow: 5px 6px 0 #0b0c0e;
+  --modal-shadow: 5px 6px 0 #0b0c0e;
+  --shell-hint-fg: #141517;
+  --shell-hint-shadow: none;
+  --mailbox-icon-fg: #141517;
+
+  /* 方案 B · 潮玩搪胶 CRT 终端与图灵机语义色板 */
+  --robot-screen-bg: #090d11;
+  --robot-screen-border: #222933;
+  --robot-eye-happy: #22d3ee;
+  --robot-eye-angry: #ff5722;
+  --robot-eye-sad: #60a5fa;
+  --robot-eye-joy: #fde047;
+  --robot-blush: #ff77aa;
+  --robot-marquee-fg: #38bdf8;
+  --robot-ear-inner: #ff8a42;
+  --crt-scanline: rgba(34, 211, 238, 0.1);
+  --turing-corner: #111315;
+}
+
+:root,
+:root[data-paper="warm"] {
+  /* 默认热敏纸：复古暖黄纸 (warm) */
+  --paper-bg: #f4ebd9;
+  --paper-ink: #1e1c19;
+  --paper-muted: #686056;
+  --paper-rule: rgba(40, 34, 26, 0.2);
+  --paper-line: var(--paper-rule);
+  --paper-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), 0 2px 5px rgba(0, 0, 0, 0.2);
+  --paper-stamp: #c92a2a;
+  --paper-stamp-bg: rgba(250, 247, 240, 0.78);
+  --paper-code-bg: rgba(30, 28, 25, 0.08);
+  --paper-chip-bg: rgba(255, 255, 255, 0.75);
+  --paper-chip-border: rgba(30, 28, 25, 0.18);
+  --paper-ime-fg: #8a5a36;
+  --paper-ime-bg: rgba(207, 81, 50, 0.1);
+  --tab-bg: #d8ceb9;
+  --tab-hover-bg: #e7decb;
+  --tab-fg: #4f483d;
+}
+
+:root[data-paper="pure"] {
+  /* 纯白热敏纸 (pure) */
+  --paper-bg: #ffffff;
+  --paper-ink: #1a1c1f;
+  --paper-muted: #6c727a;
+  --paper-rule: rgba(26, 28, 31, 0.18);
+  --paper-line: var(--paper-rule);
+  --paper-stamp-bg: rgba(255, 255, 255, 0.84);
+  --tab-bg: #e3e6ea;
+  --tab-hover-bg: #f1f3f5;
+  --tab-fg: #454b52;
+}
+
+:root[data-paper="mint"] {
+  /* 淡绿热敏纸 (mint) */
+  --paper-bg: #ebf3ed;
+  --paper-ink: #1b241e;
+  --paper-muted: #617066;
+  --paper-rule: rgba(27, 36, 30, 0.19);
+  --paper-line: var(--paper-rule);
+  --paper-stamp-bg: rgba(235, 243, 237, 0.82);
+  --tab-bg: #d1dfd5;
+  --tab-hover-bg: #dfebe2;
+  --tab-fg: #3f4e44;
+}
+
+/* ============================================================================
+ * 共享透明窗口基础重置（零滚动条、全透明背景）
+ * ============================================================================ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--paper-ink);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================================
+ * 共享热敏纸质感基础类（单票 .rcp-paper / .receipt 共用）
+ * ============================================================================ */
+.rcp-paper,
+.receipt {
+  position: relative;
+  width: 264px;
+  background: var(--paper-bg);
+  color: var(--paper-ink);
+  padding: 14px 15px 14px;
+  font-family: var(--font-mono);
+  box-shadow: var(--paper-shadow);
+  border-radius: 2px 2px 0 0;
+  transform-origin: top center;
+}
+
+/* 顶部 9px 出纸辊压痕阴影渐变 */
+.rcp-paper::before,
+.receipt::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 9px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.2), transparent);
+  pointer-events: none;
+}
+
+.rcp-rule {
+  border: 0;
+  border-top: 1px dashed var(--paper-rule);
+  margin: 6px 0;
+}
+
+.done-stamp {
+  position: absolute;
+  right: 14px;
+  top: 28px;
+  padding: 4px 10px;
+  border: 3px solid var(--paper-stamp);
+  border-radius: 5px;
+  color: var(--paper-stamp);
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 2px;
+  transform: rotate(-14deg) scale(1);
+  background: var(--paper-stamp-bg);
+  box-shadow: inset 0 0 0 1px rgba(201, 42, 42, 0.35);
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.92;
+}
+
+.crease-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.6;
+}
+
+.tear-edge {
+  position: absolute;
+  left: 0;
+  bottom: -9px;
+  width: 100%;
+  height: 10px;
+  display: block;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.16));
+}
+
+/* ============================================================================
+ * Receipt-Flavored Markdown 热敏小票排版样式（PRD §4.1，全部引用 tokens.css 变量）
+ * ============================================================================ */
+.md-p {
+  margin: 2px 0;
+}
+
+.md-h {
+  font-weight: 900;
+  color: var(--paper-ink);
+  line-height: 1.35;
+  margin: 4px 0 3px;
+}
+
+.md-h1 {
+  font-size: 15px;
+  letter-spacing: 0.5px;
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid var(--paper-ink);
+}
+
+.md-h2 {
+  font-size: 13.8px;
+  padding-bottom: 2px;
+  border-bottom: 1px dashed var(--paper-rule);
+}
+
+.md-h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.md-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 3px 0;
+  border-radius: 3px;
+}
+
+.md-task.interactive {
+  cursor: pointer;
+  padding: 1px 2px;
+  margin-left: -2px;
+  margin-right: -2px;
+  transition: background-color 120ms ease;
+}
+
+.md-task.interactive:hover {
+  background: var(--paper-code-bg);
+}
+
+.md-chk {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 1.5px solid var(--paper-ink);
+  border-radius: 2px;
+  background: var(--paper-chip-bg);
+  color: var(--paper-bg);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.md-task.checked .md-chk {
+  background: var(--paper-ink);
+  color: var(--paper-bg);
+}
+
+.md-task-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.md-task.checked .md-task-txt {
+  text-decoration: line-through;
+  opacity: 0.58;
+}
+
+.md-li {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 2px 0;
+}
+
+.md-bullet {
+  flex-shrink: 0;
+  color: var(--paper-muted);
+  line-height: 1.5;
+}
+
+.md-num {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  color: var(--paper-ink);
+}
+
+.md-li-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.md-quote {
+  margin: 4px 0;
+  padding-left: 8px;
+  border-left: 2.5px solid var(--paper-ink);
+  color: var(--paper-muted);
+  font-style: italic;
+}
+
+.md-hr {
+  border: 0;
+  border-top: 1px dashed var(--paper-rule);
+  margin: 6px 0;
+}
+
+.md-code {
+  margin: 4px 0;
+  padding: 6px 8px;
+  background: var(--paper-code-bg);
+  border: 1px dashed var(--paper-rule);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+.md-code code {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.md-bold {
+  font-weight: 900;
+  color: var(--paper-ink);
+  background: var(--paper-code-bg);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.md-em {
+  font-style: italic;
+}
+
+.md-del {
+  text-decoration: line-through;
+  opacity: 0.58;
+}
+
+.md-inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 0 4px;
+  background: var(--paper-code-bg);
+  border: 1px solid var(--paper-chip-border);
+  border-radius: 3px;
+}

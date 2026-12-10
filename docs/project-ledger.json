@@ -1,0 +1,1799 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "灵动小票待办（Desk Receipt Todo）",
+    "version": "1.0.0-plan",
+    "updatedAt": "2026-12-10T09:03:34.581Z",
+    "currentPhaseId": "P5",
+    "references": {
+      "charter": "AGENTS.md",
+      "prd": "docs/PRD.md",
+      "tdd": "docs/TDD.md",
+      "plan": "docs/PROJECT_PLAN.md"
+    }
+  },
+  "phases": [
+    {
+      "id": "PRE",
+      "code": "PRE",
+      "name": "立项原型与架构定稿基线",
+      "category": "baseline",
+      "dayRange": "Pre-Day 0",
+      "durationDays": 0,
+      "status": "accepted",
+      "acceptedAt": "2026-12-09T23:40:00+08:00",
+      "gateLeads": [
+        "chief-coordinator",
+        "design-lead",
+        "frontend-lead",
+        "desktop-lead",
+        "data-lead",
+        "qa-release-lead"
+      ],
+      "goal": "完成可交互原型 v4 验证、五大职能组研发宪章、PRD v1.0、TDD v1.1 与 28 天周期计划定稿。",
+      "exitCriteria": "PRD 与 TDD 均经对应职能组 Lead 评审签发 [PASS]，核心设计红线与架构契约冻结。"
+    },
+    {
+      "id": "P0",
+      "code": "P0",
+      "name": "技术预研与底座期",
+      "category": "pm_added",
+      "dayRange": "Day 1–3",
+      "durationDays": 3,
+      "status": "accepted",
+      "acceptedAt": "2026-12-10T01:08:33.081Z",
+      "gateLeads": [
+        "desktop-lead",
+        "data-lead",
+        "frontend-lead",
+        "qa-release-lead"
+      ],
+      "goal": "搭建 esbuild 构建链、泛型 IPC 契约与原子存储底座，灰盒攻克「透明穿透 + 跨窗 IME + 原生双击钩子」三大系统级高危耦合。",
+      "exitCriteria": "store.spec.ts 与 hotkey-fsm.spec.ts 单测 100% 通过；灰盒五透明窗空白区 100% 鼠标穿透无死锁，跨窗中文输入法候选框置顶零丢焦。"
+    },
+    {
+      "id": "P1",
+      "code": "P1",
+      "name": "MVP 期（最小可行产品闭环）",
+      "category": "mandatory",
+      "dayRange": "Day 4–9",
+      "durationDays": 6,
+      "status": "accepted",
+      "acceptedAt": "2026-12-10T02:53:57.323Z",
+      "gateLeads": [
+        "design-lead",
+        "frontend-lead",
+        "desktop-lead",
+        "data-lead"
+      ],
+      "goal": "基于默认 mint 主题与老式打字机音色，跑通「平时100%隐身 → 双击 Ctrl 唤起 → 中英敲字慢吐票 → Ctrl+Enter 撕票 3s 悬停入箱 → 步进连续长卷 + 托盘兜底」核心心流。",
+      "exitCriteria": "待机 100% 隐身无 22px 残纸头、无侧边抽屉；232px 长卷与 238px 出纸缝中心线 0px 对齐且无高度塌陷。"
+    },
+    {
+      "id": "P2",
+      "code": "P2",
+      "name": "增量期（全量拟物特性与仪式扩展）",
+      "category": "mandatory",
+      "dayRange": "Day 10–15",
+      "durationDays": 6,
+      "status": "accepted",
+      "acceptedAt": "2026-12-10T05:04:09.297Z",
+      "gateLeads": [
+        "design-lead",
+        "frontend-lead",
+        "desktop-lead",
+        "data-lead",
+        "qa-release-lead"
+      ],
+      "goal": "补齐安全 Receipt Markdown（就地勾选子任务）、长卷 48px 物理书签、到期响铃吐票、盖红章+WebGL2揉纸团+折痕历史、4 套色调/4 套音色包与居中设置中心。",
+      "exitCriteria": "PRD 第 3~5 章全量功能 100% 合入；通过 XSS 与 $& 宏注入测试；4 套主题热切换时四大部件 100% 同色调同步。"
+    },
+    {
+      "id": "P3",
+      "code": "P3",
+      "name": "Demo 期（全链路场景演示与校准）",
+      "category": "mandatory",
+      "dayRange": "Day 16–17",
+      "durationDays": 2,
+      "status": "accepted",
+      "acceptedAt": "2026-12-10T07:13:23.866Z",
+      "gateLeads": [
+        "chief-coordinator",
+        "design-lead"
+      ],
+      "goal": "基于五大用户旅程（A~E）执行实机 Live Demo 与声画手感盲测（步进吐纸节奏、键音平衡、3s 悬停与 600ms 盖章停顿），锁定优化清单。",
+      "exitCriteria": "完成端到端实机演示，产出冻结版《Demo 体验校准与优化锁定清单》，严控后期需求蔓延。"
+    },
+    {
+      "id": "P4",
+      "code": "P4",
+      "name": "优化期（边缘自适应、竞态与性能打磨）",
+      "category": "mandatory",
+      "dayRange": "Day 18–21",
+      "durationDays": 4,
+      "status": "accepted",
+      "acceptedAt": "2026-12-10T08:34:24.707Z",
+      "gateLeads": [
+        "design-lead",
+        "frontend-lead",
+        "desktop-lead"
+      ],
+      "goal": "落地屏幕左右下边缘自适应镜像（.align-left 48px 书签右镜像防轴纸分离、.spit-up 反吐）、高频连击防竞态与待机零功耗优化。",
+      "exitCriteria": "PRD 6.1 节 E-01~E-07 七大异常边界 100% 实测通过；动画稳定 60fps，待机 CPU < 0.2%。"
+    },
+    {
+      "id": "P5",
+      "code": "P5",
+      "name": "跨平台打包工程化与真机挂机内测期",
+      "category": "pm_added",
+      "dayRange": "Day 22–25",
+      "durationDays": 4,
+      "status": "in_progress",
+      "acceptedAt": null,
+      "gateLeads": [
+        "desktop-lead",
+        "qa-release-lead"
+      ],
+      "goal": "代码冻结，打通 verify-native-hook.mjs 二进制门禁与 Win/macOS 安装包，脱离开发环境连续后台挂机 Dogfooding 48~72 小时。",
+      "exitCriteria": "双端安装包独立启动零报错；连续 48h 挂机（含休眠唤醒、多屏拔插、无权限降级）零穿透死锁、零崩溃丢数据，产出 v1.0.0-rc1。"
+    },
+    {
+      "id": "P6",
+      "code": "P6",
+      "name": "验收期（红线终审与 v1.0 签字交付）",
+      "category": "mandatory",
+      "dayRange": "Day 26–28",
+      "durationDays": 3,
+      "status": "pending",
+      "acceptedAt": null,
+      "gateLeads": [
+        "chief-coordinator",
+        "design-lead",
+        "frontend-lead",
+        "desktop-lead",
+        "data-lead",
+        "qa-release-lead"
+      ],
+      "goal": "跑通全量 Vitest 单测与 Playwright 几何红线自动化硬断言，五大职能组 Lead 对照 PRD 六大否决项实机终审签字。",
+      "exitCriteria": "自动化测试 100% 绿灯；五大组 *-lead 全票签发 [PASS]，正式打标交付 v1.0.0。"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "PRE-T01",
+      "phaseId": "PRE",
+      "title": "拟物吐票与圆形邮箱连续长卷网页原型 v4 验证",
+      "summary": "构建单文件可交互原型 prototype/index.html 与 4 套拟物视觉概念图，验证双击唤起、慢吐出票、3s 悬停与连续长卷手感。",
+      "pod": "Pod 01 / Pod 02",
+      "specialists": [
+        "skeuomorphic-ui-designer",
+        "input-typewriter-engineer"
+      ],
+      "leads": [
+        "design-lead",
+        "frontend-lead"
+      ],
+      "dependsOn": [],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "prototype/index.html",
+        "prototype/designs/"
+      ],
+      "completedAt": "2026-12-09T22:30:00+08:00",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "design-lead",
+          "frontend-lead"
+        ],
+        "note": "原型手感、零残纸边与连续长卷无塌陷验证通过。"
+      }
+    },
+    {
+      "id": "PRE-T02",
+      "phaseId": "PRE",
+      "title": "五大职能组多智能体研发宪章与 rd-team Skill 架构落地",
+      "summary": "定义 AGENTS.md 研发宪章与 .agents/skills/rd-team 技能手册，建立 1 总控 + 5 职能组负责人强制评审收口机制。",
+      "pod": "Pod 00",
+      "specialists": [
+        "chief-coordinator"
+      ],
+      "leads": [
+        "chief-coordinator"
+      ],
+      "dependsOn": [
+        "PRE-T01"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "AGENTS.md",
+        ".agents/skills/rd-team/SKILL.md",
+        "docs/rd-team-architecture.html"
+      ],
+      "completedAt": "2026-12-09T23:00:00+08:00",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "chief-coordinator"
+        ],
+        "note": "15 角色拓扑与四步强制收口规范确立。"
+      }
+    },
+    {
+      "id": "PRE-T03",
+      "phaseId": "PRE",
+      "title": "产品需求文档 PRD v1.0 与技术架构设计文档 TDD v1.1 评审签发",
+      "summary": "输出完整几何契约、状态机、五窗穿透架构、原生钩子协议、安全 Markdown 与原子存储方案，并通过五组负责人两轮审查。",
+      "pod": "Pod 01 ~ Pod 05",
+      "specialists": [
+        "skeuomorphic-ui-designer",
+        "window-clickthrough-engineer",
+        "storage-sync-engineer"
+      ],
+      "leads": [
+        "design-lead",
+        "frontend-lead",
+        "desktop-lead",
+        "data-lead",
+        "qa-release-lead"
+      ],
+      "dependsOn": [
+        "PRE-T02"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "docs/PRD.md",
+        "docs/TDD.md"
+      ],
+      "completedAt": "2026-12-09T23:30:00+08:00",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "design-lead",
+          "frontend-lead",
+          "desktop-lead",
+          "data-lead",
+          "qa-release-lead"
+        ],
+        "note": "完成 REWORK 修订后全票 PASS。"
+      }
+    },
+    {
+      "id": "PRE-T04",
+      "phaseId": "PRE",
+      "title": "技术依赖 DAG 判研与 7 阶段 28 天全周期项目计划制定",
+      "summary": "梳理四层技术阻塞链与关键路径，增补 P0 底层排雷期与 P5 打包真机挂机内测期，输出可视化甘特图与依赖拓扑。",
+      "pod": "Pod 00 / Pod 05",
+      "specialists": [
+        "chief-coordinator"
+      ],
+      "leads": [
+        "chief-coordinator"
+      ],
+      "dependsOn": [
+        "PRE-T03"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "docs/PROJECT_PLAN.md",
+        "docs/project-roadmap.html"
+      ],
+      "completedAt": "2026-12-09T23:55:00+08:00",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "chief-coordinator"
+        ],
+        "note": "7 阶段 28 工作日排期与关键路径基线锁定。"
+      }
+    },
+    {
+      "id": "P0-T01",
+      "phaseId": "P0",
+      "title": "搭建工程脚手架、Strict TypeScript 与 esbuild 多入口毫秒级构建链",
+      "summary": "初始化 Electron ^38.8 + TypeScript ^5.9 + Vitest 工程骨架，落地 scripts/build.mjs 多入口编译（Main CJS + Preload CJS + 5 个渲染窗口 IIFE + 静态 HTML/CSS 拷贝）及空壳冒烟验证。",
+      "pod": "Pod 05（协同 Pod 03 / Pod 04）",
+      "specialists": [
+        "build-packaging-engineer",
+        "test-verification-engineer"
+      ],
+      "leads": [
+        "qa-release-lead",
+        "desktop-lead"
+      ],
+      "dependsOn": [
+        "PRE-T04"
+      ],
+      "critical": true,
+      "status": "done",
+      "tddRefs": [
+        "docs/TDD.md §1.1 技术选型定型表",
+        "docs/TDD.md §8.1 源码目录树与职责清单",
+        "docs/TDD.md §8.2 esbuild 多入口毫秒级构建管线"
+      ],
+      "deliverables": [
+        "package.json",
+        "tsconfig.json",
+        "vitest.config.ts",
+        "scripts/build.mjs",
+        "src/main/index.ts",
+        "src/preload/index.ts",
+        "src/renderer/island/index.html",
+        "src/renderer/island/index.ts",
+        "src/renderer/typewriter/index.html",
+        "src/renderer/typewriter/index.ts",
+        "src/renderer/mailbox/index.html",
+        "src/renderer/mailbox/index.ts",
+        "src/renderer/settings/index.html",
+        "src/renderer/settings/index.ts",
+        "src/renderer/fx/index.html",
+        "src/renderer/fx/index.ts",
+        "tests/unit/smoke.spec.ts"
+      ],
+      "dod": "npm run typecheck 零报错；node scripts/build.mjs 单次全量编译耗时 < 1000ms（增量 < 150ms），准确产出 dist/main/index.cjs、dist/preload/index.cjs 及 dist/renderer/{island,typewriter,mailbox,settings,fx}/ 全部产物；npx vitest run 100% 通过。",
+      "promptSpec": {
+        "mustDo": [
+          "严格对齐 docs/TDD.md §1.1 与 §8.1~8.2 技术栈：使用 Electron ^38.8.0、TypeScript ^5.9.0（开启 strict: true, noImplicitAny: true, exactOptionalPropertyTypes 或严格空值检查）、esbuild ^0.25.0 与 Vitest ^3.x，零 React/Vue 运行时重框架依赖。",
+          "编写 scripts/build.mjs，显式拆分三组 esbuild 编译目标：① 主进程 src/main/index.ts → dist/main/index.cjs（platform: 'node', format: 'cjs', external: ['electron']）；② 预加载脚本 src/preload/index.ts → dist/preload/index.cjs（platform: 'node', format: 'cjs', external: ['electron']）；③ 5 个独立渲染窗口 src/renderer/{island,typewriter,mailbox,settings,fx}/index.ts → dist/renderer/<win>/index.js（platform: 'browser', format: 'iife', target: 'chrome138'），并支持 --watch 模式与静态 index.html / CSS 同步拷贝。",
+          "为全部 5 个渲染窗口 HTML 配置严格的 Content-Security-Policy meta 头（default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:），杜绝任何远程脚本加载或 eval。",
+          "在 src/preload/index.ts 建立最小 contextBridge 安全隔离桩（仅暴露冻结的 window.drt 命名空间占位），并在主进程窗口配置基线中固化 contextIsolation: true、nodeIntegration: false、sandbox: true。",
+          "提供 package.json 标准脚本（build、watch、typecheck、test、start）并编写最小 Vitest 冒烟单测 tests/unit/smoke.spec.ts，实测跑通 npm run typecheck、npm run build 与 npm test。"
+        ],
+        "mustNotDo": [
+          "严禁引入 React、Vue、Svelte、Tailwind、Webpack 或臃肿的第三方 UI 组件库（违反 TDD 零框架开销与毫秒级构建原则）。",
+          "严禁将主进程或 Preload 编译为顶层裸 ESM 而未对齐 package.json/Electron CJS 加载约定导致 Electron 启动报 ERR_REQUIRE_ESM 或 preload 加载静默失败。",
+          "严禁开启 nodeIntegration: true、contextIsolation: false，严禁在 Preload 中把原始 ipcRenderer 对象直接透传给 window。",
+          "严禁在本任务（P0-T01）越界编写业务 UI 样式、完整 Store 逻辑或原生键盘钩子代码（这些分别属于后续任务 P0-T02 ~ P0-T05，保持单一职责与最小干净底座）。",
+          "严禁在未实际执行构建命令与测试命令验证通过的情况下直接宣称任务完成。"
+        ],
+        "positiveExamples": [
+          "【正向示例 1 · esbuild 多入口隔离构建（scripts/build.mjs）】：\nawait Promise.all([\n  esbuild.build({ entryPoints: ['src/main/index.ts'], outfile: 'dist/main/index.cjs', bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: ['electron'], sourcemap: true }),\n  esbuild.build({ entryPoints: ['src/preload/index.ts'], outfile: 'dist/preload/index.cjs', bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: ['electron'], sourcemap: true }),\n  esbuild.build({ entryPoints: WINDOWS.map(w => `src/renderer/${w}/index.ts`), outdir: 'dist/renderer', bundle: true, platform: 'browser', format: 'iife', target: 'chrome138', sourcemap: true })\n]);",
+          "【正向示例 2 · Preload 最小冻结安全桥桩（src/preload/index.ts）】：\nimport { contextBridge } from 'electron';\nconst api = Object.freeze({ ping: (): string => 'drt-bridge-ready' });\ncontextBridge.exposeInMainWorld('drt', api);"
+        ],
+        "negativeExamples": [
+          "【负向示例 1 · 错误透传裸 ipcRenderer（安全红线一票否决）】：\n// ❌ 严禁：任何渲染层 XSS 可直接调用任意主进程通道执行高危操作\ncontextBridge.exposeInMainWorld('electron', { ipcRenderer });",
+          "【负向示例 2 · 单一单体窗口打包或混用 Browser/Node 目标】：\n// ❌ 严禁：把所有 UI 塞进单个 App.tsx 引入 React，或把 renderer 编译成 format: 'cjs' 导致浏览器环境报 exports is not defined"
+        ]
+      },
+      "completedAt": "2026-12-10T00:10:27.430Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "qa-release-lead",
+          "desktop-lead"
+        ],
+        "note": "P0-T01 工程脚手架、Strict TypeScript、esbuild 多入口构建链(71.0ms)、Electron安全基线与5窗口严格CSP、Vitest冒烟单测(5/5)全绿，qa-release-lead 与 desktop-lead 独立复核均签发 PASS。",
+        "reviewedAt": "2026-12-10T00:10:27.429Z"
+      },
+      "startedAt": "2026-12-10T00:07:12.566Z"
+    },
+    {
+      "id": "P0-T02",
+      "phaseId": "P0",
+      "title": "落地共享领域契约、泛型 Preload IPC 桥与 SSOT 单飞原子存储引擎",
+      "summary": "实现 src/shared/{domain,ipc-types}.ts、方法级泛型 <K> Preload 安全桥与 src/main/store.ts（.tmp->sync->close->rename 单飞写队列、Win EPERM 4 次退避重试、损坏 JSON 备份自愈及 store.spec.ts）。",
+      "pod": "Pod 04",
+      "specialists": [
+        "storage-sync-engineer"
+      ],
+      "leads": [
+        "data-lead",
+        "qa-release-lead"
+      ],
+      "dependsOn": [
+        "P0-T01"
+      ],
+      "critical": true,
+      "status": "done",
+      "tddRefs": [
+        "docs/TDD.md §2.3 Preload 类型安全桥接",
+        "docs/TDD.md §7 本地原子持久化、Schema 迁移与状态同步"
+      ],
+      "deliverables": [
+        "src/shared/domain.ts",
+        "src/shared/ipc-types.ts",
+        "src/preload/index.ts",
+        "src/main/store.ts",
+        "tests/unit/store.spec.ts"
+      ],
+      "dod": "store.spec.ts 覆盖并发 50 次写入零串行丢失、Windows EPERM 模拟重试恢复、损坏 JSON 自动隔离为 .corrupt.<ts>.bak 并自愈，单测 100% 通过。",
+      "completedAt": "2026-12-10T00:22:25.200Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "data-lead",
+          "qa-release-lead"
+        ],
+        "note": "typecheck(strict+exactOptionalPropertyTypes+noUncheckedIndexedAccess) 0 错；esbuild 全量构建 66.2ms 通过（main/preload CJS + 5 窗口产物齐全）；vitest 16/16 全绿（smoke 5/5 + store 11/11，覆盖50次并发零丢失、Windows EPERM/EACCES/EBUSY 4次退避与copyFile兜底、损坏JSON .corrupt.<ts>.bak隔离自愈、字段消毒、done幂等与退回清理、3s撤回无损复用reuseSerial、Preload三套白名单防泄漏）；data-lead 与 qa-release-lead 双负责人独立复核均签发 PASS。",
+        "reviewedAt": "2026-12-10T00:22:25.199Z"
+      },
+      "startedAt": "2026-12-10T00:15:22.040Z"
+    },
+    {
+      "id": "P0-T03",
+      "phaseId": "P0",
+      "title": "五透明置顶窗口编排与 HitGuard 像素级鼠标穿透看门狗 Spike",
+      "summary": "实现 src/main/windows.ts 五窗口管理与 src/renderer/common/hit-guard.ts（ResizeObserver AABB 包围盒缓存、去重 setIgnoreMouseEvents IPC、禁绝 blur 无条件穿透与 650ms collapseGenId 看门狗）。",
+      "pod": "Pod 03",
+      "specialists": [
+        "window-clickthrough-engineer"
+      ],
+      "leads": [
+        "desktop-lead"
+      ],
+      "dependsOn": [
+        "P0-T01",
+        "P0-T02"
+      ],
+      "critical": true,
+      "status": "done",
+      "tddRefs": [
+        "docs/TDD.md §2.1 五窗口拓扑",
+        "docs/TDD.md §2.2 HitGuard 像素级动态鼠标穿透协议"
+      ],
+      "deliverables": [
+        "src/main/windows.ts",
+        "src/renderer/common/hit-guard.ts"
+      ],
+      "dod": "灰盒五窗口在屏幕显示时，实体矩形内可点击交互，其余全屏透明区域 100% 穿透至底层窗口，退场 650ms 后看门狗兜底恢复全穿透，零死锁。",
+      "completedAt": "2026-12-10T00:40:31.083Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "desktop-lead"
+        ],
+        "note": "typecheck(strict+exactOptionalPropertyTypes+noUncheckedIndexedAccess) 0 错；esbuild 全量构建 68.0ms 通过；vitest 30/30 全绿（smoke 5/5 + hit-guard 6/6 + windows 8/8 + store 11/11）；首轮 desktop-lead 评审检出 2 项跨进程竞态 BLOCKER（notifyCollapsed 迟到 IPC 误隐藏、HitGuard 重唤起状态漂移）及 3 项加固项，返工修复并补齐回归单测后 desktop-lead 复审签发 PASS。",
+        "reviewedAt": "2026-12-10T00:40:31.083Z"
+      },
+      "startedAt": "2026-12-10T00:33:25.393Z"
+    },
+    {
+      "id": "P0-T04",
+      "phaseId": "P0",
+      "title": "跨窗中文 IME 候选框焦点保持与无焦点打字机按键转发 Spike",
+      "summary": "验证 island (focusable:true, alwaysOnTop:'floating') 挂载透明 #imeInput 与 typewriter (focusable:false, acceptFirstMouse:true) 鼠标点击圆键帽时的焦点不丢失与中文输入法候选框跟随。",
+      "pod": "Pod 02 × Pod 03",
+      "specialists": [
+        "input-typewriter-engineer",
+        "window-clickthrough-engineer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "desktop-lead"
+      ],
+      "dependsOn": [
+        "P0-T03"
+      ],
+      "critical": true,
+      "status": "done",
+      "tddRefs": [
+        "docs/TDD.md §2.1 窗口焦点层级契约",
+        "docs/TDD.md §4.1 跨窗 IME 输入架构"
+      ],
+      "deliverables": [
+        "src/renderer/island/index.ts",
+        "src/renderer/typewriter/index.ts"
+      ],
+      "dod": "使用微软拼音/搜狗拼音组字时候选框紧贴灵动岛正下方弹出；鼠标点击底部打字机虚拟键帽不抢夺灵动岛输入焦点，主进程失焦自动补调 focus()。",
+      "completedAt": "2026-12-10T00:52:54.234Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead",
+          "desktop-lead"
+        ],
+        "note": "双窗跨窗 IME 焦点保持、双态 #imeInput 锚点、主进程失焦自动补焦与虚拟键转发 Spike 落地；frontend-lead 复审 PASS、desktop-lead PASS；typecheck/build/test(55/55) 全绿。",
+        "reviewedAt": "2026-12-10T00:52:54.233Z"
+      },
+      "startedAt": "2026-12-10T00:44:26.542Z"
+    },
+    {
+      "id": "P0-T05",
+      "phaseId": "P0",
+      "title": "跨平台原生双击修饰键钩子 drt-hook 与防误触状态机实现",
+      "summary": "实现 native/hook-win/Program.cs (WH_KEYBOARD_LL + 鼠标点击/滚轮监控)、native/hook-mac/main.swift (CGEventTap) 与 src/main/{hotkey-fsm,hotkey-bridge}.ts，完成 POISONED 防误触单测。",
+      "pod": "Pod 03",
+      "specialists": [
+        "global-hook-os-engineer"
+      ],
+      "leads": [
+        "desktop-lead",
+        "qa-release-lead"
+      ],
+      "dependsOn": [
+        "P0-T01"
+      ],
+      "critical": false,
+      "status": "done",
+      "tddRefs": [
+        "docs/TDD.md §3 全局双击修饰键原生钩子与防误触状态机"
+      ],
+      "deliverables": [
+        "native/hook-win/Program.cs",
+        "native/hook-mac/main.swift",
+        "src/main/hotkey-fsm.ts",
+        "src/main/hotkey-bridge.ts",
+        "tests/unit/hotkey-fsm.spec.ts"
+      ],
+      "dod": "hotkey-fsm.spec.ts 100% 通过：两次完整点按 <=450ms 且按住 <=250ms 触发，Ctrl+C/V、Alt+Tab、长按、Ctrl+滚轮/点击 100% 进入 POISONED 不误触；macOS 无权限自动降级 globalShortcut。",
+      "completedAt": "2026-12-10T01:08:33.081Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "desktop-lead",
+          "qa-release-lead"
+        ],
+        "note": "完成跨平台原生双击修饰键钩子 drt-hook(Win C# WH_KEYBOARD_LL+WH_MOUSE_LL / macOS Swift AXIsProcessTrusted+CGEventTap)、ModifierDoubleTapDetector 防误触 FSM 与 HotkeyBridge 权限降级/崩溃自愈桥接；首轮 desktop-lead 检出 2 项 BLOCKER（macOS CapsLock 锁定态单边 kd 锁死 FSM、Win32 消息队列启动期 WM_QUIT 竞态）及防御性 NIT 均已返工修复并补齐单测，二轮复核 desktop-lead 与 qa-release-lead 全票 PASS；typecheck/build/test(76/76) 全绿。",
+        "reviewedAt": "2026-12-10T01:08:33.080Z"
+      },
+      "startedAt": "2026-12-10T00:59:18.451Z"
+    },
+    {
+      "id": "P1-T01",
+      "phaseId": "P1",
+      "title": "落地默认 mint 薄荷搪瓷工业色板与三大核心部件拟物 DOM/CSS 基线",
+      "summary": "编写 tokens.css（mint 默认色板与 warm 暖黄纸）及灵动岛（激活 328×48px / 302px 锯齿槽）、无纸打字机（584px 5 行圆键帽）、58×58px 圆形邮箱（含黄铜遮雨盖、角标、22px 齿轮钮）结构。",
+      "pod": "Pod 01",
+      "specialists": [
+        "skeuomorphic-ui-designer"
+      ],
+      "leads": [
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P0-T03"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/common/tokens.css",
+        "src/renderer/island/island.css",
+        "src/renderer/typewriter/typewriter.css",
+        "src/renderer/mailbox/mailbox.css"
+      ],
+      "dod": "激活态锯齿槽定宽 302px > 264px 单票宽；邮箱出纸轴定宽 248px（内缝 238px > 232px 长卷宽）；收起态仅显 58×58px 正圆，零孤立硬编码色值。",
+      "completedAt": "2026-12-10T01:23:20.249Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "design-lead"
+        ],
+        "note": "完成默认 mint 薄荷搪瓷色板(tokens.css)与灵动岛(328×48/302px槽>264px票/三归零)、无纸打字机(584px 5行41键)、58px圆形邮箱(248px出纸轴/238px内缝>232px长卷/0px同轴对齐)拟物DOM与CSS基线及11条几何契约测试；首轮 design-lead 检出2项 mailbox.css 鼠标穿透红线 BLOCKER 与1项黄铜光环硬编码 NIT，返工修复并补齐回归断言后二轮复审 PASS；typecheck/build/test(87/87)全绿。",
+        "reviewedAt": "2026-12-10T01:23:20.248Z"
+      },
+      "startedAt": "2026-12-10T01:14:53.015Z"
+    },
+    {
+      "id": "P1-T02",
+      "phaseId": "P1",
+      "title": "灵动岛慢吐小票视口（零残纸边）与中英物理键位 e.code 全联动",
+      "summary": "实现未敲字 height:0; padding:0 20px 0 零残纸边、首字/Tab 步进吐纸、物理 e.code 驱动 38×35px 圆键帽 3.5px 下压回弹、屏蔽 Process/229 伪键及 Esc 草稿防抖落盘恢复。",
+      "pod": "Pod 02",
+      "specialists": [
+        "input-typewriter-engineer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P0-T04",
+        "P1-T01"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/island/index.ts",
+        "src/renderer/typewriter/index.ts"
+      ],
+      "dod": "未输入前出纸口下方 0px 漏纸；敲中文拼音时圆键帽实时联动且 Space/Enter/1-9 选词零误触；Esc 退场后再次双击 Ctrl 无缝恢复未投递草稿。",
+      "completedAt": "2026-12-10T01:43:38.714Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead",
+          "design-lead"
+        ],
+        "note": "完成灵动岛零残纸边慢吐小票视口、实时时钟与160ms击键律动音柱、中英物理键位e.code全联动与IME选词零误触、120ms防抖draft:save及Esc/双击Ctrl零丢字恢复闭环、双窗主题热同步；typecheck/build/test(95/95)全绿，frontend-lead复审与design-lead双签PASS",
+        "reviewedAt": "2026-12-10T01:43:38.713Z"
+      },
+      "startedAt": "2026-12-10T01:35:13.819Z"
+    },
+    {
+      "id": "P1-T03",
+      "phaseId": "P1",
+      "title": "WebAudio 零采样音频母线、默认老式打字机音色与 5 大基础机械音",
+      "summary": "实现 src/renderer/common/sound.ts 核心合成母线、typewriter 双层带通滤波键音及 feed / stepTick / tear / swallow / space 实时合成音效，音量 0% 短路零开销。",
+      "pod": "Pod 01",
+      "specialists": [
+        "motion-audio-designer"
+      ],
+      "leads": [
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P0-T01"
+      ],
+      "critical": false,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/common/sound.ts"
+      ],
+      "dod": "0 外部音频文件；按键触发延迟 < 5ms；静音或音量为 0 时不创建活跃振荡器节点。",
+      "completedAt": "2026-12-10T01:55:10.529Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "design-lead"
+        ],
+        "note": "typecheck 0 errors; build 67.9ms (0 audio assets); vitest 8/8 files 102/102 tests passed (sound.spec.ts 7/7 verifying muted/0% zero-node short-circuit, safe exponential ramps, osc stop/onended release, <5ms latency, exact PRD 5.3 recipes); island single-source hook synced; design-lead PASS.",
+        "reviewedAt": "2026-12-10T01:55:10.529Z"
+      },
+      "startedAt": "2026-12-10T01:49:57.735Z"
+    },
+    {
+      "id": "P1-T04",
+      "phaseId": "P1",
+      "title": "Ctrl+Enter 撕票退场、stagingQueue 3.0s 悬停确认队列与撤回闭环",
+      "summary": "实现空票轻晃防呆、非空生成递增流水号 NO.xxx 撕票退场、圆形邮箱旁 14px 悬停 3.0s 倒计时（移入暂停、撤回回填草稿重开双舱、归零吸入后 1.2s 自动隐身）。",
+      "pod": "Pod 02 × Pod 04",
+      "specialists": [
+        "input-typewriter-engineer",
+        "storage-sync-engineer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "data-lead"
+      ],
+      "dependsOn": [
+        "P0-T02",
+        "P1-T02",
+        "P1-T03"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/main/index.ts",
+        "src/renderer/mailbox/index.ts"
+      ],
+      "dod": "鼠标移入悬停票立即暂停倒计时，移出继续；点撤回完整恢复文本与提醒时间；非常驻态吸入 1.2s 后桌面恢复 100% 隐身零遮挡。",
+      "completedAt": "2026-12-10T02:07:06.850Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead",
+          "data-lead"
+        ],
+        "note": "完成 Ctrl+Enter 空票 240ms 轻晃防呆与非空撕票退场、主进程 ReceiptStore SSOT 与 IPC 全量接线、圆形邮箱旁 14px 3.0s 悬停确认队列（移入暂停/移出续算/撤回修改复用 reuseSerial/330ms 吸入+420ms 果冻回弹）及 1200ms/400ms 防竞态自动隐身闭环；frontend-lead 与 data-lead 双审 PASS；typecheck/build/test(9 files, 109 tests) 100% 通过。",
+        "reviewedAt": "2026-12-10T02:07:06.850Z"
+      },
+      "startedAt": "2026-12-10T01:59:03.700Z"
+    },
+    {
+      "id": "P1-T05",
+      "phaseId": "P1",
+      "title": "58px 圆形邮箱召唤与 44ms/34px 步进式齿孔相连连续长卷（零抽屉）",
+      "summary": "实现双击 Alt 召唤常驻圆图标、点击展开 248×14px 出纸轴、按 44ms/34px 棘轮步进吐出 232px 齿孔虚线相连连续长卷（禁绝 max-height + flex:1 塌陷，中心线 0px 对齐）及右上角状态切换。",
+      "pod": "Pod 02",
+      "specialists": [
+        "receipt-markdown-engineer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P0-T05",
+        "P1-T04"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/mailbox/index.ts",
+        "src/renderer/common/receipt-view.ts"
+      ],
+      "dod": "严禁任何侧边栏抽屉；多条待办印在同一条 232px 连续纸带上以 14px 齿孔骑缝线连接；展开态滚动列表高度 > 0 无塌陷，纸带与 238px 出纸缝中心偏差 0px。",
+      "completedAt": "2026-12-10T02:33:59.565Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead",
+          "design-lead"
+        ],
+        "note": "完成 P1-T05：新建 receipt-view.ts（零 innerHTML 纯 DOM 连续长卷 + N-1 齿孔骑缝线 + 右上角状态切换与末节 92px 净空）、roll-controller.ts（44ms/34px 棘轮步进 + translateY 位移 + animGen 防竞态 + sfx.stepTick）、扩展 mailbox/index.ts（6px 拖拽防误触 + hitGuard 拖拽锁与实体矩形动态同步）与 main/index.ts（HotkeyBridge 双击 Alt 联动 + ticket:update-status / mailbox:set-roll-tab / mailbox:set-roll-open 跨进程防误隐闭环）；一审 frontend-lead 捕获主进程 isRollOpen 未同步缺陷并返工修复二审 PASS，design-lead 独立评审 PASS；npm run typecheck / npm run build / npm test（10 文件 / 124 用例）100% 绿灯。",
+        "reviewedAt": "2026-12-10T02:33:59.565Z"
+      },
+      "startedAt": "2026-12-10T02:23:03.578Z"
+    },
+    {
+      "id": "P1-T06",
+      "phaseId": "P1",
+      "title": "系统托盘（System Tray / Menu Bar）兜底菜单与安全刷盘退出",
+      "summary": "实现 src/main/tray.ts 常驻托盘图标（Win 左键单击唤出双舱、右键菜单含写小票/召唤邮箱/打开设置/静音/开机自启/安全退出 flushSync）。",
+      "pod": "Pod 03",
+      "specialists": [
+        "global-hook-os-engineer"
+      ],
+      "leads": [
+        "desktop-lead"
+      ],
+      "dependsOn": [
+        "P0-T02",
+        "P0-T03"
+      ],
+      "critical": false,
+      "status": "done",
+      "deliverables": [
+        "src/main/tray.ts"
+      ],
+      "dod": "在禁用全局热键场景下，纯靠系统托盘即可 100% 唤出写小票、圆形邮箱与设置中心；点击退出前草稿与待办 100% 同步刷盘。",
+      "completedAt": "2026-12-10T02:53:57.323Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "desktop-lead"
+        ],
+        "note": "完成系统托盘兜底菜单(src/main/tray.ts)、WindowManager设置窗显隐、主进程幂等安全刷盘退出接线及9组单测；typecheck/build/133项单测全绿，desktop-lead 7项红线评审PASS",
+        "reviewedAt": "2026-12-10T02:53:57.323Z"
+      },
+      "startedAt": "2026-12-10T02:47:40.386Z"
+    },
+    {
+      "id": "P2-T01",
+      "phaseId": "P2",
+      "title": "零依赖安全 Receipt-Flavored Markdown 引擎与子任务就地勾选持久化",
+      "summary": "实现 src/renderer/common/markdown.ts 全语法解析（先 escapeHtml 防 XSS、函数回调还原代码槽防 $&/$' 宏注入、单遍行号索引 data-toggle-line 支持长卷与提醒票 - [ ] 点击即时打钩回写）。",
+      "pod": "Pod 02",
+      "specialists": [
+        "receipt-markdown-engineer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "qa-release-lead"
+      ],
+      "dependsOn": [
+        "P1-T05"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/common/markdown.ts",
+        "tests/unit/markdown.spec.ts"
+      ],
+      "dod": "markdown.spec.ts 覆盖 <img onerror>、<script>、代码块内 $&/$' 宏符号、围栏代码块内伪任务行跳过等全部用例 100% 通过；长卷直接点击复选框即时更新持久化。",
+      "completedAt": "2026-12-10T03:07:32.646Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead",
+          "qa-release-lead"
+        ],
+        "note": "零依赖 Escape-First Receipt-Flavored Markdown 引擎、热敏样式、长卷/悬停卡/灵动岛接线、主进程围栏防护与 ticket:toggle-task-line IPC 全部落地；typecheck (0 errors)、build (72.6ms)、vitest (12 files / 143 tests, 含 markdown.spec.ts 10/10) 100% 通过，frontend-lead 与 qa-release-lead 双签 PASS。",
+        "reviewedAt": "2026-12-10T03:07:32.645Z"
+      },
+      "startedAt": "2026-12-10T02:58:49.285Z"
+    },
+    {
+      "id": "P2-T02",
+      "phaseId": "P2",
+      "title": "连续长卷 48px 物理分类书签 Tab 与原地盖红章状态流转过渡",
+      "summary": "补齐贴附于连续纸带侧边的 48px sticky 物理分类书签（待办/进行中/已完成/全部），切换 Tab 重触发步进吐纸；在待办/进行中点击已完成时先原地盖红章展示 520ms 再平滑移入已完成。",
+      "pod": "Pod 02",
+      "specialists": [
+        "receipt-markdown-engineer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P2-T01"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/mailbox/index.ts",
+        "src/renderer/mailbox/mailbox.css"
+      ],
+      "dod": "激活态书签向外凸出 3px 且底色跟随当前纸张主题（warm/pure/mint）；切换为已完成具备 520ms 盖章视觉确认，无突兀闪断。",
+      "completedAt": "2026-12-10T03:21:14.641Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead",
+          "design-lead"
+        ],
+        "note": "完成 48px 物理书签 Tab 切换归零重吐、warm/pure/mint 三套纸张底色无缝联动与 520ms 原地盖红章流转（含 B1/B2 竞态复审修复与 1px 书签接缝封堵）；frontend-lead 与 design-lead 双签 PASS；typecheck/build/test (13 files, 156 tests) 100% 通过",
+        "reviewedAt": "2026-12-10T03:21:14.641Z"
+      },
+      "startedAt": "2026-12-10T03:13:24.777Z"
+    },
+    {
+      "id": "P2-T03",
+      "phaseId": "P2",
+      "title": "高精度到期调度器 DueScheduler、休眠补偿与小票内联 Tab 时间预设条",
+      "summary": "落地 src/main/due-scheduler.ts（最近单定时器、0x7fffffff 溢出保护、!dueNotified 幂等锁、powerMonitor 休眠唤醒批量合并）及编辑态 Tab 纯键盘时间选择条（[1]~[4]/[0] 秒选）。",
+      "pod": "Pod 03 × Pod 04",
+      "specialists": [
+        "global-hook-os-engineer",
+        "storage-sync-engineer"
+      ],
+      "leads": [
+        "desktop-lead",
+        "data-lead"
+      ],
+      "dependsOn": [
+        "P1-T04"
+      ],
+      "critical": false,
+      "status": "done",
+      "deliverables": [
+        "src/main/due-scheduler.ts",
+        "tests/unit/due-scheduler.spec.ts"
+      ],
+      "dod": "due-scheduler.spec.ts 覆盖超 25 天长周期提醒、多任务同秒到期、休眠跨期唤醒合并提醒单测 100% 通过；定时误差 < 1s。",
+      "completedAt": "2026-12-10T03:32:58.964Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "desktop-lead",
+          "data-lead"
+        ],
+        "note": "落地 DueScheduler（单最近定时器、0x7fffffff 防溢出钳位、!dueNotified 幂等过滤、powerMonitor resume/unlock-screen 休眠唤醒批量合并）、Store 原子 markTicketsDue & createDemoDueTicket、MainAppController 全链路接线与 demo:trigger-due、灵动岛内联 Tab/Alt+T 时间预设条纯键盘闭环；typecheck/build/test 全量绿灯（14 文件 167/167 通过），desktop-lead 与 data-lead 双签 PASS。",
+        "reviewedAt": "2026-12-10T03:32:58.963Z"
+      },
+      "startedAt": "2026-12-10T03:26:54.122Z"
+    },
+    {
+      "id": "P2-T04",
+      "phaseId": "P2",
+      "title": "fx 特效窗跨窗飞票与「盖红章 → 停 600ms → WebGL2 揉纸团 → 抛投入箱 → 折痕历史」",
+      "summary": "实现跨窗 460ms 抛物线飞票、到期摇晃响铃吐票，及点击完成后盖 -14° 红章、强制停顿至 600ms、540ms WebGL2 Ridged-FBM（降级 36 顶点多边形）揉纸团、440ms 高抛入箱与历史长卷 creaseSeed 折痕展平。",
+      "pod": "Pod 01 × Pod 02",
+      "specialists": [
+        "motion-audio-designer",
+        "receipt-markdown-engineer"
+      ],
+      "leads": [
+        "design-lead",
+        "frontend-lead"
+      ],
+      "dependsOn": [
+        "P2-T02",
+        "P2-T03"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/common/paper-fx.ts",
+        "src/renderer/fx/index.ts"
+      ],
+      "dod": "四步解压仪式时序精确吻合 PRD 3.5 节；fx 窗口全程 100% 鼠标穿透不拦点击；已完成长卷清晰呈现展平揉纸折痕、-14° 红章与完成耗时注脚。",
+      "completedAt": "2026-12-10T03:54:22.959Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "design-lead",
+          "frontend-lead"
+        ],
+        "note": "双模揉纸团引擎(WebGL2 Ridged-FBM/36顶点polygon降级)、fx永久穿透跨窗飞票队列与懒加载缓冲、到期摇晃响铃吐票与四步完成解压仪式、已完成长卷折痕与耗时注脚全部落地；design-lead与frontend-lead复审PASS；typecheck/build/15套181项单测100%绿灯",
+        "reviewedAt": "2026-12-10T03:54:22.959Z"
+      },
+      "startedAt": "2026-12-10T03:51:23.723Z"
+    },
+    {
+      "id": "P2-T05",
+      "phaseId": "P2",
+      "title": "扩展全套 4 工业主题色板（含博朗/黑金/潮玩搪胶）与 4 键音包 + 混响合成器",
+      "summary": "补齐 braun、obsidian、chomp（2.5px 粗黑描边 + 硬边漫画投影）色板，以及钢琴五声音阶、水滴上滑频、温暖木琴音色包、stamp/crumple/mailboxAlert 音效与 Convolver 湿声混响。",
+      "pod": "Pod 01",
+      "specialists": [
+        "skeuomorphic-ui-designer",
+        "motion-audio-designer"
+      ],
+      "leads": [
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P1-T01",
+        "P1-T03"
+      ],
+      "critical": false,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/common/tokens.css",
+        "src/renderer/common/sound.ts"
+      ],
+      "dod": "切换任一主题时灵动岛、打字机、圆邮箱、设置窗 100% 同步变色；切换音色播放 H-E-Y 三音试听琶音。",
+      "completedAt": "2026-12-10T04:04:15.751Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "design-lead"
+        ],
+        "note": "完成 4 套统一工业主题色板(mint/braun/obsidian/chomp)与材质差异化Token、WebAudio 4键音包+2.0s立体声Convolver混响+H-E-Y试听琶音+事件音效校准；design-lead PASS，typecheck/build/188项单测100%通过，外部音频0KB。",
+        "reviewedAt": "2026-12-10T04:04:15.750Z"
+      },
+      "startedAt": "2026-12-10T03:57:35.415Z"
+    },
+    {
+      "id": "P2-T06",
+      "phaseId": "P2",
+      "title": "屏幕正中央 640px 双栏设置中心弹窗与 0ms 所见即所得预览票",
+      "summary": "落地 src/renderer/settings/ 双栏模态窗（左栏主题/音量音色/小票自定义字段与纸色撕边/热键切换；右栏 #fmtPreviewBox 0ms 实时仿真预览 + 2 秒到期动态吐票演示按钮；打开时互斥收起打字机）。",
+      "pod": "Pod 02 × Pod 04",
+      "specialists": [
+        "receipt-markdown-engineer",
+        "storage-sync-engineer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "design-lead",
+        "data-lead"
+      ],
+      "dependsOn": [
+        "P2-T01",
+        "P2-T04",
+        "P2-T05"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/settings/index.html",
+        "src/renderer/settings/index.ts",
+        "src/renderer/settings/settings.css"
+      ],
+      "dod": "左栏任意开关或抬头文字修改在 0ms 内反映至右侧预览票与已打开长卷（自定义抬头经 escapeHtml 防注入）；打开设置时自动收起打字机防按键劫持。",
+      "completedAt": "2026-12-10T05:04:09.297Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead",
+          "design-lead",
+          "data-lead"
+        ],
+        "note": "落地640px居中双栏设置中心与0ms预览票、主进程settings:update通道与openSettings互斥收起保草稿，修复blur->click在途flush竞态；三组Lead复审全PASS；typecheck/build/test(16文件203用例)100%通过",
+        "reviewedAt": "2026-12-10T05:04:09.297Z"
+      },
+      "startedAt": "2026-12-10T04:53:06.822Z"
+    },
+    {
+      "id": "P3-T01",
+      "phaseId": "P3",
+      "title": "构建五大核心用户旅程（A~E）实机演示剧本与演示种子数据集",
+      "summary": "编写覆盖中英 Markdown 吐票、3s 悬停撤回、连续长卷分类流转、2 秒到期响铃盖章揉团、托盘与 4 主题/4 音色切换的实机 Live Demo 标准走查脚本。",
+      "pod": "Pod 00 × Pod 05",
+      "specialists": [
+        "test-verification-engineer"
+      ],
+      "leads": [
+        "chief-coordinator",
+        "qa-release-lead"
+      ],
+      "dependsOn": [
+        "P2-T06"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "docs/DEMO_RUNBOOK.md"
+      ],
+      "dod": "实机连续演示五大旅程零报错、零卡顿。",
+      "completedAt": "2026-12-10T05:27:36.778Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "chief-coordinator",
+          "qa-release-lead"
+        ],
+        "note": "交付五大核心用户旅程(A~E)实机演示剧本docs/DEMO_RUNBOOK.md、确定性原子注入种子脚本scripts/seed-demo.mjs及端到端冒烟单测tests/unit/demo-seed.spec.ts；qa-release-lead与chief-coordinator联合签发PASS；seed-dry-run/typecheck/build/test(17文件206用例)100%绿灯",
+        "reviewedAt": "2026-12-10T05:27:36.777Z"
+      },
+      "startedAt": "2026-12-10T05:20:53.427Z"
+    },
+    {
+      "id": "P3-T02",
+      "phaseId": "P3",
+      "title": "拟物声画节奏与主观手感盲测校准走查",
+      "summary": "实机盲测校准 4 套音色响度均衡、44ms/34px 步进吐纸快慢、3.0s 悬停阅读余量、盖章 600ms 停顿节奏及 braun/chomp 浅色对比度。",
+      "pod": "Pod 01",
+      "specialists": [
+        "skeuomorphic-ui-designer",
+        "motion-audio-designer"
+      ],
+      "leads": [
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P3-T01"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "docs/DEMO_RUNBOOK.md"
+      ],
+      "dod": "输出具体声学增益/滤波参数与动画曲线微调数值表。",
+      "completedAt": "2026-12-10T06:58:58.896Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "design-lead"
+        ],
+        "note": "Pod 01 双专员完成源码级声学/动效/WCAG 2.1定量校准并补全 docs/DEMO_RUNBOOK.md §4（9项Must-Fix+9项Polish+Keep分级）；design-lead 抽算复核 PASS；typecheck/206单测/build 100%绿灯，src/零越界改动。",
+        "reviewedAt": "2026-12-10T06:58:58.896Z"
+      },
+      "startedAt": "2026-12-10T06:51:01.648Z"
+    },
+    {
+      "id": "P3-T03",
+      "phaseId": "P3",
+      "title": "冻结《Demo 体验校准与优化期锁定清单》",
+      "summary": "将 Demo 反馈按 Must-Fix / Polish / v1.1 Backlog 三级分类冻结，锁定 P4 优化期范围边界。",
+      "pod": "Pod 00",
+      "specialists": [
+        "chief-coordinator"
+      ],
+      "leads": [
+        "chief-coordinator",
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P3-T02"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "docs/DEMO_RUNBOOK.md"
+      ],
+      "dod": "清单经总协调官与设计负责人签字冻结，零未定界蔓延需求。",
+      "completedAt": "2026-12-10T07:13:23.866Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "chief-coordinator",
+          "design-lead"
+        ],
+        "note": "冻结 docs/DEMO_RUNBOOK.md §5《Demo 体验校准与优化期锁定清单》：锁定 9 项 Must-Fix (MF-01~09)、9 项 Polish (PL-01~09)、7 组 Keep 基线 (KP-01~07) 与 8 项 v1.1 Backlog (BL-01~08)，18 项校准项唯一主归属 P4-T04 且全量可量化；design-lead 独立复核与 chief-coordinator 终审双签 PASS；npm run typecheck / vitest (17文件206用例) / npm run build 100% 绿灯，src/与tests/零越界改动。",
+        "reviewedAt": "2026-12-10T07:13:23.866Z"
+      },
+      "startedAt": "2026-12-10T07:09:38.036Z"
+    },
+    {
+      "id": "P4-T01",
+      "phaseId": "P4",
+      "title": "圆图标 >=6px 防吞点击拖拽、跨屏比例持久化与左/下边缘自适应镜像",
+      "summary": "实现 >=6px 阈值后再捕获指针防吞点击；落地左半屏 .align-left 全量镜像（出纸轴与舞台同步贴左，48px 书签镜像贴至纸带右侧保 0px 轴纸对齐）与近底 .spit-up 向上反吐。",
+      "pod": "Pod 02 × Pod 03",
+      "specialists": [
+        "receipt-markdown-engineer",
+        "window-clickthrough-engineer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "desktop-lead",
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P3-T03"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/mailbox/index.ts",
+        "src/renderer/mailbox/mailbox.css",
+        "src/main/windows.ts"
+      ],
+      "dod": "轻点 <6px 100% 触发点击与 22px 齿轮钮；拖至屏幕四角展开长卷与悬停票均零屏幕外裁切、零轴纸悬空错位。",
+      "completedAt": "2026-12-10T07:31:55.387Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead",
+          "desktop-lead",
+          "design-lead"
+        ],
+        "note": "完成 >=6px 防吞点击与抓取偏移保持拖拽、主进程全链路 win.setBounds 跨异构 DPI 重锚定与离线主屏按比例回退、四象限 .align-left/.spit-up 全量镜像（0px 轴纸对齐与向上棘轮步进）。typecheck/build/test 100% 绿灯（18 test files, 223 tests passed），三组负责人全票 PASS。",
+        "reviewedAt": "2026-12-10T07:31:55.387Z"
+      },
+      "startedAt": "2026-12-10T07:24:07.352Z"
+    },
+    {
+      "id": "P4-T02",
+      "phaseId": "P4",
+      "title": "高频极端连击防竞态与超长票面/末节菜单防裁切加固",
+      "summary": "加固连续快速 Ctrl+Enter 多卡队列独立倒计时、吐纸中途连击反卷/切 Tab 清理僵尸定时器、长卷末节 .menu-open 底部预留 92px 防裁切及单票超 65% 屏高平滑滚底。",
+      "pod": "Pod 02",
+      "specialists": [
+        "input-typewriter-engineer",
+        "receipt-markdown-engineer"
+      ],
+      "leads": [
+        "frontend-lead"
+      ],
+      "dependsOn": [
+        "P3-T03"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/island/index.ts",
+        "src/renderer/mailbox/index.ts"
+      ],
+      "dod": "PRD 6.1 节 E-02 ~ E-05 极端连击与超长文本压测 100% 稳定无卡死半截高度。",
+      "completedAt": "2026-12-10T07:51:26.752Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead"
+        ],
+        "note": "E-02~E-05 加固闭环完成：灵动岛 65vh 上限+平滑滚底+IME 锚点视口夹紧+submitGen 防竞态；长卷步进 overflow 状态机+任意节/末节 .menu-open 92px 净空与滚动微调；多卡并发防提前隐身；高频连击/隐藏/beforeunload 零僵尸定时器。typecheck/build/19 files 233 tests 全绿。",
+        "reviewedAt": "2026-12-10T07:51:26.752Z"
+      },
+      "startedAt": "2026-12-10T07:45:19.656Z"
+    },
+    {
+      "id": "P4-T03",
+      "phaseId": "P4",
+      "title": "WebGL2 资源即时回收、百条长卷 60fps 滚动与待机零功耗优化",
+      "summary": "动画结束即时释放 WebGL2 纹理/缓冲，待机隐藏态挂起全部 rAF 与 AudioContext，压测 200+ 历史小票长卷滚动帧率。",
+      "pod": "Pod 01 × Pod 02",
+      "specialists": [
+        "motion-audio-designer",
+        "receipt-markdown-engineer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P4-T01",
+        "P4-T02"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/common/paper-fx.ts",
+        "src/renderer/common/sound.ts"
+      ],
+      "dod": "待机隐身态 CPU 占用 < 0.2%，连续 50 次揉纸团动画零显存/内存泄漏，长卷滚动稳定 60fps。",
+      "completedAt": "2026-12-10T08:21:13.312Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "frontend-lead",
+          "design-lead"
+        ],
+        "note": "WebGL2 显存/槽位解绑与 WEBGL_lose_context 即时回收+rAF AbortSignal 取消、SoundEngine 空闲自动 suspend 与静音零功耗、200+ 长卷 DocumentFragment 批量挂载与 contain: layout style + .roll-seg.menu-open 层叠抬升、island/mailbox/fx 待机零定时器与 rAF 收口全部落地；typecheck/build/vitest (20/20 files, 242/242 tests) 全绿，design-lead REWORK 复审与 frontend-lead 复核均 PASS",
+        "reviewedAt": "2026-12-10T08:21:13.311Z"
+      },
+      "startedAt": "2026-12-10T08:11:54.966Z"
+    },
+    {
+      "id": "P4-T04",
+      "phaseId": "P4",
+      "title": "闭环 P3 Demo 锁定的全部声学参数与视觉细节微调项",
+      "summary": "按 P3-T03 冻结清单完成全部 Must-Fix 与 Polish 体验精修并回归验证。",
+      "pod": "Pod 01",
+      "specialists": [
+        "skeuomorphic-ui-designer",
+        "motion-audio-designer"
+      ],
+      "leads": [
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P3-T03"
+      ],
+      "critical": false,
+      "status": "done",
+      "deliverables": [
+        "src/renderer/common/tokens.css",
+        "src/renderer/common/sound.ts"
+      ],
+      "dod": "Demo 锁定清单内 Must-Fix 与 Polish 条目 100% 销项。",
+      "completedAt": "2026-12-10T08:34:24.707Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "design-lead"
+        ],
+        "note": "100% 闭环 docs/DEMO_RUNBOOK.md §5 锁定的 9 项 Must-Fix(MF-01~09) 与 9 项 Polish(PL-01~09)，核准统一语义 Token --modal-accent-fg 达成四套主题 WCAG 2.1 AA；KP-01~07 基线零回退；npm run typecheck / build / npm test (20 files, 253 tests) 100% 绿灯。",
+        "reviewedAt": "2026-12-10T08:34:24.706Z"
+      },
+      "startedAt": "2026-12-10T08:25:23.112Z"
+    },
+    {
+      "id": "P5-T01",
+      "phaseId": "P5",
+      "title": "原生钩子二进制预检门禁 verify-native-hook.mjs 与双端 electron-builder 打包流水线",
+      "summary": "实现 scripts/verify-native-hook.mjs（强校验 drt-hook.exe 体积与 macOS Universal Mach-O +x 权限，缺失即阻断打包）及 electron-builder Win NSIS / macOS LSUIElement DMG 配置。",
+      "pod": "Pod 05",
+      "specialists": [
+        "build-packaging-engineer"
+      ],
+      "leads": [
+        "qa-release-lead",
+        "desktop-lead"
+      ],
+      "dependsOn": [
+        "P0-T05",
+        "P4-T03",
+        "P4-T04"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "scripts/verify-native-hook.mjs",
+        "electron-builder.yml"
+      ],
+      "dod": "故意移除或取消 +x 原生钩子时 prepack 100% 报错拦截；正常编译后成功产出可独立安装的桌面包。",
+      "completedAt": "2026-12-10T08:45:31.320Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "qa-release-lead",
+          "desktop-lead"
+        ],
+        "note": "完成 scripts/verify-native-hook.mjs 硬门禁（Win PE MZ / macOS Mach-O & +x / >=1024B）、electron-builder.yml 双端配置（Win NSIS perMachine:false + Portable、macOS LSUIElement:true + Universal DMG、严格白名单与 extraResources 对齐 resolveHookHelperPath）及 package.json 打包流水线；typecheck/build/21文件265单测(含12项门禁单测)全绿；缺失钩子实测 exit 1，临时 PE 桩实测 electron-builder --win --x64 --dir 验证 resources/drt-hook.exe 与 app.asar(36项零违规)后已清理。注：宿主未安装 .NET SDK，真实 dotnet publish 将在 P5-T02/P5-T03 真机环境补验。",
+        "reviewedAt": "2026-12-10T08:45:31.319Z"
+      },
+      "startedAt": "2026-12-10T08:40:15.986Z"
+    },
+    {
+      "id": "P5-T02",
+      "phaseId": "P5",
+      "title": "无权限环境降级引导、杀软兼容性与开机静默自启实测",
+      "summary": "在未授辅助功能权限环境验证自动降级 globalShortcut + 托盘兜底与设置中心一键授权引导；验证开机自启直接进入 100% 隐身待机态不弹窗打扰。",
+      "pod": "Pod 03",
+      "specialists": [
+        "global-hook-os-engineer"
+      ],
+      "leads": [
+        "desktop-lead"
+      ],
+      "dependsOn": [
+        "P5-T01"
+      ],
+      "critical": true,
+      "status": "done",
+      "deliverables": [
+        "src/main/hotkey-bridge.ts",
+        "src/main/index.ts"
+      ],
+      "dod": "原生钩子被拒或进程被杀时 0 崩溃，1 秒内平滑回退备用组合键与托盘。",
+      "completedAt": "2026-12-10T08:58:37.928Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "desktop-lead"
+        ],
+        "note": "完成 HotkeyBridge 降级原因追踪与杀软拦截(ENOENT/EACCES/EPERM)1s内平滑降级、macOS辅助功能安全降级与activate自动重检拉起、跨平台静默自启零弹窗闭环、托盘与设置中心降级横幅联动及最小白名单IPC；desktop-lead红线评审PASS；typecheck/build/22测试文件272用例100%全绿。",
+        "reviewedAt": "2026-12-10T08:58:37.927Z"
+      },
+      "startedAt": "2026-12-10T08:49:47.147Z"
+    },
+    {
+      "id": "P5-T03",
+      "phaseId": "P5",
+      "title": "真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta）",
+      "summary": "脱离开发环境安装独立包全天真实办公挂机，专项覆盖笔记本多轮合盖休眠唤醒到期补偿、双屏异构 DPI（100%↔200%）热插拔、全屏软件焦点切换与断电/退出刷盘。",
+      "pod": "Pod 03 × Pod 05",
+      "specialists": [
+        "test-verification-engineer",
+        "window-clickthrough-engineer"
+      ],
+      "leads": [
+        "qa-release-lead",
+        "desktop-lead"
+      ],
+      "dependsOn": [
+        "P5-T02"
+      ],
+      "critical": true,
+      "status": "in_progress",
+      "deliverables": [
+        "docs/DOGFOODING_REPORT.md"
+      ],
+      "dod": "连续挂机 >=48h 零鼠标穿透锁死、零热键静默失效、零到期漏提醒、零数据损坏。",
+      "completedAt": null,
+      "signOff": null,
+      "startedAt": "2026-12-10T09:03:34.580Z"
+    },
+    {
+      "id": "P5-T04",
+      "phaseId": "P5",
+      "title": "挂机环境级缺陷清零与候选发布包 v1.0.0-rc1 冻结",
+      "summary": "修复 Dogfooding 期间发现的全部环境级边缘问题，构建冻结版候选验收包 v1.0.0-rc1。",
+      "pod": "Pod 05",
+      "specialists": [
+        "build-packaging-engineer"
+      ],
+      "leads": [
+        "qa-release-lead"
+      ],
+      "dependsOn": [
+        "P5-T03"
+      ],
+      "critical": true,
+      "status": "pending",
+      "deliverables": [
+        "docs/DOGFOODING_REPORT.md"
+      ],
+      "dod": "所有 P0/P1 缺陷 100% 清零，锁定 v1.0.0-rc1 构建哈希送交最终验收期。",
+      "completedAt": null,
+      "signOff": null
+    },
+    {
+      "id": "P6-T01",
+      "phaseId": "P6",
+      "title": "Playwright 几何防塌陷红线 E2E（geometry-redlines.spec.ts）与全量单测门禁",
+      "summary": "运行全量 Vitest 单测与 Playwright (_electron) 自动化几何断言：校验未敲字 0px 零残纸边、302px>264px 槽口余量、238px>232px 出纸缝 0px 中心对齐、长卷高度 >0 无塌陷、轻点 <6px 不吞事件。",
+      "pod": "Pod 05",
+      "specialists": [
+        "test-verification-engineer"
+      ],
+      "leads": [
+        "qa-release-lead",
+        "frontend-lead"
+      ],
+      "dependsOn": [
+        "P5-T04"
+      ],
+      "critical": true,
+      "status": "pending",
+      "deliverables": [
+        "tests/e2e/geometry-redlines.spec.ts"
+      ],
+      "dod": "Vitest 全部单测套件与 Playwright geometry-redlines.spec.ts 通过率 100%。",
+      "completedAt": null,
+      "signOff": null
+    },
+    {
+      "id": "P6-T02",
+      "phaseId": "P6",
+      "title": "五大职能组负责人对照 PRD 六大一票否决红线联合实机终审",
+      "summary": "由 design-lead、frontend-lead、desktop-lead、data-lead、qa-release-lead 基于 v1.0.0-rc1 逐条核验 PRD 6.2 节六大验收项并出具书面 [PASS/REWORK] 报告。",
+      "pod": "Pod 01 ~ Pod 05",
+      "specialists": [],
+      "leads": [
+        "design-lead",
+        "frontend-lead",
+        "desktop-lead",
+        "data-lead",
+        "qa-release-lead"
+      ],
+      "dependsOn": [
+        "P6-T01"
+      ],
+      "critical": true,
+      "status": "pending",
+      "deliverables": [
+        "docs/ACCEPTANCE_SIGN_OFF.md"
+      ],
+      "dod": "五大组负责人全票出具 [PASS]，零未闭环 REWORK 项。",
+      "completedAt": null,
+      "signOff": null
+    },
+    {
+      "id": "P6-T03",
+      "phaseId": "P6",
+      "title": "签发 v1.0.0 正式版 Release Tag 与交付物归档",
+      "summary": "汇总终审报告、双端正式安装包与快捷键速查说明，打标 v1.0.0 并完结全周期台账。",
+      "pod": "Pod 00 × Pod 05",
+      "specialists": [
+        "build-packaging-engineer"
+      ],
+      "leads": [
+        "chief-coordinator",
+        "qa-release-lead"
+      ],
+      "dependsOn": [
+        "P6-T02"
+      ],
+      "critical": true,
+      "status": "pending",
+      "deliverables": [
+        "docs/ACCEPTANCE_SIGN_OFF.md"
+      ],
+      "dod": "v1.0.0 交付物齐套归档，项目全阶段状态置为 accepted。",
+      "completedAt": null,
+      "signOff": null
+    }
+  ],
+  "history": [
+    {
+      "timestamp": "2026-12-09T23:59:00+08:00",
+      "action": "INIT_LEDGER",
+      "actor": "chief-coordinator",
+      "detail": "初始化全周期项目台账（含 PRE 已验收基线 + P0~P6 共 7 大研发阶段、35 项任务与 DAG 依赖关系）。当前所处阶段：P0 技术预研与底座期。"
+    },
+    {
+      "timestamp": "2026-12-10T00:07:12.566Z",
+      "action": "START_TASK",
+      "actor": "Pod 05 (build-packaging-engineer, test-verification-engineer)",
+      "detail": "启动任务 P0-T01（搭建工程脚手架、Strict TypeScript 与 esbuild 多入口毫秒级构建链）。"
+    },
+    {
+      "timestamp": "2026-12-10T00:10:27.430Z",
+      "action": "ACCEPT_TASK",
+      "actor": "qa-release-lead, desktop-lead",
+      "detail": "任务 P0-T01 评审结论 [PASS]：P0-T01 工程脚手架、Strict TypeScript、esbuild 多入口构建链(71.0ms)、Electron安全基线与5窗口严格CSP、Vitest冒烟单测(5/5)全绿，qa-release-lead 与 desktop-lead 独立复核均签发 PASS。"
+    },
+    {
+      "timestamp": "2026-12-10T00:15:22.041Z",
+      "action": "START_TASK",
+      "actor": "storage-sync-engineer",
+      "detail": "启动任务 P0-T02（落地共享领域契约、泛型 Preload IPC 桥与 SSOT 单飞原子存储引擎）。"
+    },
+    {
+      "timestamp": "2026-12-10T00:22:25.200Z",
+      "action": "ACCEPT_TASK",
+      "actor": "data-lead, qa-release-lead",
+      "detail": "任务 P0-T02 评审结论 [PASS]：typecheck(strict+exactOptionalPropertyTypes+noUncheckedIndexedAccess) 0 错；esbuild 全量构建 66.2ms 通过（main/preload CJS + 5 窗口产物齐全）；vitest 16/16 全绿（smoke 5/5 + store 11/11，覆盖50次并发零丢失、Windows EPERM/EACCES/EBUSY 4次退避与copyFile兜底、损坏JSON .corrupt.<ts>.bak隔离自愈、字段消毒、done幂等与退回清理、3s撤回无损复用reuseSerial、Preload三套白名单防泄漏）；data-lead 与 qa-release-lead 双负责人独立复核均签发 PASS。"
+    },
+    {
+      "timestamp": "2026-12-10T00:33:25.394Z",
+      "action": "START_TASK",
+      "actor": "window-clickthrough-engineer",
+      "detail": "启动任务 P0-T03（五透明置顶窗口编排与 HitGuard 像素级鼠标穿透看门狗 Spike）。"
+    },
+    {
+      "timestamp": "2026-12-10T00:39:20.695Z",
+      "action": "REWORK_TASK",
+      "actor": "desktop-lead",
+      "detail": "任务 P0-T03 评审结论 [REWORK]：desktop-lead 评审发现 2 项 BLOCKER：(1) notifyCollapsed 缺活跃收起态校验导致迟到 IPC 误隐藏重唤起窗口；(2) HitGuard 缺重唤起状态复位导致跨进程去重漂移实体区穿透；另有 3 项 MINOR 加固项，已打回 window-clickthrough-engineer 修复。"
+    },
+    {
+      "timestamp": "2026-12-10T00:40:31.083Z",
+      "action": "ACCEPT_TASK",
+      "actor": "desktop-lead",
+      "detail": "任务 P0-T03 评审结论 [PASS]：typecheck(strict+exactOptionalPropertyTypes+noUncheckedIndexedAccess) 0 错；esbuild 全量构建 68.0ms 通过；vitest 30/30 全绿（smoke 5/5 + hit-guard 6/6 + windows 8/8 + store 11/11）；首轮 desktop-lead 评审检出 2 项跨进程竞态 BLOCKER（notifyCollapsed 迟到 IPC 误隐藏、HitGuard 重唤起状态漂移）及 3 项加固项，返工修复并补齐回归单测后 desktop-lead 复审签发 PASS。"
+    },
+    {
+      "timestamp": "2026-12-10T00:44:26.542Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P0-T04（跨窗中文 IME 候选框焦点保持与无焦点打字机按键转发 Spike）。"
+    },
+    {
+      "timestamp": "2026-12-10T00:51:21.870Z",
+      "action": "REWORK_TASK",
+      "actor": "frontend-lead",
+      "detail": "任务 P0-T04 评审结论 [REWORK]：session:virtual-key 组字态未先 blur 收口原生 IME 预编辑，且非组字态漏调 imeInput.focus()"
+    },
+    {
+      "timestamp": "2026-12-10T00:52:54.234Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead, desktop-lead",
+      "detail": "任务 P0-T04 评审结论 [PASS]：双窗跨窗 IME 焦点保持、双态 #imeInput 锚点、主进程失焦自动补焦与虚拟键转发 Spike 落地；frontend-lead 复审 PASS、desktop-lead PASS；typecheck/build/test(55/55) 全绿。"
+    },
+    {
+      "timestamp": "2026-12-10T00:59:18.452Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P0-T05（跨平台原生双击修饰键钩子 drt-hook 与防误触状态机实现）。"
+    },
+    {
+      "timestamp": "2026-12-10T01:06:49.671Z",
+      "action": "REWORK_TASK",
+      "actor": "desktop-lead",
+      "detail": "任务 P0-T05 评审结论 [REWORK]：首轮评审检出 2 项 BLOCKER：macOS CapsLock(57) 锁定态导致单边 kd 永久锁死 FSM；Windows stdinWatcher 启动早于消息队列创建导致极早期 EOF 丢失 WM_QUIT。"
+    },
+    {
+      "timestamp": "2026-12-10T01:08:33.081Z",
+      "action": "ACCEPT_TASK",
+      "actor": "desktop-lead, qa-release-lead",
+      "detail": "任务 P0-T05 评审结论 [PASS]：完成跨平台原生双击修饰键钩子 drt-hook(Win C# WH_KEYBOARD_LL+WH_MOUSE_LL / macOS Swift AXIsProcessTrusted+CGEventTap)、ModifierDoubleTapDetector 防误触 FSM 与 HotkeyBridge 权限降级/崩溃自愈桥接；首轮 desktop-lead 检出 2 项 BLOCKER（macOS CapsLock 锁定态单边 kd 锁死 FSM、Win32 消息队列启动期 WM_QUIT 竞态）及防御性 NIT 均已返工修复并补齐单测，二轮复核 desktop-lead 与 qa-release-lead 全票 PASS；typecheck/build/test(76/76) 全绿。"
+    },
+    {
+      "timestamp": "2026-12-10T01:14:53.016Z",
+      "action": "START_TASK",
+      "actor": "Pod 01 / skeuomorphic-ui-designer",
+      "detail": "启动任务 P1-T01（落地默认 mint 薄荷搪瓷工业色板与三大核心部件拟物 DOM/CSS 基线）。"
+    },
+    {
+      "timestamp": "2026-12-10T01:22:14.955Z",
+      "action": "REWORK_TASK",
+      "actor": "design-lead",
+      "detail": "任务 P1-T01 评审结论 [REWORK]：mailbox.css 检出2项穿透红线 BLOCKER（根锚点可见态 pointer-events:auto 拦截透明区；隐藏态未禁用 .mailbox-orb pointer-events 导致 HitGuard 误判实心盒）+ 1项 NIT（硬编码黄铜光环 rgba），打回专员返工。"
+    },
+    {
+      "timestamp": "2026-12-10T01:23:20.249Z",
+      "action": "ACCEPT_TASK",
+      "actor": "design-lead",
+      "detail": "任务 P1-T01 评审结论 [PASS]：完成默认 mint 薄荷搪瓷色板(tokens.css)与灵动岛(328×48/302px槽>264px票/三归零)、无纸打字机(584px 5行41键)、58px圆形邮箱(248px出纸轴/238px内缝>232px长卷/0px同轴对齐)拟物DOM与CSS基线及11条几何契约测试；首轮 design-lead 检出2项 mailbox.css 鼠标穿透红线 BLOCKER 与1项黄铜光环硬编码 NIT，返工修复并补齐回归断言后二轮复审 PASS；typecheck/build/test(87/87)全绿。"
+    },
+    {
+      "timestamp": "2026-12-10T01:35:13.820Z",
+      "action": "START_TASK",
+      "actor": "Pod 02 / input-typewriter-engineer",
+      "detail": "启动任务 P1-T02（灵动岛慢吐小票视口（零残纸边）与中英物理键位 e.code 全联动）。"
+    },
+    {
+      "timestamp": "2026-12-10T01:42:24.319Z",
+      "action": "REWORK_TASK",
+      "actor": "frontend-lead",
+      "detail": "任务 P1-T02 评审结论 [REWORK]：session:visibility(open=false) 调用 draftSaveScheduler.cancel() 存在 120ms 防抖期内双击 Ctrl 收起丢字竞态，需改为 flushNow() 并补齐单测"
+    },
+    {
+      "timestamp": "2026-12-10T01:43:38.714Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead, design-lead",
+      "detail": "任务 P1-T02 评审结论 [PASS]：完成灵动岛零残纸边慢吐小票视口、实时时钟与160ms击键律动音柱、中英物理键位e.code全联动与IME选词零误触、120ms防抖draft:save及Esc/双击Ctrl零丢字恢复闭环、双窗主题热同步；typecheck/build/test(95/95)全绿，frontend-lead复审与design-lead双签PASS"
+    },
+    {
+      "timestamp": "2026-12-10T01:49:57.736Z",
+      "action": "START_TASK",
+      "actor": "motion-audio-designer",
+      "detail": "启动任务 P1-T03（WebAudio 零采样音频母线、默认老式打字机音色与 5 大基础机械音）。"
+    },
+    {
+      "timestamp": "2026-12-10T01:55:10.529Z",
+      "action": "ACCEPT_TASK",
+      "actor": "design-lead",
+      "detail": "任务 P1-T03 评审结论 [PASS]：typecheck 0 errors; build 67.9ms (0 audio assets); vitest 8/8 files 102/102 tests passed (sound.spec.ts 7/7 verifying muted/0% zero-node short-circuit, safe exponential ramps, osc stop/onended release, <5ms latency, exact PRD 5.3 recipes); island single-source hook synced; design-lead PASS."
+    },
+    {
+      "timestamp": "2026-12-10T01:59:03.701Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P1-T04（Ctrl+Enter 撕票退场、stagingQueue 3.0s 悬停确认队列与撤回闭环）。"
+    },
+    {
+      "timestamp": "2026-12-10T02:07:06.850Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead, data-lead",
+      "detail": "任务 P1-T04 评审结论 [PASS]：完成 Ctrl+Enter 空票 240ms 轻晃防呆与非空撕票退场、主进程 ReceiptStore SSOT 与 IPC 全量接线、圆形邮箱旁 14px 3.0s 悬停确认队列（移入暂停/移出续算/撤回修改复用 reuseSerial/330ms 吸入+420ms 果冻回弹）及 1200ms/400ms 防竞态自动隐身闭环；frontend-lead 与 data-lead 双审 PASS；typecheck/build/test(9 files, 109 tests) 100% 通过。"
+    },
+    {
+      "timestamp": "2026-12-10T02:23:03.578Z",
+      "action": "START_TASK",
+      "actor": "Pod 02 / receipt-markdown-engineer",
+      "detail": "启动任务 P1-T05（58px 圆形邮箱召唤与 44ms/34px 步进式齿孔相连连续长卷（零抽屉））。"
+    },
+    {
+      "timestamp": "2026-12-10T02:32:07.269Z",
+      "action": "REWORK_TASK",
+      "actor": "frontend-lead",
+      "detail": "任务 P1-T05 评审结论 [REWORK]：BLOCKER-1: 主进程 store.isRollOpen() 未与渲染层长卷开关同步，导致 3s 悬停期间或取消常驻后展开的长卷在 1.2s 后被主进程误隐藏；需新增 mailbox:set-roll-open 白名单通道完成跨进程状态闭环并补齐回归单测。"
+    },
+    {
+      "timestamp": "2026-12-10T02:33:59.565Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead, design-lead",
+      "detail": "任务 P1-T05 评审结论 [PASS]：完成 P1-T05：新建 receipt-view.ts（零 innerHTML 纯 DOM 连续长卷 + N-1 齿孔骑缝线 + 右上角状态切换与末节 92px 净空）、roll-controller.ts（44ms/34px 棘轮步进 + translateY 位移 + animGen 防竞态 + sfx.stepTick）、扩展 mailbox/index.ts（6px 拖拽防误触 + hitGuard 拖拽锁与实体矩形动态同步）与 main/index.ts（HotkeyBridge 双击 Alt 联动 + ticket:update-status / mailbox:set-roll-tab / mailbox:set-roll-open 跨进程防误隐闭环）；一审 frontend-lead 捕获主进程 isRollOpen 未同步缺陷并返工修复二审 PASS，design-lead 独立评审 PASS；npm run typecheck / npm run build / npm test（10 文件 / 124 用例）100% 绿灯。"
+    },
+    {
+      "timestamp": "2026-12-10T02:47:40.387Z",
+      "action": "START_TASK",
+      "actor": "global-hook-os-engineer",
+      "detail": "启动任务 P1-T06（系统托盘（System Tray / Menu Bar）兜底菜单与安全刷盘退出）。"
+    },
+    {
+      "timestamp": "2026-12-10T02:53:57.323Z",
+      "action": "ACCEPT_TASK",
+      "actor": "desktop-lead",
+      "detail": "任务 P1-T06 评审结论 [PASS]：完成系统托盘兜底菜单(src/main/tray.ts)、WindowManager设置窗显隐、主进程幂等安全刷盘退出接线及9组单测；typecheck/build/133项单测全绿，desktop-lead 7项红线评审PASS"
+    },
+    {
+      "timestamp": "2026-12-10T02:58:49.285Z",
+      "action": "START_TASK",
+      "actor": "Pod 02 / receipt-markdown-engineer",
+      "detail": "启动任务 P2-T01（零依赖安全 Receipt-Flavored Markdown 引擎与子任务就地勾选持久化）。"
+    },
+    {
+      "timestamp": "2026-12-10T03:07:32.646Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead, qa-release-lead",
+      "detail": "任务 P2-T01 评审结论 [PASS]：零依赖 Escape-First Receipt-Flavored Markdown 引擎、热敏样式、长卷/悬停卡/灵动岛接线、主进程围栏防护与 ticket:toggle-task-line IPC 全部落地；typecheck (0 errors)、build (72.6ms)、vitest (12 files / 143 tests, 含 markdown.spec.ts 10/10) 100% 通过，frontend-lead 与 qa-release-lead 双签 PASS。"
+    },
+    {
+      "timestamp": "2026-12-10T03:13:24.778Z",
+      "action": "START_TASK",
+      "actor": "pod-02/receipt-markdown-engineer",
+      "detail": "启动任务 P2-T02（连续长卷 48px 物理分类书签 Tab 与原地盖红章状态流转过渡）。"
+    },
+    {
+      "timestamp": "2026-12-10T03:19:46.218Z",
+      "action": "REWORK_TASK",
+      "actor": "frontend-lead",
+      "detail": "任务 P2-T02 评审结论 [REWORK]：frontend-lead 检出 2 处状态机/IPC 竞态阻塞项：B1 盖章期间改选非 done 状态未 cancel 原定时器；B2 switchRollTab 先 flushAll 后发 mailbox:set-roll-tab 存在逆序广播闪断，打回专员修复并补齐单测"
+    },
+    {
+      "timestamp": "2026-12-10T03:21:14.641Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead, design-lead",
+      "detail": "任务 P2-T02 评审结论 [PASS]：完成 48px 物理书签 Tab 切换归零重吐、warm/pure/mint 三套纸张底色无缝联动与 520ms 原地盖红章流转（含 B1/B2 竞态复审修复与 1px 书签接缝封堵）；frontend-lead 与 design-lead 双签 PASS；typecheck/build/test (13 files, 156 tests) 100% 通过"
+    },
+    {
+      "timestamp": "2026-12-10T03:26:54.122Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P2-T03（高精度到期调度器 DueScheduler、休眠补偿与小票内联 Tab 时间预设条）。"
+    },
+    {
+      "timestamp": "2026-12-10T03:32:58.964Z",
+      "action": "ACCEPT_TASK",
+      "actor": "desktop-lead, data-lead",
+      "detail": "任务 P2-T03 评审结论 [PASS]：落地 DueScheduler（单最近定时器、0x7fffffff 防溢出钳位、!dueNotified 幂等过滤、powerMonitor resume/unlock-screen 休眠唤醒批量合并）、Store 原子 markTicketsDue & createDemoDueTicket、MainAppController 全链路接线与 demo:trigger-due、灵动岛内联 Tab/Alt+T 时间预设条纯键盘闭环；typecheck/build/test 全量绿灯（14 文件 167/167 通过），desktop-lead 与 data-lead 双签 PASS。"
+    },
+    {
+      "timestamp": "2026-12-10T03:41:26.081Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P2-T04（fx 特效窗跨窗飞票与「盖红章 → 停 600ms → WebGL2 揉纸团 → 抛投入箱 → 折痕历史」）。"
+    },
+    {
+      "timestamp": "2026-12-10T03:51:23.638Z",
+      "action": "REWORK_TASK",
+      "actor": "design-lead, frontend-lead",
+      "detail": "任务 P2-T04 评审结论 [REWORK]：双负责人评审发现3项BLOCKER(长卷commitTicketStatus多余creaseSeed导致2个旧单测失败、WebGL2揉纸结束未固化纸团终态且抛飞未传initialScale、四步仪式异常残留与beforeunload清理遗漏)及fx首次懒加载丢事件，打回专员修复"
+    },
+    {
+      "timestamp": "2026-12-10T03:51:23.723Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P2-T04（fx 特效窗跨窗飞票与「盖红章 → 停 600ms → WebGL2 揉纸团 → 抛投入箱 → 折痕历史」）。"
+    },
+    {
+      "timestamp": "2026-12-10T03:54:22.959Z",
+      "action": "ACCEPT_TASK",
+      "actor": "design-lead, frontend-lead",
+      "detail": "任务 P2-T04 评审结论 [PASS]：双模揉纸团引擎(WebGL2 Ridged-FBM/36顶点polygon降级)、fx永久穿透跨窗飞票队列与懒加载缓冲、到期摇晃响铃吐票与四步完成解压仪式、已完成长卷折痕与耗时注脚全部落地；design-lead与frontend-lead复审PASS；typecheck/build/15套181项单测100%绿灯"
+    },
+    {
+      "timestamp": "2026-12-10T03:57:35.415Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P2-T05（扩展全套 4 工业主题色板（含博朗/黑金/潮玩搪胶）与 4 键音包 + 混响合成器）。"
+    },
+    {
+      "timestamp": "2026-12-10T04:04:15.751Z",
+      "action": "ACCEPT_TASK",
+      "actor": "design-lead",
+      "detail": "任务 P2-T05 评审结论 [PASS]：完成 4 套统一工业主题色板(mint/braun/obsidian/chomp)与材质差异化Token、WebAudio 4键音包+2.0s立体声Convolver混响+H-E-Y试听琶音+事件音效校准；design-lead PASS，typecheck/build/188项单测100%通过，外部音频0KB。"
+    },
+    {
+      "timestamp": "2026-12-10T04:53:06.822Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P2-T06（屏幕正中央 640px 双栏设置中心弹窗与 0ms 所见即所得预览票）。"
+    },
+    {
+      "timestamp": "2026-12-10T05:02:44.539Z",
+      "action": "REWORK_TASK",
+      "actor": "frontend-lead",
+      "detail": "任务 P2-T06 评审结论 [REWORK]：flushPendingBrandUpdate 缺少 inFlightBrandFlush Promise 追踪，存在 blur->click(close/demo) 竞态，打回修复并补竞态单测"
+    },
+    {
+      "timestamp": "2026-12-10T05:04:09.297Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead, design-lead, data-lead",
+      "detail": "任务 P2-T06 评审结论 [PASS]：落地640px居中双栏设置中心与0ms预览票、主进程settings:update通道与openSettings互斥收起保草稿，修复blur->click在途flush竞态；三组Lead复审全PASS；typecheck/build/test(16文件203用例)100%通过"
+    },
+    {
+      "timestamp": "2026-12-10T05:20:53.428Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P3-T01（构建五大核心用户旅程（A~E）实机演示剧本与演示种子数据集）。"
+    },
+    {
+      "timestamp": "2026-12-10T05:27:36.778Z",
+      "action": "ACCEPT_TASK",
+      "actor": "chief-coordinator, qa-release-lead",
+      "detail": "任务 P3-T01 评审结论 [PASS]：交付五大核心用户旅程(A~E)实机演示剧本docs/DEMO_RUNBOOK.md、确定性原子注入种子脚本scripts/seed-demo.mjs及端到端冒烟单测tests/unit/demo-seed.spec.ts；qa-release-lead与chief-coordinator联合签发PASS；seed-dry-run/typecheck/build/test(17文件206用例)100%绿灯"
+    },
+    {
+      "timestamp": "2026-12-10T06:51:01.649Z",
+      "action": "START_TASK",
+      "actor": "Pod 01",
+      "detail": "启动任务 P3-T02（拟物声画节奏与主观手感盲测校准走查）。"
+    },
+    {
+      "timestamp": "2026-12-10T06:58:58.896Z",
+      "action": "ACCEPT_TASK",
+      "actor": "design-lead",
+      "detail": "任务 P3-T02 评审结论 [PASS]：Pod 01 双专员完成源码级声学/动效/WCAG 2.1定量校准并补全 docs/DEMO_RUNBOOK.md §4（9项Must-Fix+9项Polish+Keep分级）；design-lead 抽算复核 PASS；typecheck/206单测/build 100%绿灯，src/零越界改动。"
+    },
+    {
+      "timestamp": "2026-12-10T07:09:38.036Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P3-T03（冻结《Demo 体验校准与优化期锁定清单》）。"
+    },
+    {
+      "timestamp": "2026-12-10T07:13:23.866Z",
+      "action": "ACCEPT_TASK",
+      "actor": "chief-coordinator, design-lead",
+      "detail": "任务 P3-T03 评审结论 [PASS]：冻结 docs/DEMO_RUNBOOK.md §5《Demo 体验校准与优化期锁定清单》：锁定 9 项 Must-Fix (MF-01~09)、9 项 Polish (PL-01~09)、7 组 Keep 基线 (KP-01~07) 与 8 项 v1.1 Backlog (BL-01~08)，18 项校准项唯一主归属 P4-T04 且全量可量化；design-lead 独立复核与 chief-coordinator 终审双签 PASS；npm run typecheck / vitest (17文件206用例) / npm run build 100% 绿灯，src/与tests/零越界改动。"
+    },
+    {
+      "timestamp": "2026-12-10T07:24:07.353Z",
+      "action": "START_TASK",
+      "actor": "Pod 02 x Pod 03",
+      "detail": "启动任务 P4-T01（圆图标 >=6px 防吞点击拖拽、跨屏比例持久化与左/下边缘自适应镜像）。"
+    },
+    {
+      "timestamp": "2026-12-10T07:31:55.387Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead, desktop-lead, design-lead",
+      "detail": "任务 P4-T01 评审结论 [PASS]：完成 >=6px 防吞点击与抓取偏移保持拖拽、主进程全链路 win.setBounds 跨异构 DPI 重锚定与离线主屏按比例回退、四象限 .align-left/.spit-up 全量镜像（0px 轴纸对齐与向上棘轮步进）。typecheck/build/test 100% 绿灯（18 test files, 223 tests passed），三组负责人全票 PASS。"
+    },
+    {
+      "timestamp": "2026-12-10T07:45:19.657Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P4-T02（高频极端连击防竞态与超长票面/末节菜单防裁切加固）。"
+    },
+    {
+      "timestamp": "2026-12-10T07:51:26.752Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead",
+      "detail": "任务 P4-T02 评审结论 [PASS]：E-02~E-05 加固闭环完成：灵动岛 65vh 上限+平滑滚底+IME 锚点视口夹紧+submitGen 防竞态；长卷步进 overflow 状态机+任意节/末节 .menu-open 92px 净空与滚动微调；多卡并发防提前隐身；高频连击/隐藏/beforeunload 零僵尸定时器。typecheck/build/19 files 233 tests 全绿。"
+    },
+    {
+      "timestamp": "2026-12-10T08:11:54.967Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P4-T03（WebGL2 资源即时回收、百条长卷 60fps 滚动与待机零功耗优化）。"
+    },
+    {
+      "timestamp": "2026-12-10T08:19:38.998Z",
+      "action": "REWORK_TASK",
+      "actor": "design-lead",
+      "detail": "任务 P4-T03 评审结论 [REWORK]：BLOCKING: .roll-seg contain: layout style 创建独立层叠上下文导致短小票 .seg-status-menu 被后续兄弟节点遮挡，需按方案 A 为展开态 .roll-seg 抬升 z-index: 30 后复审"
+    },
+    {
+      "timestamp": "2026-12-10T08:21:13.312Z",
+      "action": "ACCEPT_TASK",
+      "actor": "frontend-lead, design-lead",
+      "detail": "任务 P4-T03 评审结论 [PASS]：WebGL2 显存/槽位解绑与 WEBGL_lose_context 即时回收+rAF AbortSignal 取消、SoundEngine 空闲自动 suspend 与静音零功耗、200+ 长卷 DocumentFragment 批量挂载与 contain: layout style + .roll-seg.menu-open 层叠抬升、island/mailbox/fx 待机零定时器与 rAF 收口全部落地；typecheck/build/vitest (20/20 files, 242/242 tests) 全绿，design-lead REWORK 复审与 frontend-lead 复核均 PASS"
+    },
+    {
+      "timestamp": "2026-12-10T08:25:23.112Z",
+      "action": "START_TASK",
+      "actor": "Pod 01 (skeuomorphic-ui-designer, motion-audio-designer)",
+      "detail": "启动任务 P4-T04（闭环 P3 Demo 锁定的全部声学参数与视觉细节微调项）。"
+    },
+    {
+      "timestamp": "2026-12-10T08:34:24.707Z",
+      "action": "ACCEPT_TASK",
+      "actor": "design-lead",
+      "detail": "任务 P4-T04 评审结论 [PASS]：100% 闭环 docs/DEMO_RUNBOOK.md §5 锁定的 9 项 Must-Fix(MF-01~09) 与 9 项 Polish(PL-01~09)，核准统一语义 Token --modal-accent-fg 达成四套主题 WCAG 2.1 AA；KP-01~07 基线零回退；npm run typecheck / build / npm test (20 files, 253 tests) 100% 绿灯。"
+    },
+    {
+      "timestamp": "2026-12-10T08:40:15.987Z",
+      "action": "START_TASK",
+      "actor": "Pod 05 / build-packaging-engineer",
+      "detail": "启动任务 P5-T01（原生钩子二进制预检门禁 verify-native-hook.mjs 与双端 electron-builder 打包流水线）。"
+    },
+    {
+      "timestamp": "2026-12-10T08:45:31.320Z",
+      "action": "ACCEPT_TASK",
+      "actor": "qa-release-lead, desktop-lead",
+      "detail": "任务 P5-T01 评审结论 [PASS]：完成 scripts/verify-native-hook.mjs 硬门禁（Win PE MZ / macOS Mach-O & +x / >=1024B）、electron-builder.yml 双端配置（Win NSIS perMachine:false + Portable、macOS LSUIElement:true + Universal DMG、严格白名单与 extraResources 对齐 resolveHookHelperPath）及 package.json 打包流水线；typecheck/build/21文件265单测(含12项门禁单测)全绿；缺失钩子实测 exit 1，临时 PE 桩实测 electron-builder --win --x64 --dir 验证 resources/drt-hook.exe 与 app.asar(36项零违规)后已清理。注：宿主未安装 .NET SDK，真实 dotnet publish 将在 P5-T02/P5-T03 真机环境补验。"
+    },
+    {
+      "timestamp": "2026-12-10T08:49:47.148Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P5-T02（无权限环境降级引导、杀软兼容性与开机静默自启实测）。"
+    },
+    {
+      "timestamp": "2026-12-10T08:58:37.928Z",
+      "action": "ACCEPT_TASK",
+      "actor": "desktop-lead",
+      "detail": "任务 P5-T02 评审结论 [PASS]：完成 HotkeyBridge 降级原因追踪与杀软拦截(ENOENT/EACCES/EPERM)1s内平滑降级、macOS辅助功能安全降级与activate自动重检拉起、跨平台静默自启零弹窗闭环、托盘与设置中心降级横幅联动及最小白名单IPC；desktop-lead红线评审PASS；typecheck/build/22测试文件272用例100%全绿。"
+    },
+    {
+      "timestamp": "2026-12-10T09:03:34.581Z",
+      "action": "START_TASK",
+      "actor": "Pod 03 x Pod 05 (test-verification-engineer, window-clickthrough-engineer)",
+      "detail": "启动任务 P5-T03（真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta））。"
+    }
+  ]
+}

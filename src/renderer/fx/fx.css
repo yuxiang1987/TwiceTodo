@@ -1,0 +1,143 @@
+/* ============================================================================
+ * Desk Receipt Todo · Fullscreen Transparent Click-Through FX Layer
+ * 全程 100% 鼠标穿透（pointer-events: none !important），仅承载跨窗飞行幽灵节点
+ * ============================================================================ */
+
+html,
+body,
+#fxStage {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none !important;
+}
+
+.fx-stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none !important;
+  overflow: hidden;
+}
+
+/* 支持单张并发飞行节点独立切换热敏纸底色（与 tokens.css 保持完全一致） */
+.fx-tear-ghost[data-paper="warm"],
+.fx-paper-ball[data-paper="warm"] {
+  --paper-bg: #f4ebd9;
+  --paper-ink: #1e1c19;
+  --paper-rule: rgba(40, 34, 26, 0.2);
+}
+
+.fx-tear-ghost[data-paper="pure"],
+.fx-paper-ball[data-paper="pure"] {
+  --paper-bg: #ffffff;
+  --paper-ink: #1a1c1f;
+  --paper-rule: rgba(26, 28, 31, 0.18);
+}
+
+.fx-tear-ghost[data-paper="mint"],
+.fx-paper-ball[data-paper="mint"] {
+  --paper-bg: #ebf3ed;
+  --paper-ink: #1b241e;
+  --paper-rule: rgba(27, 36, 30, 0.19);
+}
+
+/* 264px 拟物热敏小票撕票飞行幽灵 */
+.fx-tear-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 264px;
+  min-height: 112px;
+  padding: 14px 15px 16px;
+  background: var(--paper-bg);
+  color: var(--paper-ink);
+  font-family: var(--font-mono);
+  border-radius: 2px 2px 0 0;
+  box-shadow: var(--paper-shadow);
+  pointer-events: none !important;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+.fx-tear-ghost::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 9px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.18), transparent);
+  pointer-events: none !important;
+}
+
+.fx-tear-ghost::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 6px;
+  background:
+    linear-gradient(135deg, var(--paper-bg) 50%, transparent 50%) 0 0 / 12px 6px repeat-x,
+    linear-gradient(225deg, var(--paper-bg) 50%, transparent 50%) 0 0 / 12px 6px repeat-x;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.16));
+  pointer-events: none !important;
+}
+
+.fx-tear-ghost-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  opacity: 0.72;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--paper-rule);
+  pointer-events: none !important;
+}
+
+.fx-tear-ghost-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  pointer-events: none !important;
+}
+
+.fx-tear-ghost-line {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--paper-ink);
+  opacity: 0.16;
+  pointer-events: none !important;
+}
+
+.fx-tear-ghost-line.short {
+  width: 62%;
+}
+
+/* 50px 不规则立体揉纸团高抛幽灵 */
+.fx-paper-ball {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 50px;
+  height: 50px;
+  background-color: var(--paper-bg);
+  background-image:
+    radial-gradient(circle at 32% 28%, rgba(255, 253, 248, 0.78), rgba(255, 253, 248, 0) 46%),
+    radial-gradient(circle at 68% 74%, rgba(36, 26, 14, 0.28), rgba(36, 26, 14, 0) 56%),
+    linear-gradient(128deg, transparent 36%, rgba(40, 30, 18, 0.18) 49%, rgba(255, 252, 244, 0.26) 53%, transparent 66%),
+    linear-gradient(42deg, transparent 30%, rgba(40, 30, 18, 0.14) 46%, rgba(255, 252, 244, 0.22) 52%, transparent 64%);
+  border-radius: 44% 56% 48% 52% / 53% 43% 57% 47%;
+  box-shadow:
+    inset -5px -6px 10px rgba(32, 24, 14, 0.24),
+    inset 4px 4px 8px rgba(255, 252, 244, 0.55),
+    0 10px 18px rgba(0, 0, 0, 0.3);
+  pointer-events: none !important;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}

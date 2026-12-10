@@ -1,0 +1,607 @@
+/* ============================================================================
+ * 部件一：顶部中央「灵动岛小票舱」（Dynamic Island Ticket Feeder）
+ * 几何契约：待命 236×44px / 激活 328×48px · 锯齿槽 302px > 单票纸宽 264px
+ * 红线契约：平时 100% 隐藏穿透；未敲字前吐纸视口三归零（零 22px 残纸边）
+ * ============================================================================ */
+
+/* IME 隐形输入宿主：直挂 body，严禁放入折叠容器或使用 display:none / left:-9999px */
+#imeInput {
+  position: fixed;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  height: 24px;
+  opacity: 0.01;
+  pointer-events: none;
+  z-index: 20;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  resize: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 14px;
+}
+
+/* 外层定位容器：平时隐藏于屏幕顶边上方，仅与底部打字机同进同退 */
+#islandRoot,
+.island-wrap {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translate(-50%, -140%);
+  opacity: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  transition:
+    transform 240ms cubic-bezier(0.4, 0, 0.6, 1),
+    opacity 200ms ease;
+}
+
+#islandRoot.is-open,
+.island-wrap.visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+}
+
+#islandRoot:not(.is-open) #islandCapsule {
+  pointer-events: none;
+}
+
+/* 外层同色系图灵机读写头机壳：待命 236×44px，激活 328×48px */
+.dynamic-island {
+  pointer-events: auto;
+  position: relative;
+  z-index: 3;
+  width: 236px;
+  height: 44px;
+  padding: 4px 6px 8px;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    var(--shell-hi) 0%,
+    var(--shell-mid) 55%,
+    var(--shell-lo) 100%
+  );
+  border: 2px solid var(--turing-corner);
+  box-shadow: var(--island-shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  transition:
+    width 380ms cubic-bezier(0.22, 1.25, 0.36, 1),
+    height 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms ease,
+    box-shadow 250ms ease;
+}
+
+.dynamic-island:hover {
+  transform: translateY(1px);
+}
+
+/* 方案 B · 图灵机左右齿孔纸带翼（绝对定位不占布局宽高，一眼即见纸带穿行读写头） */
+.turing-wing {
+  position: absolute;
+  top: 6px;
+  width: 22px;
+  height: 32px;
+  background: var(--shell-inner);
+  border-top: 1.5px solid var(--turing-corner);
+  border-bottom: 1.5px solid var(--turing-corner);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.turing-wing::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 0;
+  border-left: 1.5px dashed var(--robot-marquee-fg);
+  opacity: 0.72;
+}
+
+.turing-wing.left {
+  left: -21px;
+  border-left: 2px dashed var(--turing-corner);
+  border-radius: 2px 0 0 2px;
+  box-shadow: inset 3px 0 6px rgba(0, 0, 0, 0.45);
+}
+
+.turing-wing.left::before {
+  right: 6px;
+}
+
+.turing-wing.right {
+  right: -21px;
+  border-right: 2px dashed var(--turing-corner);
+  border-radius: 0 2px 2px 0;
+  box-shadow: inset -3px 0 6px rgba(0, 0, 0, 0.45);
+}
+
+.turing-wing.right::before {
+  left: 6px;
+}
+
+/* 方案 B · 图灵机读写头四角 6×6px 醒目实心亮框定位小方块 */
+.turing-corner {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--turing-corner);
+  border: 1.5px solid var(--shell-hi);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.turing-corner.tl {
+  top: -3px;
+  left: -3px;
+}
+
+.turing-corner.tr {
+  top: -3px;
+  right: -3px;
+}
+
+.turing-corner.bl {
+  bottom: -3px;
+  left: -3px;
+}
+
+.turing-corner.br {
+  bottom: -3px;
+  right: -3px;
+}
+
+/* 方案 B · 底部锯齿槽正中 10×6px 醒目向下实心小三角读写头指针 ▼ */
+.turing-pointer {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--turing-corner);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.dynamic-island.active,
+#islandRoot.is-open .dynamic-island {
+  width: 328px;
+  height: 48px;
+  box-shadow: var(--island-active-shadow);
+}
+
+.dynamic-island.shake {
+  animation: islandShake 240ms ease-in-out;
+}
+
+@keyframes islandShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+/* 内嵌方角深色 CRT 扫描线终端屏 */
+.island-screen {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 5px;
+  background: linear-gradient(
+    180deg,
+    var(--robot-screen-bg) 0%,
+    var(--shell-inner-hi) 100%
+  );
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.88),
+    0 1px 0 rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--screen-fg);
+  font-size: 11.5px;
+}
+
+.island-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--crt-scanline) 0 1px,
+    transparent 1px 3px
+  );
+  pointer-events: none;
+}
+
+.dynamic-island.active .island-screen,
+#islandRoot.is-open .dynamic-island .island-screen {
+  height: 30px;
+}
+
+.island-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 12×12px 黄铜镶圈状态灯 */
+.island-led-ring {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  padding: 2px;
+  background: linear-gradient(135deg, var(--brass-hi), var(--brass-lo));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.island-dot {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--led-off);
+  transition: background-color 250ms ease, box-shadow 250ms ease;
+}
+
+.dynamic-island.active .island-dot,
+#islandRoot.is-open .dynamic-island .island-dot {
+  background: var(--accent-led);
+  box-shadow: 0 0 8px var(--accent-led);
+}
+
+/* 18×14px 迷你像素小表情徽章（与右上角电子宠物机器人形成家族联动） */
+.island-face {
+  flex-shrink: 0;
+  width: 18px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--robot-screen-bg);
+  border: 1px solid var(--robot-screen-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.island-face-svg {
+  width: 18px;
+  height: 14px;
+  display: block;
+}
+
+.island-mood {
+  display: none;
+}
+
+#islandRoot[data-face-mood="standby"] .island-mood-standby,
+#islandRoot:not([data-face-mood]) .island-mood-standby {
+  display: block;
+}
+
+#islandRoot[data-face-mood="typing"] .island-mood-typing {
+  display: block;
+}
+
+#islandRoot[data-face-mood="composing"] .island-mood-composing {
+  display: block;
+}
+
+.island-eye-happy {
+  fill: var(--robot-eye-happy);
+}
+
+.island-eye-joy {
+  fill: var(--robot-eye-joy);
+}
+
+.island-eye-focus {
+  fill: var(--robot-eye-sad);
+}
+
+.island-eye-shine {
+  fill: var(--robot-screen-bg);
+}
+
+.island-blush-px {
+  fill: var(--robot-blush);
+  opacity: 0.9;
+}
+
+.island-eyes-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: islandFaceBlink 4s ease-in-out infinite;
+}
+
+@keyframes islandFaceBlink {
+  0%,
+  46%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  48% {
+    transform: scaleY(0.15);
+  }
+}
+
+#islandRoot:not(.is-open):not(.visible) .island-eyes-blink {
+  animation-play-state: paused;
+}
+
+/* 3 根 2.5px 宽敲字律动音柱 */
+.island-eq {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  opacity: 0.35;
+  transition: opacity 200ms ease;
+}
+
+.dynamic-island.active .island-eq,
+#islandRoot.is-open .dynamic-island .island-eq {
+  opacity: 1;
+}
+
+.island-eq i {
+  display: block;
+  width: 2.5px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent-led);
+  transition: height 90ms ease;
+}
+
+.island-eq.typing i:nth-child(1) {
+  height: 10px;
+}
+
+.island-eq.typing i:nth-child(2) {
+  height: 6px;
+}
+
+.island-eq.typing i:nth-child(3) {
+  height: 11px;
+}
+
+#islandStatus,
+.island-title {
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: var(--screen-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.island-right {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--screen-muted);
+}
+
+/* 底部阳极氧化铝锯齿出纸槽：待命 210px，激活显式定宽 302px (> 264px 纸宽) */
+#islandSlot,
+.island-slot-bar {
+  position: relative;
+  width: 210px;
+  height: 5px;
+  margin: 0 auto;
+  border-radius: 3px;
+  background: #0a0c0e;
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+  transition: width 320ms cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+
+.dynamic-island.active .island-slot-bar,
+#islandRoot.is-open .island-slot-bar {
+  width: 302px;
+}
+
+/* 精密金属锯齿反光纹 */
+.island-slot-bar::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 0;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.45) 0 2px,
+    transparent 2px 5px
+  );
+  opacity: 0.65;
+}
+
+/* 吐纸裁剪视口：关闭态严格三归零，彻底杜绝 border-box 露出 22px 残纸边；采用 max-height 弹性过渡 */
+#feederViewport,
+.ticket-feeder-viewport {
+  position: relative;
+  z-index: 2;
+  margin-top: -5px;
+  width: 304px;
+  max-height: 0;
+  padding: 0 20px 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  transition:
+    max-height 200ms cubic-bezier(0.2, 0.9, 0.3, 1.04),
+    opacity 140ms ease,
+    padding-bottom 140ms ease;
+}
+
+#feederViewport.open,
+.ticket-feeder-viewport.open {
+  max-height: 65vh;
+  padding: 0 20px 22px;
+  opacity: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+
+#feederViewport.open::-webkit-scrollbar,
+.ticket-feeder-viewport.open::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* 实时热敏小票内部元素（全部引用 tokens.css 变量） */
+.rcp-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.rcp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--paper-muted);
+  border-bottom: 1px dashed var(--paper-rule);
+  padding-bottom: 6px;
+}
+
+.rcp-timebar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 4px;
+  padding: 6px 8px 7px;
+  background: var(--paper-code-bg);
+  border: 1px dashed var(--paper-rule);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.rcp-timebar-hint {
+  flex: 1 0 100%;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  letter-spacing: 0.2px;
+  color: var(--paper-muted);
+  padding-bottom: 3px;
+  margin-bottom: 1px;
+  border-bottom: 1px dashed var(--paper-rule);
+}
+
+.rcp-time-chip {
+  padding: 3px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--paper-chip-border);
+  background: var(--paper-chip-bg);
+  color: var(--paper-ink);
+  cursor: pointer;
+  font-size: 10.5px;
+  line-height: 1.3;
+  font-family: var(--font-mono);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    transform 90ms ease;
+}
+
+.rcp-time-chip:hover {
+  background: var(--tab-hover-bg);
+  border-color: var(--paper-ink);
+}
+
+.rcp-time-chip.active {
+  background: var(--paper-ink);
+  color: var(--paper-bg);
+  border-color: var(--paper-ink);
+  font-weight: 700;
+}
+
+.rcp-time-chip:active {
+  transform: translateY(1px);
+}
+
+.rcp-body {
+  min-height: 24px;
+  font-size: 13.5px;
+  line-height: 1.62;
+  white-space: pre-wrap;
+  word-break: break-word;
+  letter-spacing: 0.2px;
+  color: var(--paper-ink);
+}
+
+.rcp-composing {
+  display: inline;
+  color: var(--paper-ime-fg);
+  background: var(--paper-ime-bg);
+  border-bottom: 1.5px dashed var(--accent-signal);
+  padding: 0 2px;
+}
+
+.rcp-caret {
+  display: inline-block;
+  width: 6px;
+  height: 15px;
+  margin-left: 1px;
+  vertical-align: -2px;
+  background: var(--accent-signal);
+  animation: rcpCaretBlink 900ms steps(2) infinite;
+}
+
+@keyframes rcpCaretBlink {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}

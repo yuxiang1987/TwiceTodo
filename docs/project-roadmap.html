@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>灵动小票待办 · 技术依赖拓扑与全周期项目计划</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--background, #ffffff);
+    color: var(--foreground, #171717);
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+    font-size: 13.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .plan-root {
+    --drt-req: #2563eb;
+    --drt-req-soft: rgba(37, 99, 235, 0.12);
+    --drt-add: #d97706;
+    --drt-add-soft: rgba(217, 119, 6, 0.14);
+    --drt-crit: #dc2626;
+    --drt-crit-soft: rgba(220, 38, 38, 0.13);
+    --drt-ok: #059669;
+    --drt-ok-soft: rgba(5, 150, 105, 0.13);
+    --drt-purple: #7c3aed;
+    --drt-purple-soft: rgba(124, 58, 237, 0.13);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Top KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 760px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .kpi-card {
+    background: var(--card, #f8fafc);
+    color: var(--card-foreground, #171717);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .kpi-label {
+    font-size: 12px;
+    color: var(--muted-foreground, #64748b);
+    font-weight: 600;
+  }
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    color: var(--foreground, #171717);
+  }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--muted-foreground, #64748b);
+  }
+
+  /* Section Panel */
+  .panel {
+    background: var(--card, #f8fafc);
+    color: var(--card-foreground, #171717);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .panel-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .panel-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-desc {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted-foreground, #64748b);
+  }
+
+  /* Badges */
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill-req {
+    background: var(--drt-req-soft);
+    color: var(--drt-req);
+    border: 1px solid rgba(37, 99, 235, 0.28);
+  }
+  .pill-add {
+    background: var(--drt-add-soft);
+    color: var(--drt-add);
+    border: 1px solid rgba(217, 119, 6, 0.32);
+  }
+  .pill-crit {
+    background: var(--drt-crit-soft);
+    color: var(--drt-crit);
+    border: 1px solid rgba(220, 38, 38, 0.28);
+  }
+  .pill-ok {
+    background: var(--drt-ok-soft);
+    color: var(--drt-ok);
+    border: 1px solid rgba(5, 150, 105, 0.28);
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Gantt Chart */
+  .gantt-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: calc(var(--radius, 10px) - 2px);
+    background: var(--background, #ffffff);
+  }
+  .gantt-table {
+    min-width: 820px;
+    display: flex;
+    flex-direction: column;
+  }
+  .gantt-row {
+    display: grid;
+    grid-template-columns: 158px 1fr;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+  }
+  .gantt-row:last-child { border-bottom: none; }
+  .gantt-label-col {
+    padding: 10px 12px;
+    border-right: 1px solid var(--border, #e2e8f0);
+    background: var(--muted, #f1f5f9);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+  .gantt-label-sub {
+    font-size: 10.5px;
+    font-weight: 400;
+    color: var(--muted-foreground, #64748b);
+  }
+  .gantt-track {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(28, minmax(0, 1fr));
+    min-height: 46px;
+    align-items: center;
+  }
+  .gantt-track-bg {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(28, minmax(0, 1fr));
+    pointer-events: none;
+  }
+  .gantt-day-cell {
+    border-right: 1px dashed var(--border, #e2e8f0);
+    opacity: 0.55;
+  }
+  .gantt-day-cell.week-end {
+    border-right: 1.5px solid var(--border, #cbd5e1);
+    opacity: 0.95;
+  }
+  .gantt-day-cell.active-phase-col {
+    background: var(--drt-req-soft);
+    opacity: 0.45;
+  }
+  .gantt-day-cell.active-phase-col.is-added {
+    background: var(--drt-add-soft);
+    opacity: 0.5;
+  }
+
+  /* Phase Header Ribbon in Gantt */
+  .phase-ribbon-track {
+    display: grid;
+    grid-template-columns: repeat(28, minmax(0, 1fr));
+    padding: 6px 0;
+    gap: 2px;
+  }
+  .phase-band {
+    margin: 0 2px;
+    padding: 6px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+  }
+  .phase-band.req {
+    background: var(--drt-req-soft);
+    border-color: rgba(37, 99, 235, 0.28);
+  }
+  .phase-band.add {
+    background: var(--drt-add-soft);
+    border-color: rgba(217, 119, 6, 0.38);
+  }
+  .phase-band:hover {
+    transform: translateY(-1px);
+  }
+  .phase-band.selected {
+    border-color: var(--foreground, #171717);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+  .phase-band-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .phase-band-days {
+    font-size: 10px;
+    color: var(--muted-foreground, #64748b);
+    font-family: var(--font-mono, monospace);
+    white-space: nowrap;
+  }
+
+  /* Day Ruler */
+  .day-ruler {
+    display: grid;
+    grid-template-columns: repeat(28, minmax(0, 1fr));
+    background: var(--muted, #f1f5f9);
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    color: var(--muted-foreground, #64748b);
+    text-align: center;
+  }
+  .day-ruler span {
+    padding: 3px 0;
+    border-right: 1px solid var(--border, #e2e8f0);
+  }
+
+  /* Task Bars in Gantt */
+  .task-bar {
+    position: relative;
+    z-index: 2;
+    margin: 5px 3px;
+    padding: 4px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    transition: filter 0.14s ease, transform 0.14s ease;
+  }
+  .task-bar:hover {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+  }
+  .task-bar.crit {
+    background: var(--drt-crit-soft);
+    color: var(--drt-crit);
+    border-color: rgba(220, 38, 38, 0.42);
+    font-weight: 700;
+  }
+  .task-bar.norm {
+    background: var(--drt-req-soft);
+    color: var(--drt-req);
+    border-color: rgba(37, 99, 235, 0.34);
+  }
+  .task-bar.spike {
+    background: var(--drt-add-soft);
+    color: var(--drt-add);
+    border-color: rgba(217, 119, 6, 0.42);
+  }
+  .task-bar.gate {
+    background: var(--drt-ok-soft);
+    color: var(--drt-ok);
+    border-color: rgba(5, 150, 105, 0.4);
+  }
+
+  /* Phase Selector Tabs & Inspector */
+  .phase-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .phase-tab-btn {
+    appearance: none;
+    border: 1px solid var(--border, #e2e8f0);
+    background: var(--background, #ffffff);
+    color: var(--foreground, #171717);
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+  .phase-tab-btn:hover {
+    background: var(--accent, #f1f5f9);
+    color: var(--accent-foreground, #0f172a);
+  }
+  .phase-tab-btn.active {
+    background: var(--primary, #18181b);
+    color: var(--primary-foreground, #fafafa);
+    border-color: var(--primary, #18181b);
+  }
+  .phase-tab-tag {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .phase-tab-tag.add {
+    background: rgba(217, 119, 6, 0.2);
+    color: #d97706;
+  }
+  .phase-tab-btn.active .phase-tab-tag.add {
+    background: #f59e0b;
+    color: #111827;
+  }
+
+  .inspector-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1.3fr;
+    gap: 12px;
+  }
+  @media (max-width: 780px) {
+    .inspector-grid { grid-template-columns: 1fr; }
+  }
+  .sub-box {
+    background: var(--background, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: calc(var(--radius, 10px) - 2px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sub-box-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rationale-callout {
+    padding: 10px 12px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    border-left: 3.5px solid var(--drt-req);
+    background: var(--muted, #f1f5f9);
+  }
+  .rationale-callout.is-added {
+    border-left-color: var(--drt-add);
+    background: var(--drt-add-soft);
+  }
+  .task-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12.5px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border, #e2e8f0);
+  }
+  .task-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .pod-chip {
+    flex-shrink: 0;
+    font-family: var(--font-mono, monospace);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--muted, #f1f5f9);
+    border: 1px solid var(--border, #e2e8f0);
+    color: var(--foreground, #171717);
+  }
+  .gate-box {
+    margin-top: auto;
+    padding: 10px 12px;
+    border-radius: 7px;
+    background: var(--drt-ok-soft);
+    border: 1px solid rgba(5, 150, 105, 0.28);
+    font-size: 12px;
+  }
+  .gate-box strong {
+    color: var(--drt-ok);
+  }
+
+  /* All-phases compact matrix when "全部总览" selected */
+  .all-phases-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 780px) {
+    .all-phases-grid { grid-template-columns: 1fr; }
+  }
+
+  /* PM Gap Diagnosis Table */
+  .pm-compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 760px) {
+    .pm-compare { grid-template-columns: 1fr; }
+  }
+  .pm-card {
+    background: var(--background, #ffffff);
+    border: 1px solid rgba(217, 119, 6, 0.38);
+    border-radius: calc(var(--radius, 10px) - 2px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pm-card h4 {
+    margin: 0;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--drt-add);
+  }
+  .pm-card p {
+    margin: 0;
+    font-size: 12.2px;
+    color: var(--foreground, #171717);
+  }
+  .pm-meta {
+    font-size: 11.5px;
+    color: var(--muted-foreground, #64748b);
+    padding-top: 6px;
+    border-top: 1px dashed var(--border, #e2e8f0);
+  }
+
+  /* Dependency DAG SVG Section */
+  .dag-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .dag-svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: var(--background, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: calc(var(--radius, 10px) - 2px);
+    padding: 12px;
+  }
+  .dag-svg {
+    width: 100%;
+    min-width: 780px;
+    height: auto;
+    display: block;
+  }
+  .dag-edge {
+    fill: none;
+    stroke: var(--muted-foreground, #94a3b8);
+    stroke-width: 1.6;
+    stroke-dasharray: 4 3;
+    opacity: 0.45;
+    transition: opacity 0.18s ease, stroke-width 0.18s ease;
+  }
+  .dag-edge.crit {
+    stroke: var(--drt-crit);
+    stroke-width: 2.3;
+    stroke-dasharray: none;
+    opacity: 0.82;
+  }
+  .dag-edge.dimmed { opacity: 0.1 !important; }
+  .dag-edge.highlighted {
+    opacity: 1 !important;
+    stroke-width: 2.8 !important;
+  }
+
+  .dag-node {
+    cursor: pointer;
+    transition: opacity 0.18s ease;
+  }
+  .dag-node.dimmed { opacity: 0.22; }
+  .dag-node rect {
+    fill: var(--card, #f8fafc);
+    stroke: var(--border, #cbd5e1);
+    stroke-width: 1.6;
+    rx: 8;
+    ry: 8;
+    transition: stroke-width 0.15s ease;
+  }
+  .dag-node.is-crit rect {
+    stroke: var(--drt-crit);
+    stroke-width: 2;
+  }
+  .dag-node.active rect {
+    stroke: var(--foreground, #171717);
+    stroke-width: 2.8;
+  }
+  .dag-node-code {
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    font-weight: 700;
+    fill: var(--muted-foreground, #64748b);
+  }
+  .dag-node.is-crit .dag-node-code {
+    fill: var(--drt-crit);
+  }
+  .dag-node-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    fill: var(--foreground, #171717);
+  }
+  .dag-node-sub {
+    font-size: 10px;
+    fill: var(--muted-foreground, #64748b);
+  }
+  .dag-layer-label {
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--muted-foreground, #64748b);
+  }
+
+  .node-detail-bar {
+    background: var(--background, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: calc(var(--radius, 10px) - 2px);
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 760px) {
+    .node-detail-bar { grid-template-columns: 1fr; }
+  }
+  .dep-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .dep-chip {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: var(--muted, #f1f5f9);
+    border: 1px solid var(--border, #e2e8f0);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .dep-chip:hover {
+    background: var(--accent, #e2e8f0);
+  }
+</style>
+</head>
+<body>
+<div class="plan-root">
+
+  <!-- 1. KPI Summary -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">全周期总工期估算</span>
+      <span class="kpi-val">28 工作日</span>
+      <span class="kpi-sub">约 5.5 周 · 双端安装包 v1.0 交付</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">阶段架构（5 必含 + 2 新增）</span>
+      <span class="kpi-val">7 大研发阶段</span>
+      <span class="kpi-sub">前置 P0 底层排雷 + P5 真机挂机内测</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">核心技术依赖链路</span>
+      <span class="kpi-val">5 层 / 11 模块</span>
+      <span class="kpi-sub">关键路径 7 节点（穿透/跨窗IME/长卷）</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">多智能体质量门禁</span>
+      <span class="kpi-val">5 组 Lead 收口</span>
+      <span class="kpi-sub">6 条一票否决红线 + Playwright 几何断言</span>
+    </div>
+  </div>
+
+  <!-- 2. PM Analysis: Why Add 2 Phases -->
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title-wrap">
+        <h3 class="panel-title">产品管理诊断：为什么在 5 个必含阶段外必须增补 2 个风控阶段？</h3>
+        <p class="panel-desc">结合 PRD 与 TDD 底层架构约束，弥补「系统级高危耦合未解耦」与「开发态到常驻安装包环境断层」两处盲区</p>
+      </div>
+      <div class="legend-row">
+        <span class="pill pill-req"><span class="dot" style="background:var(--drt-req)"></span>用户指定必含 5 阶段</span>
+        <span class="pill pill-add"><span class="dot" style="background:var(--drt-add)"></span>★ PM 建议增补 2 阶段</span>
+      </div>
+    </div>
+    <div class="pm-compare">
+      <div class="pm-card">
+        <h4>★ 增补阶段 ①：P0 · 技术预研与底座期（置于 MVP 之前 · 3 天）</h4>
+        <p><strong>盲区诊断：</strong>本项目存在三大强 OS 耦合假设——① 五透明置顶窗口 <code>HitGuard</code> 像素级鼠标穿透（一旦死锁会锁死用户整个桌面点击）；② <code>typewriter (focusable:false)</code> 点击虚拟圆键帽不抢夺 <code>island</code> 中文输入法候选框焦点；③ C#/Swift 原生低级键盘钩子 <code>POISONED</code> 防误触。若直接进 MVP 铺拟物 UI，底层穿透或焦点模型翻车将导致整层返工。</p>
+        <div class="pm-meta"><strong>插入收益：</strong>前 3 天用极简灰盒把系统级颠覆风险归零，同步锁定 <code>esbuild</code>、IPC 泛型契约与原子 <code>Store</code>，解锁后续 4 组完全并行开发。</div>
+      </div>
+      <div class="pm-card">
+        <h4>★ 增补阶段 ②：P5 · 打包工程化与真机挂机内测期（置于优化期与验收期之间 · 4 天）</h4>
+        <p><strong>盲区诊断：</strong>常驻隐身桌面软件最致命的 Bug 往往在 <code>npm run dev</code> 下不出现，只在打包成独立 <code>.exe / .dmg</code> 后全天挂机时爆发——例如 <code>extraResources</code> 原生二进制丢失 <code>+x</code> 权限、笔记本合盖休眠唤醒漏发提醒、双屏异构 DPI（100%↔200%）热插拔坐标越界、macOS 首次未授辅助功能权限时的降级引导断层。</p>
+        <div class="pm-meta"><strong>插入收益：</strong>冻结功能代码，跑通 <code>verify-native-hook.mjs</code> 门禁并在双平台连续挂机 Dogfooding 48~72 小时，确保进入最终「验收期」的是准正式 RC 安装包。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Gantt Chart -->
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title-wrap">
+        <h3 class="panel-title">全周期 28 工作日甘特图与五大职能组并行泳道</h3>
+        <p class="panel-desc">点击任意上方阶段色带或下方任务条，可在下方看板联动查看该阶段的详细任务清单与负责人准出红线</p>
+      </div>
+      <div class="legend-row">
+        <span class="pill pill-crit">关键路径任务 (Critical Path)</span>
+        <span class="pill pill-req">并行功能开发轨道</span>
+        <span class="pill pill-add">高危预研 / 真机挂机风控</span>
+        <span class="pill pill-ok">里程碑评审收口门禁</span>
+      </div>
+    </div>
+
+    <div class="gantt-scroll">
+      <div class="gantt-table" id="ganttTable">
+        <!-- Populated by inline script -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Interactive Phase Task Breakdown Inspector -->
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title-wrap">
+        <h3 class="panel-title">分阶段任务拆解与组负责人（Pod Lead）收口准出看板</h3>
+        <p class="panel-desc">严格遵循 AGENTS.md 四步评审协议：契约先行 → 专员并行 → 组负责人 [PASS/REWORK] 收口 → QA 终验</p>
+      </div>
+      <div class="phase-tabs" id="phaseTabs"></div>
+    </div>
+    <div id="phaseInspector"></div>
+  </div>
+
+  <!-- 5. Technical Dependency DAG -->
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title-wrap">
+        <h3 class="panel-title">PRD / TDD 核心技术依赖拓扑图（点击模块高亮上下游阻塞链）</h3>
+        <p class="panel-desc">实线红边代表决定总工期下限的关键路径（Critical Path）；虚线代表可侧翼并行开发并按节点汇入的模块</p>
+      </div>
+      <div class="legend-row">
+        <span class="pill pill-crit">红框实线 = 关键路径瓶颈</span>
+        <span class="pill pill-req">灰框虚线 = 可并行侧翼模块</span>
+      </div>
+    </div>
+
+    <div class="dag-layout">
+      <div class="dag-svg-wrap">
+        <svg class="dag-svg" id="dagSvg" viewBox="0 0 920 390" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="node-detail-bar" id="nodeDetailBar"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var PHASES = [
+    {
+      id: "P0",
+      code: "P0",
+      name: "技术预研与底座期",
+      en: "Tech Spike & Foundation",
+      type: "add",
+      badge: "★ PM新增",
+      start: 1,
+      end: 3,
+      days: 3,
+      leads: ["desktop-lead", "data-lead", "frontend-lead"],
+      rationale: "【前置排雷】不写业务拟物样式，用 3 天灰盒一次性攻克三大系统级高危耦合：① 五透明置顶窗 HitGuard 像素级穿透与 650ms 退场看门狗（防锁死用户桌面鼠标）；② island (focusable:true) 与 typewriter (focusable:false) 跨窗中文 IME 候选框不丢焦；③ C#/Swift 原生低级键盘钩子子进程 stdio 协议与防误触状态机。",
+      tasks: [
+        { pod: "Pod 05", text: "搭建 esbuild 毫秒级多入口构建链 (build.mjs: Main CJS + Preload + 5 Renderer IIFE, <150ms)" },
+        { pod: "Pod 04", text: "落地 domain.ts / ipc-types.ts 泛型契约与 Store 单飞原子写队列 (含 Win EPERM 4次退避重试 + 损坏备份自愈)" },
+        { pod: "Pod 03", text: "实现五透明窗口编排 (windows.ts) + HitGuard ResizeObserver 包围盒命中缓存与 650ms 强制穿透看门狗" },
+        { pod: "Pod 02×03", text: "灰盒验证点击无焦点打字机圆键帽向灵动岛透明 #imeInput 输入，确保搜狗/微软拼音候选框置顶不闪烁" },
+        { pod: "Pod 03", text: "编写 Win C# WH_KEYBOARD_LL 与 macOS Swift CGEventTap 最小钩子及 ModifierDoubleTapDetector 状态机" }
+      ],
+      dod: "store.spec.ts 与 hotkey-fsm.spec.ts 单测 100% 通过；灰盒透明区点击 100% 穿透到底层 IDE，跨窗敲中文拼音零丢焦。"
+    },
+    {
+      id: "P1",
+      code: "P1 · MVP",
+      name: "MVP 期（最小可行闭环）",
+      en: "Minimum Viable Product",
+      type: "req",
+      badge: "必含阶段",
+      start: 4,
+      end: 9,
+      days: 6,
+      leads: ["design-lead", "frontend-lead", "desktop-lead", "data-lead"],
+      rationale: "【核心心流闭环】克制收敛在默认 mint 薄荷搪瓷主题 + warm 暖黄纸 + 默认老式打字机键音，优先把「平时100%隐身 → 双击 Ctrl 双舱滑出 → 中英敲字慢吐小票 → Ctrl+Enter 撕票 3.0s 悬停入箱 → 点击 58px 圆图标步进吐出连续长卷 + 托盘兜底」主干做到零瑕疵。",
+      tasks: [
+        { pod: "Pod 01", text: "落地默认 mint 工业色板 Token 及灵动岛 (328×48px / 302px 锯齿槽)、无纸打字机 (584px)、58×58px 圆形邮箱 DOM" },
+        { pod: "Pod 02", text: "实现未敲字 height:0 + padding-bottom:0 零残纸边；物理 e.code 驱动圆键帽 3.5px 下压并屏蔽 Process/229 伪键" },
+        { pod: "Pod 01", text: "落地 WebAudio 核心母线、默认老式打字机双层带通噪声键音及 feed / stepTick / tear / swallow / space 音效" },
+        { pod: "Pod 02×04", text: "实现 Ctrl+Enter 撕票退场、stagingQueue 3.0s 独立 rAF 悬停倒计时 (移入暂停 / 撤回回填草稿 / 1.2s 自动隐身)" },
+        { pod: "Pod 02", text: "实现点击圆图标展开 248px 出纸轴 (238px 出纸缝)，以 44ms/34px 步进吐出 232px 齿孔相连连续长卷 (零侧边抽屉)" },
+        { pod: "Pod 03", text: "落地系统托盘 (System Tray / Menu Bar) 常驻图标与兜底唤出菜单、退出前 flushSync() 安全刷盘" }
+      ],
+      dod: "桌面待机 100% 隐身无 22px 残纸边；232px 长卷与 238px 出纸缝中心线 0px 对齐且无 flex:1 高度塌陷；完成 30min 内部基线走查。"
+    },
+    {
+      id: "P2",
+      code: "P2 · 增量期",
+      name: "增量期（全量特性与仪式扩展）",
+      en: "Incremental Feature Phase",
+      type: "req",
+      badge: "必含阶段",
+      start: 10,
+      end: 15,
+      days: 6,
+      leads: ["design-lead", "frontend-lead", "desktop-lead", "data-lead", "qa-release-lead"],
+      rationale: "【差异化仪式感补齐】在稳固的 MVP 骨架上并行铺开全部高阶拟物特性：安全 Receipt Markdown（就地打钩子任务）、长卷 48px 物理分类书签、到期响铃吐票、盖 -14° 红章 + 540ms WebGL2 揉纸团抛投 + 折痕历史、全套 4 主题与 4 音色包以及屏幕居中设置中心。",
+      tasks: [
+        { pod: "Pod 02", text: "实现零依赖安全 Markdown 引擎 (先 escapeHtml + 函数还原代码槽防宏注入 + 长卷/提醒票 - [ ] 就地勾选持久化)" },
+        { pod: "Pod 02", text: "补齐连续长卷侧边 48px 物理分类书签 Tab (待办/进行中/已完成/全部) 及右上角状态切换原地盖红章过渡" },
+        { pod: "Pod 03×04", text: "落地高精度 DueScheduler (0x7fffffff 溢出保护 + !dueNotified 幂等锁 + 休眠唤醒批量合并) 与 Tab 内联时间条" },
+        { pod: "Pod 01×02", text: "实现 fx 特效窗 460ms 抛物线飞票，及「盖 -14° 红章 → 停 600ms → 540ms WebGL2/36顶点揉纸团 → 440ms 高抛入箱 → 折痕展平」" },
+        { pod: "Pod 01", text: "扩展 braun / obsidian / chomp (2.5px 粗黑边+漫画硬阴影) 共 4 套色板，及钢琴/水滴/木琴音色与 Convolver 混响" },
+        { pod: "Pod 02×04", text: "落地 640px 屏幕居中双栏设置中心 (左配置 / 右 0ms 实时小票预览 + 2秒到期动态吐票一键体验 + 焦点互斥)" }
+      ],
+      dod: "PRD 第 3~5 章全量功能 100% 合入；通过 XSS 与 $& 宏注入安全单测；4 套主题热切换时全系统四大部件 100% 同色联动。"
+    },
+    {
+      id: "P3",
+      code: "P3 · Demo",
+      name: "Demo 期（全链路场景演示与校准）",
+      en: "Milestone Live Demo & Calibration",
+      type: "req",
+      badge: "必含阶段",
+      start: 16,
+      end: 17,
+      days: 2,
+      leads: ["chief-coordinator", "design-lead"],
+      rationale: "【为什么置于增量期后、优化期前？】此时五大用户旅程与拟物声画已 100% 齐备，能够真实检验桌面主观手感（吐纸步频快慢、键音与走纸声响度比、3.0s 悬停阅读余量、盖章停顿爽感）。收集到的体验偏差可无缝输入给紧随其后的「优化期」，避免后期破坏冻结代码。",
+      tasks: [
+        { pod: "Pod 00×05", text: "构建覆盖旅程 A~E 的标准化实机 Live Demo 演示剧本与真实待办种子数据集" },
+        { pod: "Pod 01", text: "开展声画手感主观盲测走查：校准 4 套音色包响度均衡、3.0s 悬停进度条节奏、600ms 盖章停顿与浅色主题对比度" },
+        { pod: "Pod 00", text: "冻结《Demo 体验校准与优化锁定清单》，按 Must-Fix / Polish / v1.1 Backlog 三级分流，严控后期需求蔓延" }
+      ],
+      dod: "完成全场景实机 Live Demo 汇报；产出经用户与研发总协调官确认的优化期锁定任务单。"
+    },
+    {
+      id: "P4",
+      code: "P4 · 优化期",
+      name: "优化期（边缘自适应、竞态与性能打磨）",
+      en: "Optimization & Edge Polish",
+      type: "req",
+      badge: "必含阶段",
+      start: 18,
+      end: 21,
+      days: 4,
+      leads: ["design-lead", "frontend-lead", "desktop-lead"],
+      rationale: "【极端边界与丝滑度攻坚】专项解决拖拽到屏幕各角落的几何镜像、高频狂点快捷键下的定时器竞态、超长历史纸卷滚动帧率以及后台常驻零功耗问题，同时闭环 P3 Demo 锁定的全部手感调优项。",
+      tasks: [
+        { pod: "Pod 02×03", text: "实现圆图标 >=6px 拖拽阈值 (防 setPointerCapture 吞点击)；落地左半屏 .align-left 48px 书签右镜像 (防轴纸分离) 与近底 .spit-up 反吐" },
+        { pod: "Pod 02", text: "加固高频连击防竞态：快速连续 Ctrl+Enter 多卡悬停队列独立倒计时、吐纸中途连击反卷/切 Tab 清理僵尸定时器" },
+        { pod: "Pod 02", text: "处理长卷末节展开状态菜单 .menu-open 底部预留 92px 防裁切，及单票超 65% 屏高自动平滑滚底防挡打字机" },
+        { pod: "Pod 01×02", text: "WebGL2 揉纸上下文即时回收与待机态 rAF/AudioContext 全挂起优化 (待机 CPU < 0.2%，动画全程稳定 60fps)" }
+      ],
+      dod: "PRD 第 6.1 节 E-01 ~ E-07 七大异常边界矩阵 100% 实测通过；左右下屏幕边缘拖拽展开零裁切、零轴纸错位。"
+    },
+    {
+      id: "P5",
+      code: "P5 · 打包内测",
+      name: "跨平台打包与真机挂机内测期",
+      en: "Packaging & 72h Dogfooding Beta",
+      type: "add",
+      badge: "★ PM新增",
+      start: 22,
+      end: 25,
+      days: 4,
+      leads: ["desktop-lead", "qa-release-lead"],
+      rationale: "【跨越开发环境到真实桌面的鸿沟】代码功能冻结，打通原生钩子预编译校验门禁与 Win/macOS 安装包，脱离开发态在真实双平台办公机连续后台挂机 48~72 小时，专门捕杀休眠唤醒、异构 DPI 拔插、杀软拦截与 macOS 权限降级等环境级隐蔽缺陷。",
+      tasks: [
+        { pod: "Pod 05", text: "落地 verify-native-hook.mjs 预打包门禁 (强校验 drt-hook.exe 与 Mach-O Universal +x 位，阻断静默空包) 与 electron-builder 配置" },
+        { pod: "Pod 03", text: "全新无授权 macOS 账户实测 AXIsProcessTrusted 未授权提示条、系统设置跳转及 globalShortcut + 菜单栏无缝降级" },
+        { pod: "Pod 03×05", text: "双平台真机安装 .exe / .dmg 连续 48~72h 办公挂机 Dogfooding (覆盖多轮合盖休眠唤醒、全屏应用、副屏热插拔、开机静默自启)" },
+        { pod: "Pod 05", text: "清零挂机期间暴露的环境级缺陷，产出冻结版候选验收安装包 v1.0.0-rc1" }
+      ],
+      dod: "Win NSIS 与 macOS DMG 独立安装零报错；连续 48h 挂机零穿透锁死、零热键静默失效、零崩溃丢数据。"
+    },
+    {
+      id: "P6",
+      code: "P6 · 验收期",
+      name: "验收期（红线终审与 v1.0 签字交付）",
+      en: "Final Acceptance & Lead Sign-Off",
+      type: "req",
+      badge: "必含阶段",
+      start: 26,
+      end: 28,
+      days: 3,
+      leads: ["chief-coordinator", "design-lead", "frontend-lead", "desktop-lead", "data-lead", "qa-release-lead"],
+      rationale: "【机器硬断言 + 五组负责人一票否决终验】把原型期踩过的全部几何与交互坑转化为 Playwright 自动化像素级断言，叠加五大职能组负责人对 v1.0.0-rc1 安装包的逐条红线会审，全票 [PASS] 后正式签发 v1.0。",
+      tasks: [
+        { pod: "Pod 05", text: "全量跑通 Vitest 单元测试与 Playwright (_electron) geometry-redlines.spec.ts 五大几何防塌陷/防残纸边机器断言" },
+        { pod: "Pod 01~05", text: "五大组 *-lead 对照 PRD 第 6.2 节 6 条一票否决清单逐项实机终审，出具书面 [PASS / REWORK] 评审单" },
+        { pod: "Pod 00×05", text: "闭环任何终审尾项，打标 v1.0.0 Release Tag，归档 Win/macOS 正式安装包、快捷键速查卡与验收报告" }
+      ],
+      dod: "自动化单测与几何红线 E2E 100% 绿灯；五大职能组负责人全票签发 [PASS]，正式交付 v1.0.0。"
+    }
+  ];
+
+  var SWIMLANES = [
+    {
+      pod: "03 桌面与原生组",
+      sub: "desktop-lead 收口",
+      bars: [
+        { label: "五透明窗 + HitGuard 穿透 Spike", start: 1, end: 3, cls: "spike", phase: "P0" },
+        { label: "C#/Swift 原生双击钩子 + FSM", start: 2, end: 6, cls: "crit", phase: "P1" },
+        { label: "系统托盘兜底", start: 7, end: 9, cls: "norm", phase: "P1" },
+        { label: "DueScheduler 休眠补偿", start: 11, end: 13, cls: "norm", phase: "P2" },
+        { label: "异构多屏拖拽适配", start: 18, end: 20, cls: "norm", phase: "P4" },
+        { label: "权限降级与 72h 真机挂机", start: 22, end: 25, cls: "spike", phase: "P5" }
+      ]
+    },
+    {
+      pod: "04 数据与领域组",
+      sub: "data-lead 收口",
+      bars: [
+        { label: "IPC 契约 + Store 原子写队列", start: 1, end: 3, cls: "crit", phase: "P0" },
+        { label: "草稿防抖 & stagingQueue 入库", start: 5, end: 8, cls: "crit", phase: "P1" },
+        { label: "设置热广播 & 折痕种子持久化", start: 12, end: 15, cls: "norm", phase: "P2" },
+        { label: "退出 flushSync 压测", start: 22, end: 24, cls: "spike", phase: "P5" }
+      ]
+    },
+    {
+      pod: "02 前端渲染交互组",
+      sub: "frontend-lead 收口",
+      bars: [
+        { label: "跨窗 IME 焦点 Spike", start: 2, end: 3, cls: "spike", phase: "P0" },
+        { label: "慢吐票 + 圆键联动 + 步进连续长卷", start: 4, end: 9, cls: "crit", phase: "P1" },
+        { label: "安全 Markdown + 书签 + 居中设置窗", start: 10, end: 15, cls: "crit", phase: "P2" },
+        { label: "Demo 联调", start: 16, end: 17, cls: "gate", phase: "P3" },
+        { label: ".align-left 右书签镜像 & 防竞态", start: 18, end: 21, cls: "crit", phase: "P4" }
+      ]
+    },
+    {
+      pod: "01 产品与视觉音效组",
+      sub: "design-lead 收口",
+      bars: [
+        { label: "mint 基线拟物 UI & WebAudio 母线", start: 4, end: 8, cls: "norm", phase: "P1" },
+        { label: "4套工业色调 + 4音色包 + WebGL2盖章揉团", start: 10, end: 15, cls: "crit", phase: "P2" },
+        { label: "声画手感盲测", start: 16, end: 17, cls: "gate", phase: "P3" },
+        { label: "60fps 帧率与声学精修", start: 18, end: 21, cls: "norm", phase: "P4" }
+      ]
+    },
+    {
+      pod: "05 质量保障与交付组",
+      sub: "qa-release-lead 收口",
+      bars: [
+        { label: "esbuild 构建链 + 单测基建", start: 1, end: 2, cls: "crit", phase: "P0" },
+        { label: "XSS / FSM 单测", start: 10, end: 14, cls: "norm", phase: "P2" },
+        { label: "Demo 剧本", start: 16, end: 17, cls: "gate", phase: "P3" },
+        { label: "二进制门禁 + NSIS/DMG 打包", start: 22, end: 25, cls: "spike", phase: "P5" },
+        { label: "几何红线 E2E + 五组终验签字", start: 26, end: 28, cls: "gate", phase: "P6" }
+      ]
+    }
+  ];
+
+  var DAG_NODES = [
+    { id: "B0", col: 0, row: 0, code: "L0 · Build/IPC", title: "esbuild & IPC 泛型契约", sub: "domain.ts / preload 隔离桥", crit: true,
+      detail: "Strict TS + esbuild 毫秒级构建 (<150ms)；contextIsolation:true + sandbox:true，方法级泛型 <K> 暴露 window.drt，为全系统 5 个窗口和主进程的零容忍前置起点。",
+      phase: "P0 (Day 1)" },
+    { id: "T0", col: 0, row: 2, code: "L0 · Tokens", title: "4 套统一工业色板 Token", sub: "mint/braun/obsidian/chomp", crit: false,
+      detail: "定义 --shell-* / --plate-* / --brass-* / --key-* 及 3 种护眼热敏纸色，保障灵动岛、打字机、圆形邮箱与设置弹窗 100% 同色热切换。",
+      phase: "P1 基线 → P2 全量" },
+
+    { id: "W1", col: 1, row: 0, code: "L1 · Windows", title: "5 透明窗 & HitGuard 穿透", sub: "ResizeObserver + 650ms 看门狗", crit: true,
+      detail: "管理 island / typewriter / mailbox / settings / fx 五窗；基于实体包围盒去重调用 setIgnoreMouseEvents(ignore,{forward:true})，禁绝 blur 误穿透，内置 collapseGenId 650ms 强制穿透恢复看门狗。",
+      phase: "P0 Spike → P1" },
+    { id: "S1", col: 1, row: 1, code: "L1 · Store SSOT", title: "原子持久化存储引擎", sub: "单飞写队列 + Win EPERM 退避", crit: true,
+      detail: "主进程唯一数据源；.tmp -> fh.sync() -> close -> rename 原子落盘，针对 Windows 杀软锁文件内置 30/80/200/400ms 退避与 copyFile 兜底，退出前 flushSync()。",
+      phase: "P0 (Day 2)" },
+    { id: "H1", col: 1, row: 2, code: "L1 · Native Hook", title: "C#/Swift 双击钩子 + FSM", sub: "WH_KEYBOARD_LL / CGEventTap", crit: false,
+      detail: "独立原生子进程捕获无焦点双击 Ctrl/Alt (<=450ms 间隔, <=250ms 按住上限)；POISONED 态严防 Ctrl+C/V、Alt+Tab 与鼠标滚轮误触；macOS 无权限自动降级 globalShortcut。",
+      phase: "P0 Spike → P1" },
+
+    { id: "I2", col: 2, row: 0, code: "L2 · Cross-Win IME", title: "跨窗中文 IME & 圆键联动", sub: "island 聚焦 ⇄ typewriter 无焦", crit: true,
+      detail: "island (focusable:true, floating) 承载透明 #imeInput 确保中文候选框置顶且未敲字零残纸边；typewriter (focusable:false) 接收物理 e.code 驱动圆键下压，彻底规避 Process/229 死键。",
+      phase: "P0 验证 → P1" },
+    { id: "M2", col: 2, row: 1, code: "L2 · Markdown", title: "Receipt Markdown 引擎", sub: "防 XSS/宏注入 + 子任务行号", crit: true,
+      detail: "零外部重依赖；先 escapeHtml 再解析，代码槽采用 () => html 回调还原防止 $&/$' 宏注入；单遍扫描生成 data-toggle-line 支持已吐出小票 - [ ] 就地勾选回写。",
+      phase: "P1 基础 → P2 全量" },
+    { id: "A2", col: 2, row: 2, code: "L2 · WebAudio", title: "零采样实时合成音效器", sub: "Dry/Wet 混响 + 4 键音 + 8 机械音", crit: false,
+      detail: "0KB 外部音频资源；WebAudio 实时合成老式打字机、钢琴五声音阶、水滴滑频、木琴 4 套键音及走纸/棘轮/撕纸/盖章/揉纸/双音铃，音量 0% 短路零开销。",
+      phase: "P1 基础 → P2 全量" },
+
+    { id: "R2", col: 3, row: 0, code: "L2/L3 · Mailbox", title: "58px 圆邮箱 & 步进连续长卷", sub: "3s 悬停队列 + 44ms 步进 + 镜像", crit: true,
+      detail: ">=6px 拖拽防吞点击；stagingQueue 3s 独立倒计时与撤回；点击展开 248px 出纸轴 (238px 缝) 步进吐出 232px 齿孔相连长卷 (0px 中心对齐，禁 flex:1 塌陷)，左半屏 48px 书签右镜像。",
+      phase: "P1 核心 → P4 边缘镜像" },
+    { id: "F3", col: 3, row: 1, code: "L3 · FX & Ritual", title: "fx 飞票 & 盖红章揉纸团调度", sub: "WebGL2/36顶点揉团 + DueScheduler", crit: true,
+      detail: "跨窗 460ms 抛物线飞票；高精度到期摇晃响铃吐票；点完成执行「盖 -14° 红章 -> 停 600ms -> 540ms 揉成纸团 -> 440ms 高抛入箱 -> 历史长卷展平保留折痕」。",
+      phase: "P2 (Day 12-15)" },
+    { id: "C3", col: 3, row: 2, code: "L3 · Settings/Tray", title: "屏幕居中设置窗 & 托盘联动", sub: "640px 双栏 0ms 预览 + 焦点互斥", crit: false,
+      detail: "左栏管理 4 套统一色调、音量音色试听、小票字段与热键；右栏 0ms 所见即所得预览票 + 2秒到期吐票一键演示；打开时自动互斥收起打字机。",
+      phase: "P1 托盘 → P2 设置窗" },
+
+    { id: "P4", col: 4, row: 1, code: "L4 · QA & Release", title: "几何红线 E2E & 打包二进制门禁", sub: "Playwright + verify-native-hook", crit: true,
+      detail: "geometry-redlines.spec.ts 机器硬断言零残纸边、0px 轴纸对齐与防高度塌陷；verify-native-hook.mjs 校验原生钩子可执行位，产出 Win NSIS / macOS DMG 正式包。",
+      phase: "P5 门禁 → P6 终验" }
+  ];
+
+  var DAG_EDGES = [
+    { from: "B0", to: "W1", crit: true },
+    { from: "B0", to: "S1", crit: true },
+    { from: "B0", to: "H1", crit: false },
+    { from: "B0", to: "M2", crit: true },
+    { from: "W1", to: "I2", crit: true },
+    { from: "H1", to: "I2", crit: false },
+    { from: "T0", to: "I2", crit: false },
+    { from: "T0", to: "R2", crit: false },
+    { from: "A2", to: "I2", crit: false },
+    { from: "S1", to: "I2", crit: false },
+    { from: "I2", to: "R2", crit: true },
+    { from: "M2", to: "R2", crit: true },
+    { from: "S1", to: "R2", crit: true },
+    { from: "W1", to: "R2", crit: true },
+    { from: "H1", to: "R2", crit: false },
+    { from: "R2", to: "F3", crit: true },
+    { from: "A2", to: "F3", crit: false },
+    { from: "W1", to: "F3", crit: false },
+    { from: "S1", to: "C3", crit: false },
+    { from: "M2", to: "C3", crit: false },
+    { from: "A2", to: "C3", crit: false },
+    { from: "T0", to: "C3", crit: false },
+    { from: "F3", to: "P4", crit: true },
+    { from: "R2", to: "P4", crit: true },
+    { from: "C3", to: "P4", crit: false },
+    { from: "H1", to: "P4", crit: false }
+  ];
+
+  var activePhaseId = "P0";
+  var activeNodeId = "W1";
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getActivePhaseObj() {
+    for (var i = 0; i < PHASES.length; i++) {
+      if (PHASES[i].id === activePhaseId) return PHASES[i];
+    }
+    return null;
+  }
+
+  function renderGantt() {
+    var table = document.getElementById("ganttTable");
+    var selPhase = getActivePhaseObj();
+    var html = "";
+
+    // Row 1: Day Ruler (D1..D28)
+    html += '<div class="gantt-row">';
+    html += '<div class="gantt-label-col"><span>工作日标尺 (28d)</span><span class="gantt-label-sub">5.5 周标准排期</span></div>';
+    html += '<div class="day-ruler">';
+    for (var d = 1; d <= 28; d++) {
+      html += "<span>D" + d + "</span>";
+    }
+    html += "</div></div>";
+
+    // Row 2: Phase Header Ribbon
+    html += '<div class="gantt-row">';
+    html += '<div class="gantt-label-col"><span>7 大项目周期阶段</span><span class="gantt-label-sub">点击切换下方详情</span></div>';
+    html += '<div class="phase-ribbon-track">';
+    for (var p = 0; p < PHASES.length; p++) {
+      var ph = PHASES[p];
+      var isSel = activePhaseId === ph.id;
+      html += '<div class="phase-band ' + ph.type + (isSel ? " selected" : "") + '" ' +
+              'style="grid-column:' + ph.start + " / " + (ph.end + 1) + ';" ' +
+              'data-phase-id="' + ph.id + '" title="' + escapeHtml(ph.name + " (D" + ph.start + "-D" + ph.end + ")") + '">';
+      html += '<div class="phase-band-top"><span>' + escapeHtml(ph.code) + "</span></div>";
+      html += '<div class="phase-band-days">D' + ph.start + "-D" + ph.end + " · " + ph.days + "d</div>";
+      html += "</div>";
+    }
+    html += "</div></div>";
+
+    // Swimlane rows
+    for (var s = 0; s < SWIMLANES.length; s++) {
+      var lane = SWIMLANES[s];
+      html += '<div class="gantt-row">';
+      html += '<div class="gantt-label-col"><span>' + escapeHtml(lane.pod) + '</span><span class="gantt-label-sub">' + escapeHtml(lane.sub) + "</span></div>";
+      html += '<div class="gantt-track">';
+      html += '<div class="gantt-track-bg">';
+      for (var col = 1; col <= 28; col++) {
+        var classes = ["gantt-day-cell"];
+        if (col % 5 === 0) classes.push("week-end");
+        if (selPhase && col >= selPhase.start && col <= selPhase.end) {
+          classes.push("active-phase-col");
+          if (selPhase.type === "add") classes.push("is-added");
+        }
+        html += '<div class="' + classes.join(" ") + '"></div>';
+      }
+      html += "</div>";
+
+      for (var b = 0; b < lane.bars.length; b++) {
+        var bar = lane.bars[b];
+        html += '<div class="task-bar ' + bar.cls + '" ' +
+                'style="grid-column:' + bar.start + " / " + (bar.end + 1) + ';" ' +
+                'data-phase-id="' + bar.phase + '" ' +
+                'title="' + escapeHtml(bar.label + " (D" + bar.start + "-D" + bar.end + ")") + '">' +
+                escapeHtml(bar.label) + "</div>";
+      }
+
+      html += "</div></div>";
+    }
+
+    table.innerHTML = html;
+
+    var clickables = table.querySelectorAll("[data-phase-id]");
+    for (var k = 0; k < clickables.length; k++) {
+      clickables[k].addEventListener("click", function () {
+        activePhaseId = this.getAttribute("data-phase-id");
+        renderAllPhaseViews();
+      });
+    }
+  }
+
+  function renderPhaseTabs() {
+    var wrap = document.getElementById("phaseTabs");
+    var html = "";
+    for (var i = 0; i < PHASES.length; i++) {
+      var ph = PHASES[i];
+      var active = activePhaseId === ph.id ? " active" : "";
+      var tagHtml = ph.type === "add"
+        ? '<span class="phase-tab-tag add">PM新增</span>'
+        : "";
+      html += '<button type="button" class="phase-tab-btn' + active + '" data-tab-id="' + ph.id + '">' +
+              escapeHtml(ph.code) + tagHtml + "</button>";
+    }
+    var allActive = activePhaseId === "ALL" ? " active" : "";
+    html += '<button type="button" class="phase-tab-btn' + allActive + '" data-tab-id="ALL">全部 7 阶段平铺总览</button>';
+    wrap.innerHTML = html;
+
+    var btns = wrap.querySelectorAll("[data-tab-id]");
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener("click", function () {
+        activePhaseId = this.getAttribute("data-tab-id");
+        renderAllPhaseViews();
+      });
+    }
+  }
+
+  function buildSinglePhaseCard(ph) {
+    var pillCls = ph.type === "add" ? "pill-add" : "pill-req";
+    var calloutCls = ph.type === "add" ? "rationale-callout is-added" : "rationale-callout";
+    var tasksHtml = "";
+    for (var i = 0; i < ph.tasks.length; i++) {
+      tasksHtml += '<li class="task-item"><span class="pod-chip">' + escapeHtml(ph.tasks[i].pod) + "</span><span>" + escapeHtml(ph.tasks[i].text) + "</span></li>";
+    }
+    var leadsStr = ph.leads.join(" · ");
+    return (
+      '<div class="inspector-grid">' +
+        '<div class="sub-box">' +
+          '<div class="sub-box-title">' +
+            '<span>' + escapeHtml(ph.name) + ' <small style="font-weight:500;color:var(--muted-foreground,#64748b)">(Day ' + ph.start + "–" + ph.end + " · " + ph.days + ' 工作日)</small></span>' +
+            '<span class="pill ' + pillCls + '">' + escapeHtml(ph.badge) + "</span>" +
+          "</div>" +
+          '<div class="' + calloutCls + '">' + escapeHtml(ph.rationale) + "</div>" +
+          '<div class="gate-box">' +
+            '<div><strong>组负责人收口门禁 (' + escapeHtml(leadsStr) + ')：</strong></div>' +
+            '<div style="margin-top:4px">' + escapeHtml(ph.dod) + "</div>" +
+          "</div>" +
+        "</div>" +
+        '<div class="sub-box">' +
+          '<div class="sub-box-title"><span>阶段核心任务拆解 (' + ph.tasks.length + ' 项关键交付)</span></div>' +
+          '<ul class="task-list">' + tasksHtml + "</ul>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function renderPhaseInspector() {
+    var box = document.getElementById("phaseInspector");
+    if (activePhaseId === "ALL") {
+      var cards = '<div class="all-phases-grid">';
+      for (var i = 0; i < PHASES.length; i++) {
+        var ph = PHASES[i];
+        var pillCls = ph.type === "add" ? "pill-add" : "pill-req";
+        var tHtml = "";
+        for (var t = 0; t < ph.tasks.length; t++) {
+          tHtml += '<li class="task-item"><span class="pod-chip">' + escapeHtml(ph.tasks[t].pod) + "</span><span>" + escapeHtml(ph.tasks[t].text) + "</span></li>";
+        }
+        cards +=
+          '<div class="sub-box">' +
+            '<div class="sub-box-title">' +
+              '<span>' + escapeHtml(ph.name) + " (D" + ph.start + "–" + ph.end + ")</span>" +
+              '<span class="pill ' + pillCls + '">' + escapeHtml(ph.badge) + "</span>" +
+            "</div>" +
+            '<ul class="task-list">' + tHtml + "</ul>" +
+            '<div class="gate-box"><strong>准出红线 (' + escapeHtml(ph.leads.join("/")) + ')：</strong> ' + escapeHtml(ph.dod) + "</div>" +
+          "</div>";
+      }
+      cards += "</div>";
+      box.innerHTML = cards;
+      return;
+    }
+    var phObj = getActivePhaseObj() || PHASES[0];
+    box.innerHTML = buildSinglePhaseCard(phObj);
+  }
+
+  function renderAllPhaseViews() {
+    renderGantt();
+    renderPhaseTabs();
+    renderPhaseInspector();
+  }
+
+  // DAG Rendering
+  function renderDag() {
+    var svg = document.getElementById("dagSvg");
+    var colX = [16, 198, 384, 570, 754];
+    var rowY = [46, 162, 278];
+    var nodeW = 152;
+    var nodeH = 74;
+
+    var posMap = {};
+    for (var i = 0; i < DAG_NODES.length; i++) {
+      var n = DAG_NODES[i];
+      posMap[n.id] = {
+        x: colX[n.col],
+        y: rowY[n.row],
+        cx: colX[n.col] + nodeW / 2,
+        cy: rowY[n.row] + nodeH / 2,
+        node: n
+      };
+    }
+
+    // Determine connected set for activeNodeId
+    var upstream = {};
+    var downstream = {};
+    for (var e = 0; e < DAG_EDGES.length; e++) {
+      var ed = DAG_EDGES[e];
+      if (ed.to === activeNodeId) upstream[ed.from] = true;
+      if (ed.from === activeNodeId) downstream[ed.to] = true;
+    }
+
+    var layerTitles = [
+      { col: 0, text: "L0 · 契约与构建底座" },
+      { col: 1, text: "L1 · 双核存储与原生窗口" },
+      { col: 2, text: "L2 · 交互与渲染子系统" },
+      { col: 3, text: "L3 · 跨窗编排与仪式闭环" },
+      { col: 4, text: "L4 · 质量与打包门禁" }
+    ];
+
+    var out = "";
+    out += '<defs>';
+    out += '<marker id="arrowNorm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/></marker>';
+    out += '<marker id="arrowCrit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/></marker>';
+    out += "</defs>";
+
+    for (var lt = 0; lt < layerTitles.length; lt++) {
+      out += '<text class="dag-layer-label" x="' + (colX[layerTitles[lt].col] + 4) + '" y="24">' + escapeHtml(layerTitles[lt].text) + "</text>";
+    }
+
+    // Draw Edges
+    for (var j = 0; j < DAG_EDGES.length; j++) {
+      var edge = DAG_EDGES[j];
+      var p1 = posMap[edge.from];
+      var p2 = posMap[edge.to];
+      var x1 = p1.x + nodeW;
+      var y1 = p1.cy;
+      var x2 = p2.x;
+      var y2 = p2.cy;
+      var dx = Math.max(36, (x2 - x1) * 0.5);
+      var pathD = "M " + x1 + " " + y1 + " C " + (x1 + dx) + " " + y1 + ", " + (x2 - dx) + " " + y2 + ", " + x2 + " " + y2;
+
+      var isRelated = !activeNodeId || edge.from === activeNodeId || edge.to === activeNodeId;
+      var eCls = "dag-edge" + (edge.crit ? " crit" : "");
+      if (activeNodeId) {
+        eCls += isRelated ? " highlighted" : " dimmed";
+      }
+      var marker = edge.crit ? "url(#arrowCrit)" : "url(#arrowNorm)";
+      out += '<path class="' + eCls + '" d="' + pathD + '" marker-end="' + marker + '" />';
+    }
+
+    // Draw Nodes
+    for (var m = 0; m < DAG_NODES.length; m++) {
+      var nd = DAG_NODES[m];
+      var pos = posMap[nd.id];
+      var isFocus = nd.id === activeNodeId;
+      var isNeighbor = upstream[nd.id] || downstream[nd.id];
+      var nCls = "dag-node" + (nd.crit ? " is-crit" : "") + (isFocus ? " active" : "");
+      if (activeNodeId && !isFocus && !isNeighbor) {
+        nCls += " dimmed";
+      }
+      out += '<g class="' + nCls + '" data-node-id="' + nd.id + '" transform="translate(' + pos.x + "," + pos.y + ')">';
+      out += '<rect width="' + nodeW + '" height="' + nodeH + '" />';
+      out += '<text class="dag-node-code" x="10" y="19">' + escapeHtml(nd.code) + (nd.crit ? " ★关键" : "") + "</text>";
+      out += '<text class="dag-node-title" x="10" y="40">' + escapeHtml(nd.title) + "</text>";
+      out += '<text class="dag-node-sub" x="10" y="58">' + escapeHtml(nd.sub) + "</text>";
+      out += "</g>";
+    }
+
+    svg.innerHTML = out;
+
+    var gNodes = svg.querySelectorAll("[data-node-id]");
+    for (var g = 0; g < gNodes.length; g++) {
+      gNodes[g].addEventListener("click", function () {
+        var clicked = this.getAttribute("data-node-id");
+        activeNodeId = clicked;
+        renderDag();
+      });
+    }
+
+    renderNodeDetail(posMap, upstream, downstream);
+  }
+
+  function renderNodeDetail(posMap, upstream, downstream) {
+    var bar = document.getElementById("nodeDetailBar");
+    var entry = posMap[activeNodeId] || posMap["W1"];
+    var nd = entry.node;
+
+    var upKeys = Object.keys(upstream);
+    var downKeys = Object.keys(downstream);
+
+    var upHtml = upKeys.length === 0
+      ? '<span style="font-size:11.5px;color:var(--muted-foreground,#64748b)">无（顶层起点模块）</span>'
+      : upKeys.map(function (k) {
+          return '<span class="dep-chip" data-jump-node="' + k + '">← ' + escapeHtml(posMap[k].node.title) + "</span>";
+        }).join("");
+
+    var downHtml = downKeys.length === 0
+      ? '<span style="font-size:11.5px;color:var(--muted-foreground,#64748b)">终点交付门禁（无下游代码模块）</span>'
+      : downKeys.map(function (k) {
+          return '<span class="dep-chip" data-jump-node="' + k + '">→ ' + escapeHtml(posMap[k].node.title) + "</span>";
+        }).join("");
+
+    bar.innerHTML =
+      '<div style="display:flex;flex-direction:column;gap:6px">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+          '<strong style="font-size:14px">' + escapeHtml(nd.title) + "</strong>" +
+          '<span class="pill ' + (nd.crit ? "pill-crit" : "pill-req") + '">' + (nd.crit ? "关键路径模块" : "高并行侧翼模块") + "</span>" +
+          '<span class="pill pill-ok">落地阶段：' + escapeHtml(nd.phase) + "</span>" +
+        "</div>" +
+        '<div style="font-size:12.5px;color:var(--foreground,#171717)">' + escapeHtml(nd.detail) + "</div>" +
+      "</div>" +
+      '<div style="display:flex;flex-direction:column;gap:8px">' +
+        '<div><div style="font-size:11.5px;font-weight:700;color:var(--muted-foreground,#64748b)">强前置技术依赖（Upstream Blockers）：</div><div class="dep-chips">' + upHtml + "</div></div>" +
+        '<div><div style="font-size:11.5px;font-weight:700;color:var(--muted-foreground,#64748b)">直接阻塞的下游模块（Downstream）：</div><div class="dep-chips">' + downHtml + "</div></div>" +
+      "</div>";
+
+    var jumps = bar.querySelectorAll("[data-jump-node]");
+    for (var i = 0; i < jumps.length; i++) {
+      jumps[i].addEventListener("click", function () {
+        activeNodeId = this.getAttribute("data-jump-node");
+        renderDag();
+      });
+    }
+  }
+
+  renderAllPhaseViews();
+  renderDag();
+})();
+</script>
+</body>
+</html>

@@ -44,14 +44,15 @@ description: 灵动小票待办（Desk Receipt Todo）项目研发宪章、多�
 
 ---
 
-## 三、强制评审与收口工作流（Lead Sign-Off Protocol）
+## 三、强制评审与台账收口工作流（Lead Sign-Off & Project Ledger Protocol）
 
-任何涉及代码修改或架构落地的任务，禁止跳过组负责人直接裸交，必须遵循四步闭环：
+任何涉及代码修改或架构落地的任务，禁止跳过组负责人直接裸交，且**必须通过 `.agents/skills/project-ledger/SKILL.md` 与项目台账（`docs/project-ledger.json` / `docs/PROJECT_LEDGER.md`）联动追踪**，遵循五步闭环：
 
+0. **台账读单与依赖校验（Ledger Pre-Check）**：调用 `rd-team` 开发前，先通过 `project-ledger` 读取台账确认前置依赖均已完成，并运行 `ledger.mjs start <TASK_ID>` 锁定当前任务。
 1. **契约先行（Scope & Contract）**：跨组任务开始前，先明确 IPC 接口类型、状态字段与视觉 Token 边界。
 2. **专员并行执行（Specialist Execution）**：通过 `define_subagent` / `invoke_subagent` 派生对应专员角色执行单一职责开发（读取 `.agents/skills/rd-team/references/` 下对应组的细则）。
 3. **组负责人评审与收口（Pod Lead Review & Sign-Off）**：专员产出后，**必须由该职能组的 `*-lead` 负责人角色对照收口红线逐项审查**：
    - 方案是否违背“平时零遮挡、无侧边抽屉、三大件同色调”原则？
    - 是否存在已知高危缺陷（如 `max-height + flex:1` 高度塌陷为 0、`border-box` 残纸边露出、`setPointerCapture` 吞点击事件、中文输入法 `Process/229` 键位失灵、XSS 注入、透明窗口阻塞底层鼠标点击）？
    - 负责人输出明确的 **`[PASS / REWORK]` 收口评审意见**；未通过则打回专员修正。
-4. **终验合入（QA Gate & Delivery）**：里程碑交付前由 `qa-release-lead` 完成构建、单测与交互回归签字收口。
+4. **终验合入与台账销账（QA Gate & Ledger Writeback）**：验收通过后，必须执行 `ledger.mjs complete <TASK_ID> --lead ... --verdict PASS --note ...` 更新任务与阶段验收台账；里程碑交付前由 `qa-release-lead` 完成构建、单测与交互回归签字收口。

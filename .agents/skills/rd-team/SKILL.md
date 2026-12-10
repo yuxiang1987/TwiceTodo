@@ -34,7 +34,13 @@ description: >-
 
 ---
 
-## 二、标准派单与负责人收口流程（Orchestration Runbook）
+## 二、标准派单与负责人收口流程（Orchestration Runbook · 强制联动 `project-ledger`）
+
+> **台账闭环铁律**：每次通过 `rd-team` 执行任务开发时，**必须同时激活 [`project-ledger`](../project-ledger/SKILL.md) 技能**——开发前先读台账校验前置依赖并锁定状态，组负责人验收 `[PASS]` 后必须更新台账销账。
+
+### Step 0：读取项目台账与前置依赖门禁（Pre-Task Ledger Check）
+1. 运行 `node .agents/skills/project-ledger/scripts/ledger.mjs brief`（或查看 `docs/project-ledger.json`），定位当前要执行的任务 `<TASK_ID>`，核验其 `dependsOn` 前置任务是否已全部 `done`。
+2. 确认无阻塞后，运行 `node .agents/skills/project-ledger/scripts/ledger.mjs start <TASK_ID> --actor "chief-coordinator"` 将台账状态置为 `in_progress`。
 
 ### Step 1：总协调官定界与选组
 主 Agent（作为 `chief-coordinator`）识别本次任务涉及哪几个职能组，读取对应 `./references/pod-*.md`。
@@ -54,3 +60,8 @@ description: >-
 
 ### Step 4：跨组联调与 QA 终验
 当涉及多组协作的功能开发完毕后，唤醒 `qa-release-lead` 统筹跑通构建校验与自动化测试，签发最终可交付版本。
+
+### Step 5：回写更新项目台账（Post-Acceptance Ledger Update）
+拿到对应分类负责人（`*-lead`）的正式评审结论后，**必须立即通过 `project-ledger` 回写项目台账**（自动同步 `docs/project-ledger.json` 与 `docs/PROJECT_LEDGER.md`）：
+- 若判定 `REWORK`：`node .agents/skills/project-ledger/scripts/ledger.mjs complete <TASK_ID> --lead "<lead-roles>" --verdict REWORK --note "<打回原因>"`（修复并复审 `PASS` 前不得结单）。
+- 若判定 `PASS`：`node .agents/skills/project-ledger/scripts/ledger.mjs complete <TASK_ID> --lead "<lead-roles>" --verdict PASS --note "<验收结论与测试结果摘要>"`。

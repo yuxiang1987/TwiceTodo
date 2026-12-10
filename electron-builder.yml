@@ -1,0 +1,44 @@
+appId: com.deskreceipttodo.app
+productName: Desk Receipt Todo
+asar: true
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+  - "!docs/**"
+  - "!prototype/**"
+  - "!desk-typewriter/**"
+  - "!tests/**"
+  - "!native/**"
+  - "!scripts/**"
+  - "!build/**"
+  - "!**/*.mp3"
+  - "!**/*.wav"
+  - "!**/*.ogg"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  extraResources:
+    - from: build/win/drt-hook.exe
+      to: drt-hook.exe
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+mac:
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch:
+        - universal
+  extendInfo:
+    LSUIElement: true
+  extraResources:
+    - from: build/mac/drt-hook
+      to: drt-hook

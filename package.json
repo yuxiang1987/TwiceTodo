@@ -1,0 +1,29 @@
+{
+  "name": "desk-receipt-todo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "灵动小票待办（Desk Receipt Todo）——跨平台拟物化桌面灵感与待办软件",
+  "main": "dist/main/index.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "npm run build && electron .",
+    "build:native:win": "dotnet publish native/hook-win/drt-hook.csproj -c Release -r win-x64 -o build/win",
+    "build:native:mac": "sh native/hook-mac/build.sh",
+    "verify:native": "node scripts/verify-native-hook.mjs",
+    "prepack:win": "npm run build:native:win && npm run build && node scripts/verify-native-hook.mjs --platform=win32",
+    "prepack:mac": "npm run build:native:mac && npm run build && node scripts/verify-native-hook.mjs --platform=darwin",
+    "dist:win": "npm run prepack:win && electron-builder --win --x64",
+    "dist:mac": "npm run prepack:mac && electron-builder --mac --universal"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "electron": "^38.8.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

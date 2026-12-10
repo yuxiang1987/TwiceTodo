@@ -1,0 +1,779 @@
+/* ============================================================================
+ * Desk Receipt Todo · 居中设置中心窗口样式
+ * 全面绑定 ../common/tokens.css 变量，完整支持 mint / braun / obsidian / chomp
+ * ============================================================================ */
+
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px;
+  background: transparent;
+}
+
+.settings-modal {
+  width: 640px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 32px);
+  border-radius: 20px;
+  background: var(--modal-bg);
+  color: var(--modal-fg);
+  border: var(--shell-border-width) solid var(--shell-border);
+  box-shadow: var(--modal-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 顶部金属漆面标题栏（braun 自动浅壳深字，chomp 自动粗黑描边） */
+.panel-top-band {
+  flex: 0 0 auto;
+  padding: 13px 16px;
+  background: linear-gradient(180deg, var(--shell-hi), var(--shell-mid) 72%, var(--shell-lo));
+  border-bottom: var(--shell-border-width) solid var(--shell-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--shell-hint-fg);
+  text-shadow: var(--shell-hint-shadow);
+}
+
+.panel-top-band h3 {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: inherit;
+}
+
+.close-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: var(--shell-border-width) solid var(--modal-border);
+  background: var(--plate-bg);
+  color: var(--plate-fg);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: none;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.close-btn:hover {
+  filter: brightness(0.94);
+}
+
+.close-btn:active {
+  transform: scale(0.92);
+}
+
+/* 热键降级引导横幅（零硬编码色值，严格复用 tokens.css 变量） */
+.hotkey-banner {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--modal-card);
+  border-bottom: 1px solid var(--modal-border);
+  color: var(--modal-fg);
+}
+
+.hotkey-banner[hidden] {
+  display: none;
+}
+
+.hotkey-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hotkey-banner-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--modal-accent-fg);
+}
+
+.hotkey-banner-text {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--modal-muted);
+}
+
+.hotkey-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.hotkey-banner-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--modal-border);
+  background: var(--modal-bg);
+  color: var(--modal-fg);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.hotkey-banner-btn:hover {
+  border-color: var(--modal-accent-fg);
+}
+
+.hotkey-banner-btn.primary {
+  background: var(--accent-signal);
+  border-color: var(--accent-signal);
+  color: var(--accent-key-fg);
+}
+
+.hotkey-banner-btn.primary:hover {
+  border-color: var(--shell-border);
+}
+
+.hotkey-banner-btn[hidden] {
+  display: none;
+}
+
+:root[data-theme="chomp"] .hotkey-banner {
+  border-bottom-width: 2px;
+  border-bottom-color: var(--shell-border);
+}
+
+:root[data-theme="chomp"] .hotkey-banner-btn {
+  border-width: 2px;
+  border-color: var(--shell-border);
+}
+
+/* 顶部 2 Tab 极简切换栏（零硬编码色值，严格复用 tokens.css 变量） */
+.settings-tabs {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 10px 16px 10px;
+  background: var(--modal-bg);
+  border-bottom: 1px solid var(--modal-border);
+}
+
+.settings-tab-btn {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1.5px solid var(--modal-border);
+  background: var(--modal-card);
+  color: var(--modal-muted);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease,
+    box-shadow 0.14s ease, transform 0.12s ease;
+}
+
+.settings-tab-btn:hover {
+  color: var(--modal-fg);
+  border-color: var(--modal-accent-fg);
+}
+
+.settings-tab-btn.active {
+  background: var(--accent-signal);
+  border-color: var(--accent-signal);
+  color: var(--accent-key-fg);
+}
+
+.settings-tab-btn:active {
+  transform: scale(0.98);
+}
+
+:root[data-theme="chomp"] .settings-tabs {
+  border-bottom-width: 2px;
+  border-bottom-color: var(--shell-border);
+}
+
+:root[data-theme="chomp"] .settings-tab-btn {
+  border-width: 2px;
+  border-color: var(--shell-border);
+}
+
+:root[data-theme="chomp"] .settings-tab-btn.active {
+  border-color: var(--shell-border);
+  box-shadow: 2px 2px 0 var(--shell-border);
+}
+
+/* 主体容器与双栏 Tab 面板（显式 min-height: 0 + [hidden] 强制隐藏，杜绝高度塌陷与 display 冲突） */
+.settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px 14px;
+}
+
+.settings-tab-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.settings-tab-panel-receipt {
+  grid-template-columns: 1.04fr 0.96fr;
+}
+
+.settings-tab-panel[hidden] {
+  display: none !important;
+}
+
+.settings-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.settings-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.settings-body::-webkit-scrollbar-thumb {
+  background: var(--modal-border);
+  border-radius: 999px;
+}
+
+@media (max-width: 600px) {
+  .settings-tab-panel,
+  .settings-tab-panel-receipt {
+    grid-template-columns: 1fr;
+  }
+}
+
+.set-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.set-card {
+  background: var(--modal-card);
+  border: 1px solid var(--modal-border);
+  border-radius: 12px;
+  padding: 11px 13px;
+}
+
+:root[data-theme="chomp"] .set-card {
+  border-width: 2px;
+}
+
+.set-card-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--modal-muted);
+  margin-bottom: 10px;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vol-pct-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--modal-accent-fg);
+}
+
+/* 2×2 统一色调选择器 */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.theme-pill {
+  padding: 8px 6px;
+  border-radius: 9px;
+  border: 1.5px solid var(--modal-border);
+  background: var(--modal-bg);
+  color: var(--modal-fg);
+  cursor: pointer;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.theme-pill:hover {
+  border-color: var(--brass-mid);
+}
+
+.theme-pill.active {
+  border-color: var(--accent-signal);
+  box-shadow: 0 0 0 2px var(--brass-glow);
+}
+
+:root[data-theme="chomp"] .theme-pill {
+  border-width: 2px;
+}
+
+:root[data-theme="chomp"] .theme-pill.active {
+  border-color: var(--shell-border);
+  box-shadow: 2px 3px 0 var(--shell-border);
+}
+
+.theme-swatch {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+
+.swatch-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--modal-border);
+}
+
+/* 4 套色板预览圆点（展示各主题代表色） */
+.swatch-mint-1 { background: #759b84; }
+.swatch-mint-2 { background: #efe6d2; }
+.swatch-mint-3 { background: #c59b52; }
+
+.swatch-braun-1 { background: #dcd7ce; }
+.swatch-braun-2 { background: #1d1e20; }
+.swatch-braun-3 { background: #ea5822; }
+
+.swatch-obsidian-1 { background: #22252c; }
+.swatch-obsidian-2 { background: #c9a25d; }
+.swatch-obsidian-3 { background: #d94832; }
+
+.swatch-chomp-1 { background: #78b81e; }
+.swatch-chomp-2 { background: #f26722; }
+.swatch-chomp-3 { background: #141517; }
+
+/* 音量滑块与 2×2 音色包试听芯片 */
+.vol-range {
+  width: 158px;
+  accent-color: var(--accent-signal);
+  cursor: pointer;
+}
+
+.sound-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sound-chip {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--modal-border);
+  background: var(--modal-bg);
+  color: var(--modal-fg);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.sound-chip:hover {
+  border-color: var(--brass-mid);
+}
+
+.sound-chip.active {
+  background: var(--shell-mid);
+  color: var(--shell-hint-fg);
+  border-color: var(--shell-lo);
+}
+
+:root[data-theme="braun"] .sound-chip.active {
+  background: var(--plate-bg);
+  color: var(--plate-fg);
+  border-color: var(--plate-bg);
+}
+
+:root[data-theme="chomp"] .sound-chip {
+  border-width: 1.5px;
+}
+
+:root[data-theme="chomp"] .sound-chip.active {
+  border-color: var(--shell-border);
+  box-shadow: 2px 2px 0 var(--shell-border);
+}
+
+/* 快捷键一览列表 */
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--modal-fg);
+}
+
+.shortcut-kbd {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--modal-border);
+  background: var(--modal-bg);
+  color: var(--modal-accent-fg);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.shortcut-desc {
+  color: var(--modal-muted);
+  font-size: 11px;
+  text-align: right;
+  line-height: 1.35;
+}
+
+.shortcut-toggle-row {
+  margin-top: 2px;
+  padding-top: 7px;
+  border-top: 1px solid var(--modal-border);
+}
+
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 数据存储路径卡片（严格复用 tokens.css 变量） */
+.storage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.storage-card .set-card-title {
+  margin-bottom: 0;
+}
+
+.storage-hint {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--modal-accent-fg);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 165px;
+}
+
+.storage-path-box {
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--modal-border);
+  background: var(--modal-bg);
+  color: var(--modal-fg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+
+.storage-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.storage-btn {
+  padding: 5px 4px;
+  border-radius: 7px;
+  border: 1px solid var(--modal-border);
+  background: var(--modal-bg);
+  color: var(--modal-fg);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: center;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease,
+    transform 0.12s ease;
+}
+
+.storage-btn:hover:not(:disabled) {
+  border-color: var(--modal-accent-fg);
+  color: var(--modal-accent-fg);
+}
+
+.storage-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.storage-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+:root[data-theme="chomp"] .storage-path-box,
+:root[data-theme="chomp"] .storage-btn {
+  border-width: 2px;
+  border-color: var(--shell-border);
+}
+
+/* 设置表单行 */
+.fmt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 12px;
+  color: var(--modal-fg);
+}
+
+.fmt-row[hidden] {
+  display: none !important;
+}
+
+label.fmt-row {
+  cursor: pointer;
+}
+
+.fmt-row + .fmt-row {
+  border-top: 1px solid var(--modal-border);
+}
+
+.fmt-check {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent-signal);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.fmt-input,
+.fmt-select {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--modal-border);
+  background: var(--modal-bg);
+  color: var(--modal-fg);
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+
+.fmt-input {
+  width: 148px;
+  user-select: text;
+}
+
+.fmt-input:focus,
+.fmt-select:focus {
+  outline: 2px solid var(--accent-signal);
+  outline-offset: 1px;
+}
+
+/* 右栏：实时小票预览卡片 */
+.preview-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.preview-card-title {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.preview-stage {
+  padding: 4px 0 14px;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+/* 仿真小票预览纸张（固定 264px 宽，支持 warm / pure / mint 三套纸张底色） */
+#fmtPreviewBox {
+  width: 264px;
+  max-width: 100%;
+}
+
+#fmtPreviewBox[data-paper-theme="warm"] {
+  --paper-bg: #f4ebd9;
+  --paper-ink: #1e1c19;
+  --paper-muted: #686056;
+  --paper-rule: rgba(40, 34, 26, 0.2);
+  --paper-line: var(--paper-rule);
+  --paper-code-bg: rgba(30, 28, 25, 0.08);
+  --paper-chip-bg: rgba(255, 255, 255, 0.75);
+  --paper-chip-border: rgba(30, 28, 25, 0.18);
+}
+
+#fmtPreviewBox[data-paper-theme="pure"] {
+  --paper-bg: #ffffff;
+  --paper-ink: #1a1c1f;
+  --paper-muted: #6c727a;
+  --paper-rule: rgba(26, 28, 31, 0.18);
+  --paper-line: var(--paper-rule);
+  --paper-code-bg: rgba(26, 28, 31, 0.07);
+  --paper-chip-bg: rgba(255, 255, 255, 0.9);
+  --paper-chip-border: rgba(26, 28, 31, 0.18);
+}
+
+#fmtPreviewBox[data-paper-theme="mint"] {
+  --paper-bg: #ebf3ed;
+  --paper-ink: #1b241e;
+  --paper-muted: #617066;
+  --paper-rule: rgba(27, 36, 30, 0.19);
+  --paper-line: var(--paper-rule);
+  --paper-code-bg: rgba(27, 36, 30, 0.08);
+  --paper-chip-bg: rgba(255, 255, 255, 0.78);
+  --paper-chip-border: rgba(27, 36, 30, 0.18);
+}
+
+#fmtPreviewBox.flat-edge {
+  border-bottom: 2px solid var(--paper-rule);
+  border-radius: 2px;
+}
+
+.rcp-brand {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px dashed var(--paper-line);
+  word-break: break-word;
+}
+
+.rcp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--paper-muted);
+  padding-bottom: 7px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--paper-line);
+}
+
+.rcp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-weight: 700;
+  font-size: 10.5px;
+  background: var(--status-pending-bg);
+  color: var(--status-pending-fg);
+}
+
+.rcp-body {
+  min-height: 24px;
+  font-size: 13px;
+  line-height: 1.58;
+  word-break: break-word;
+  letter-spacing: 0.2px;
+}
+
+.rcp-barcode {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--paper-line);
+  text-align: center;
+}
+
+.rcp-barcode-bars {
+  height: 18px;
+  width: 82%;
+  margin: 0 auto 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--paper-ink) 0 2px,
+    transparent 2px 4px,
+    var(--paper-ink) 4px 5px,
+    transparent 5px 8px,
+    var(--paper-ink) 8px 11px,
+    transparent 11px 13px
+  );
+  opacity: 0.72;
+}
+
+.rcp-barcode-num {
+  font-size: 9.5px;
+  letter-spacing: 2.2px;
+  color: var(--paper-muted);
+}
+
+/* 到期动态吐票演示按钮 */
+.demo-trigger-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1.5px dashed var(--modal-accent-fg);
+  background: var(--modal-bg);
+  color: var(--modal-accent-fg);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.demo-trigger-btn:hover {
+  background: var(--accent-signal);
+  color: var(--accent-key-fg);
+}
+
+.demo-trigger-btn:active {
+  transform: scale(0.98);
+}
+
+:root[data-theme="chomp"] .demo-trigger-btn {
+  border-width: 2px;
+}

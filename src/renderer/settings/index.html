@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>Desk Receipt Todo · 设置中心</title>
+  <link rel="stylesheet" href="../common/tokens.css">
+  <link rel="stylesheet" href="./settings.css">
+</head>
+<body data-window="settings">
+  <div class="settings-backdrop" id="settingsBackdrop">
+    <section
+      class="settings-modal"
+      id="settingsModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settingsTitle"
+    >
+      <header class="panel-top-band">
+        <h3 id="settingsTitle">⚙️ 桌面小票机 · 设置中心</h3>
+        <button
+          type="button"
+          class="close-btn"
+          id="btnCloseSettings"
+          aria-label="关闭设置中心"
+          title="关闭 (Esc)"
+        >✕</button>
+      </header>
+
+      <div
+        class="hotkey-banner"
+        id="hotkeyDegradeBanner"
+        role="status"
+        aria-live="polite"
+        hidden
+      >
+        <div class="hotkey-banner-copy">
+          <strong class="hotkey-banner-title">⚠️ 双击热键已切换至备用模式</strong>
+          <span class="hotkey-banner-text" id="hotkeyBannerText"></span>
+        </div>
+        <div class="hotkey-banner-actions">
+          <button
+            type="button"
+            class="hotkey-banner-btn primary"
+            id="btnOpenAccessibility"
+            hidden
+          >
+            🔓 打开辅助功能设置
+          </button>
+          <button type="button" class="hotkey-banner-btn" id="btnRetryHotkey">
+            🔄 重新检测
+          </button>
+        </div>
+      </div>
+
+      <nav class="settings-tabs" id="settingsTabs" role="tablist" aria-label="设置分类">
+        <button
+          type="button"
+          class="settings-tab-btn active"
+          id="tabGeneral"
+          data-settings-tab="general"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panelGeneral"
+          tabindex="0"
+        >⚙️ 通用设置</button>
+        <button
+          type="button"
+          class="settings-tab-btn"
+          id="tabReceipt"
+          data-settings-tab="receipt"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panelReceipt"
+          tabindex="-1"
+        >🧾 小票版式</button>
+      </nav>
+
+      <div class="settings-body">
+        <!-- Tab 1：通用设置（双栏紧凑布局） -->
+        <div
+          class="settings-tab-panel"
+          id="panelGeneral"
+          data-settings-panel="general"
+          role="tabpanel"
+          aria-labelledby="tabGeneral"
+        >
+          <!-- 左栏：统一色调 + 快捷键与系统 -->
+          <div class="set-col">
+            <div class="set-card">
+              <div class="set-card-title">
+                <span>🎨 全套统一色调</span>
+              </div>
+              <div class="theme-grid" id="themeGrid" role="group" aria-label="全套统一色调">
+                <button type="button" class="theme-pill active" data-theme-pick="mint" aria-pressed="true">
+                  <span class="theme-swatch" aria-hidden="true">
+                    <i class="swatch-dot swatch-mint-1"></i>
+                    <i class="swatch-dot swatch-mint-2"></i>
+                    <i class="swatch-dot swatch-mint-3"></i>
+                  </span>
+                  <span class="theme-name">薄荷搪瓷</span>
+                </button>
+                <button type="button" class="theme-pill" data-theme-pick="braun" aria-pressed="false">
+                  <span class="theme-swatch" aria-hidden="true">
+                    <i class="swatch-dot swatch-braun-1"></i>
+                    <i class="swatch-dot swatch-braun-2"></i>
+                    <i class="swatch-dot swatch-braun-3"></i>
+                  </span>
+                  <span class="theme-name">博朗暖灰</span>
+                </button>
+                <button type="button" class="theme-pill" data-theme-pick="obsidian" aria-pressed="false">
+                  <span class="theme-swatch" aria-hidden="true">
+                    <i class="swatch-dot swatch-obsidian-1"></i>
+                    <i class="swatch-dot swatch-obsidian-2"></i>
+                    <i class="swatch-dot swatch-obsidian-3"></i>
+                  </span>
+                  <span class="theme-name">暗曜黑金</span>
+                </button>
+                <button type="button" class="theme-pill" data-theme-pick="chomp" aria-pressed="false">
+                  <span class="theme-swatch" aria-hidden="true">
+                    <i class="swatch-dot swatch-chomp-1"></i>
+                    <i class="swatch-dot swatch-chomp-2"></i>
+                    <i class="swatch-dot swatch-chomp-3"></i>
+                  </span>
+                  <span class="theme-name">潮玩搪胶</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="set-card">
+              <div class="set-card-title">
+                <span>⌨️ 快捷键与系统</span>
+              </div>
+              <div class="shortcut-list">
+                <div class="shortcut-row">
+                  <kbd class="shortcut-kbd">双击 Ctrl</kbd>
+                  <span class="shortcut-desc">同步唤出灵动岛、打字机与邮箱</span>
+                </div>
+                <div class="shortcut-row">
+                  <kbd class="shortcut-kbd">Tab</kbd>
+                  <span class="shortcut-desc">设定或切换到期提醒时间</span>
+                </div>
+                <div class="shortcut-row">
+                  <kbd class="shortcut-kbd">Ctrl + Enter</kbd>
+                  <span class="shortcut-desc">撕票投递至圆形邮箱</span>
+                </div>
+                <div class="shortcut-row">
+                  <kbd class="shortcut-kbd">Esc / 失焦</kbd>
+                  <span class="shortcut-desc">自动收起并保留未发草稿</span>
+                </div>
+              </div>
+              <label class="fmt-row" for="selMailboxKey" hidden>
+                <span>召唤圆形邮箱快捷键</span>
+                <select class="fmt-select" id="selMailboxKey" hidden>
+                  <option value="Alt" selected>双击 Alt</option>
+                  <option value="Shift">双击 Shift</option>
+                </select>
+              </label>
+              <label class="fmt-row shortcut-toggle-row" for="chkOpenAtLogin">
+                <span>开机静默自启</span>
+                <input type="checkbox" class="fmt-check" id="chkOpenAtLogin">
+              </label>
+            </div>
+          </div>
+
+          <!-- 右栏：机械与键盘声音 + 到期提醒演示 -->
+          <div class="set-col">
+            <div class="set-card">
+              <div class="set-card-title">
+                <span>🔊 机械与键盘声音设置</span>
+                <span class="vol-pct-label" id="volPctLabel">65%</span>
+              </div>
+              <div class="fmt-row">
+                <label for="rngVolume">主音量</label>
+                <input
+                  type="range"
+                  class="vol-range"
+                  id="rngVolume"
+                  min="0"
+                  max="100"
+                  value="65"
+                  aria-label="主音量"
+                >
+              </div>
+              <label class="fmt-row" for="chkMuted">
+                <span>静音模式（与托盘同步）</span>
+                <input type="checkbox" class="fmt-check" id="chkMuted">
+              </label>
+              <div class="sound-grid" id="soundGrid" role="group" aria-label="键盘音色包">
+                <button type="button" class="sound-chip active" data-sound-pack="typewriter" aria-pressed="true">
+                  🔩 老式打字机
+                </button>
+                <button type="button" class="sound-chip" data-sound-pack="music" aria-pressed="false">
+                  🎹 钢琴音符
+                </button>
+                <button type="button" class="sound-chip" data-sound-pack="drop" aria-pressed="false">
+                  💧 清脆水滴
+                </button>
+                <button type="button" class="sound-chip" data-sound-pack="marimba" aria-pressed="false">
+                  🪵 温暖木琴
+                </button>
+              </div>
+            </div>
+
+            <div class="set-card storage-card">
+              <div class="set-card-title">
+                <span>📁 数据存储路径</span>
+                <span class="storage-hint" id="storagePathHint">默认目录</span>
+              </div>
+              <div class="storage-path-box" id="storagePathDisplay" title="">加载中…</div>
+              <div class="storage-actions">
+                <button type="button" class="storage-btn" id="btnOpenStorageDir">📂 打开目录</button>
+                <button type="button" class="storage-btn" id="btnPickStorageDir">📝 更改目录…</button>
+                <button type="button" class="storage-btn" id="btnResetStorageDir" disabled>↺ 恢复默认</button>
+              </div>
+            </div>
+
+            <div class="set-card demo-card">
+              <button type="button" class="demo-trigger-btn" id="btnTriggerDemoDue">
+                ⏰ 立即试一下「邮箱到期动态吐票」
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2：小票版式（左字段控制 + 右实时预览） -->
+        <div
+          class="settings-tab-panel settings-tab-panel-receipt"
+          id="panelReceipt"
+          data-settings-panel="receipt"
+          role="tabpanel"
+          aria-labelledby="tabReceipt"
+          hidden
+        >
+          <div class="set-col">
+            <div class="set-card">
+              <div class="set-card-title">
+                <span>🧾 小票纸张与自定义字段</span>
+              </div>
+              <label class="fmt-row" for="selPaperTheme">
+                <span>纸张底色</span>
+                <select class="fmt-select" id="selPaperTheme">
+                  <option value="warm" selected>复古暖黄纸</option>
+                  <option value="pure">热敏纯白纸</option>
+                  <option value="mint">薄荷护眼纸</option>
+                </select>
+              </label>
+              <label class="fmt-row" for="chkTorn">
+                <span>不规则锯齿撕口</span>
+                <input type="checkbox" class="fmt-check" id="chkTorn" checked>
+              </label>
+              <label class="fmt-row" for="chkCreated">
+                <span>显示创建时间</span>
+                <input type="checkbox" class="fmt-check" id="chkCreated" checked>
+              </label>
+              <label class="fmt-row" for="chkStatus">
+                <span>显示当前状态</span>
+                <input type="checkbox" class="fmt-check" id="chkStatus" checked>
+              </label>
+              <label class="fmt-row" for="chkSerial">
+                <span>显示流水单号 (NO.001)</span>
+                <input type="checkbox" class="fmt-check" id="chkSerial" checked>
+              </label>
+              <label class="fmt-row" for="chkBrand">
+                <span>显示自定义小票抬头</span>
+                <input type="checkbox" class="fmt-check" id="chkBrand">
+              </label>
+              <label class="fmt-row" for="inpBrand">
+                <span>抬头文字</span>
+                <input
+                  type="text"
+                  class="fmt-input"
+                  id="inpBrand"
+                  maxlength="32"
+                  value="✦ IDEA &amp; TODO LAB ✦"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </label>
+              <label class="fmt-row" for="chkBarcode">
+                <span>底部拟物条形码</span>
+                <input type="checkbox" class="fmt-check" id="chkBarcode">
+              </label>
+            </div>
+          </div>
+
+          <div class="set-col preview-col">
+            <div class="set-card preview-card">
+              <div class="set-card-title preview-card-title">
+                <span>👁️ 小票版式实时预览</span>
+              </div>
+              <div class="preview-stage">
+                <div class="receipt" id="fmtPreviewBox" data-paper-theme="warm"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="./index.js" defer></script>
+</body>
+</html>

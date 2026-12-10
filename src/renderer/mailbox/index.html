@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="mint" data-paper="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>Desk Receipt Todo · Mailbox</title>
+  <link rel="stylesheet" href="../common/tokens.css">
+  <link rel="stylesheet" href="./mailbox.css">
+</head>
+<body data-window="mailbox">
+  <main id="mailboxRoot" class="mailbox-anchor" aria-label="Desk receipt mailbox">
+    <div class="mb-orb-row">
+      <div
+        id="mailboxUnit"
+        class="mailbox-orb"
+        data-hit-solid
+        data-mood="sad"
+        role="button"
+        tabindex="0"
+        title="点击吐出/卷回连续长卷小票 · 按住可拖动 · 双击 Ctrl 唤出"
+        aria-label="复古 CRT 电脑邮箱 · 瞌睡待机：暂无待办事项"
+      >
+        <!-- 第一段：72×54px 复古 CRT 显示器 + 左侧突出大屁股背壳 -->
+        <div class="crt-monitor" aria-hidden="true">
+          <span class="crt-back" aria-hidden="true"></span>
+          <div class="robot-screen">
+            <div class="robot-face-wrap">
+              <svg
+                class="robot-face-svg"
+                viewBox="0 0 56 26"
+                shape-rendering="crispEdges"
+                aria-hidden="true"
+              >
+                <!-- 喜 · 扫描线粗壮发光微笑眨眼 (happy) -->
+                <g class="face-mood face-happy">
+                  <g class="robot-eyes-blink">
+                    <rect x="8" y="4" width="10" height="10" class="eye-happy" />
+                    <rect x="11" y="6" width="3" height="3" class="eye-shine" />
+                    <rect x="38" y="4" width="10" height="10" class="eye-happy" />
+                    <rect x="41" y="6" width="3" height="3" class="eye-shine" />
+                  </g>
+                  <rect x="3" y="15" width="5" height="3" class="robot-blush-px" />
+                  <rect x="48" y="15" width="5" height="3" class="robot-blush-px" />
+                  <rect x="19" y="17" width="3" height="3" class="eye-happy" />
+                  <rect x="22" y="19" width="12" height="3" class="eye-happy" />
+                  <rect x="34" y="17" width="3" height="3" class="eye-happy" />
+                </g>
+
+                <!-- 怒 · 扫描线怒眉告警 (angry) -->
+                <g class="face-mood face-angry">
+                  <g class="robot-angry-brows">
+                    <rect x="7" y="3" width="5" height="3" class="eye-angry" />
+                    <rect x="12" y="5" width="5" height="3" class="eye-angry" />
+                    <rect x="17" y="7" width="4" height="3" class="eye-angry" />
+                    <rect x="44" y="3" width="5" height="3" class="eye-angry" />
+                    <rect x="39" y="5" width="5" height="3" class="eye-angry" />
+                    <rect x="35" y="7" width="4" height="3" class="eye-angry" />
+                  </g>
+                  <rect x="9" y="10" width="10" height="6" class="eye-angry" />
+                  <rect x="37" y="10" width="10" height="6" class="eye-angry" />
+                  <rect x="19" y="20" width="4" height="3" class="eye-angry" />
+                  <rect x="23" y="18" width="10" height="3" class="eye-angry" />
+                  <rect x="33" y="20" width="4" height="3" class="eye-angry" />
+                </g>
+
+                <!-- 哀 · 扫描线委屈滴泪 (sad) -->
+                <g class="face-mood face-sad">
+                  <rect x="9" y="8" width="9" height="7" class="eye-sad" />
+                  <rect x="7" y="10" width="2" height="5" class="eye-sad" />
+                  <rect x="11" y="9" width="3" height="2" class="eye-shine" />
+                  <rect x="38" y="8" width="9" height="7" class="eye-sad" />
+                  <rect x="47" y="10" width="2" height="5" class="eye-sad" />
+                  <rect x="40" y="9" width="3" height="2" class="eye-shine" />
+                  <g class="robot-teardrop">
+                    <rect x="44" y="16" width="3" height="4" class="eye-sad" />
+                    <rect x="45" y="20" width="2" height="2" class="eye-sad" />
+                  </g>
+                  <rect x="4" y="16" width="5" height="2" class="robot-blush-px" />
+                  <rect x="47" y="16" width="5" height="2" class="robot-blush-px" />
+                  <rect x="22" y="19" width="12" height="3" class="eye-sad" />
+                  <rect x="19" y="21" width="3" height="3" class="eye-sad" />
+                  <rect x="34" y="21" width="3" height="3" class="eye-sad" />
+                </g>
+
+                <!-- 乐 · 扫描线闪烁星星眼 (joy) -->
+                <g class="face-mood face-joy">
+                  <g class="robot-star-left">
+                    <rect x="12" y="3" width="4" height="12" class="eye-joy" />
+                    <rect x="8" y="7" width="12" height="4" class="eye-joy" />
+                    <rect x="10" y="5" width="8" height="8" class="eye-joy" />
+                    <rect x="12" y="7" width="4" height="4" class="eye-shine" />
+                  </g>
+                  <g class="robot-star-right">
+                    <rect x="40" y="3" width="4" height="12" class="eye-joy" />
+                    <rect x="36" y="7" width="12" height="4" class="eye-joy" />
+                    <rect x="38" y="5" width="8" height="8" class="eye-joy" />
+                    <rect x="40" y="7" width="4" height="4" class="eye-shine" />
+                  </g>
+                  <rect x="3" y="16" width="5" height="3" class="robot-blush-px" />
+                  <rect x="48" y="16" width="5" height="3" class="robot-blush-px" />
+                  <rect x="19" y="17" width="18" height="3" class="eye-joy" />
+                  <rect x="22" y="20" width="12" height="3" class="eye-joy" />
+                </g>
+              </svg>
+            </div>
+            <div class="robot-marquee">
+              <div class="robot-marquee-track">
+                <span id="robotMarqueeA" class="robot-marquee-item">💤 空空如也 · 双击 Ctrl 记一笔~</span>
+                <span id="robotMarqueeB" class="robot-marquee-item" aria-hidden="true">💤 空空如也 · 双击 Ctrl 记一笔~</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第二段：44×5px 深色显示器底座颈部（切出明显阶梯凹槽） -->
+        <div class="crt-neck" aria-hidden="true"></div>
+
+        <!-- 第三段：96×24px 宽卧式主机箱底座（左侧散热格栅 + LED 灯，右侧 3.5 寸软盘吸票槽） -->
+        <div class="crt-base" aria-hidden="true">
+          <div class="crt-base-left">
+            <span class="crt-vents"><i></i><i></i><i></i></span>
+            <div class="crt-leds">
+              <span class="crt-led crt-led-power"></span>
+              <span class="crt-led crt-led-disk"></span>
+            </div>
+          </div>
+          <div class="crt-floppy">
+            <div class="orb-hood"></div>
+            <div class="orb-slot"></div>
+          </div>
+        </div>
+
+        <span id="orbBadge" class="orb-badge empty" aria-label="待办计数">0</span>
+
+        <button
+          type="button"
+          id="mbGearBtn"
+          class="mb-gear-btn"
+          aria-label="打开设置中心"
+          title="打开设置中心（快捷键 / 主题 / 声音 / 小票格式）"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <section id="stagingZone" class="staging-zone" aria-label="悬停确认小票队列"></section>
+
+    <!-- 隐藏式窄条出纸轴：收起态完全隐形，展开态 248×14px（内置 238×4px 出纸缝） -->
+    <div id="mbHistoryBasket" class="mb-history-basket" aria-hidden="true">
+      <div class="mb-exit-slot"></div>
+    </div>
+
+    <!-- 连续长卷小票舞台（298px 宽，0px 轴纸对齐，零侧边栏抽屉） -->
+    <section id="mbRollStage" class="mb-roll-stage" aria-label="Continuous receipt roll">
+      <div id="mbRollMover" class="mb-roll-mover">
+        <div id="mbRollScroll" class="mb-roll-scroll">
+          <div id="paperLeftTabs" class="paper-left-tabs" role="tablist" aria-label="分类书签">
+            <button type="button" class="paper-tab-btn active" data-tab="pending" role="tab" aria-selected="true">
+              <span class="paper-tab-dot dot-pending"></span>待办<small>0</small>
+            </button>
+            <button type="button" class="paper-tab-btn" data-tab="doing" role="tab" aria-selected="false">
+              <span class="paper-tab-dot dot-doing"></span>进行中<small>0</small>
+            </button>
+            <button type="button" class="paper-tab-btn" data-tab="done" role="tab" aria-selected="false">
+              <span class="paper-tab-dot dot-done"></span>已完成<small>0</small>
+            </button>
+            <button type="button" class="paper-tab-btn" data-tab="all" role="tab" aria-selected="false">
+              <span class="paper-tab-dot dot-all"></span>全部<small>0</small>
+            </button>
+          </div>
+          <div id="continuousPaper" class="continuous-paper">
+            <div class="roll-empty">暂无小票记录</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./index.js" defer></script>
+</body>
+</html>
