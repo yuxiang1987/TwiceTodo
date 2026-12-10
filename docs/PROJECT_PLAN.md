@@ -252,6 +252,18 @@ flowchart TD
 
 ---
 
+### 3.9 P8 · 品牌视觉与独立官网期（Brand Identity & Official Website）—— *未来对外发布与品牌化阶段*
+
+> **目标**：为产品确立正式品牌名与专属图标体系，并独立开发上线产品官网，形成完整的对外下载、演示与传播阵地。
+
+- **核心任务清单**：
+  1. **[Pod 01 × Pod 05 · `P8-T01` 产品正式命名与全套应用图标设计]** 确定正式中英文品牌名称、Slogan 与 90s 复古像素风品牌规范；设计并导出多分辨率应用图标（Windows `.ico`、macOS `.icns`、系统托盘图标、社交分享 OG 图），配置进 `electron-builder.yml` 与 `package.json`（一并闭环 `BUG-P5-002` 缺失 `author` 与 `BUG-P5-003` 默认 Electron 图标提示）。
+  2. **[Pod 01 × Pod 02 · `P8-T02` 独立产品官网设计与开发部署]** 独立搭建并部署产品官方网站，延续 90s Retro Pixel OS 视觉风格，包含：首屏可交互热敏小票/像素电脑体验区、核心卖点与动图展示、Obsidian 分区同步演示、对接 GitHub Releases 的多平台安装包直链下载（含 SHA-256 校验与系统要求说明）及版本更新日志，完整适配桌面端与移动端。
+- **准出标准（Brand & Website Gate）**：
+  - 正式图标成功打入 Windows/macOS 安装包且零 `default Electron icon` 告警；独立官网在线可访问、下载链接指向最新 Release、桌面与移动端排版无错位，经 `design-lead` 与 `frontend-lead` 签发 `[PASS]`。
+
+---
+
 ## 4. 关键技术风险与应对预案矩阵
 
 | 风险等级 | 风险项描述 | 触发阶段 | 工程缓解与兜底方案 |

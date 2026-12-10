@@ -3,7 +3,7 @@
   "project": {
     "name": "灵动小票待办（Desk Receipt Todo）",
     "version": "1.0.0-plan",
-    "updatedAt": "2026-12-10T15:39:17.442Z",
+    "updatedAt": "2026-12-10T17:15:32.134Z",
     "currentPhaseId": "P5",
     "references": {
       "charter": "AGENTS.md",
@@ -173,6 +173,23 @@
       ],
       "goal": "在不影响本地 0 延迟真相源的前提下，落地 Obsidian 本地单向同步、90s 复古小票卡片导出与飞书 Webhook 轻量推送三大出口能力。",
       "exitCriteria": "三项出口功能单测 100% 通过、弱网/目录离线零崩溃不阻塞主心流，经对应 Lead 签发 [PASS]。"
+    },
+    {
+      "id": "P8",
+      "code": "P8",
+      "name": "品牌视觉与独立官网期（Brand Identity & Official Website）",
+      "category": "pm_added",
+      "dayRange": "未来规划",
+      "durationDays": 4,
+      "status": "pending",
+      "acceptedAt": null,
+      "gateLeads": [
+        "design-lead",
+        "frontend-lead",
+        "qa-release-lead"
+      ],
+      "goal": "完成产品正式命名与专属应用图标体系（.ico / .icns / 托盘图标），并独立开发部署 90s 复古像素风产品官方网站与下载页。",
+      "exitCriteria": "正式图标打入双端安装包零默认图标告警；独立官网正式上线可访问、支持多端适配与最新 Release 下载，经 design-lead 与 frontend-lead 签发 [PASS]。"
     }
   ],
   "tasks": [
@@ -1510,6 +1527,62 @@
       "dod": "仅允许 https://open.feishu.cn / open.larksuite.com Webhook URL，弱网/超时绝不阻塞主进程与渲染层，单测 100% 通过。",
       "completedAt": null,
       "signOff": null
+    },
+    {
+      "id": "P8-T01",
+      "phaseId": "P8",
+      "title": "产品正式命名与全套应用图标设计（.ico / .icns / 托盘图标）",
+      "summary": "确定产品正式中英文品牌名称、Slogan 与 90s 复古像素视觉识别规范，产出 Windows .ico、macOS .icns、托盘图标与社交分享 OG 图，并接入 electron-builder.yml 与 package.json（闭环 BUG-P5-002 / BUG-P5-003）。",
+      "pod": "Pod 01 × Pod 05",
+      "specialists": [
+        "skeuomorphic-ui-designer",
+        "build-packaging-engineer"
+      ],
+      "leads": [
+        "design-lead",
+        "qa-release-lead"
+      ],
+      "dependsOn": [
+        "P5-T01"
+      ],
+      "critical": false,
+      "status": "pending",
+      "deliverables": [
+        "build/icons/icon.ico",
+        "build/icons/icon.icns",
+        "build/icons/icon-512.png",
+        "electron-builder.yml",
+        "package.json"
+      ],
+      "dod": "品牌名与图标规范定稿；重新打包 Windows/macOS 安装包时不再出现 default Electron icon 或 author is missed 警告，桌面快捷方式、任务栏与托盘图标清晰一致。",
+      "completedAt": null,
+      "signOff": null
+    },
+    {
+      "id": "P8-T02",
+      "phaseId": "P8",
+      "title": "独立产品官网设计与开发部署",
+      "summary": "独立开发并部署 90s 复古像素风产品官方网站，包含首屏交互式热敏小票/像素电脑体验区、核心功能亮点、Obsidian 同步展示、对接 GitHub Releases 的多平台安装包直链下载与更新日志，适配桌面端与移动端。",
+      "pod": "Pod 01 × Pod 02",
+      "specialists": [
+        "skeuomorphic-ui-designer",
+        "receipt-markdown-engineer"
+      ],
+      "leads": [
+        "design-lead",
+        "frontend-lead"
+      ],
+      "dependsOn": [
+        "P8-T01"
+      ],
+      "critical": false,
+      "status": "pending",
+      "deliverables": [
+        "website/"
+      ],
+      "dod": "独立官网构建零报错并上线可访问，桌面/移动端响应式排版无错位，下载按钮准确指向 GitHub Releases 最新安装包，经 design-lead 与 frontend-lead 签发 PASS。",
+      "completedAt": null,
+      "signOff": null
     }
   ],
   "history": [
@@ -1914,6 +1987,12 @@
       "action": "ACCEPT_TASK",
       "actor": "desktop-lead, frontend-lead",
       "detail": "任务 P7-T01 评审结论 [PASS]：完成 Obsidian 本地 Markdown 单向镜像同步（每日日记锚点无损更新 / 独立卡片 Dataview YAML）、三重安全防线阻断渲染进程任意路径注入、投递/改状态/打钩非阻塞自动同步与 90s 通用设置卡片；typecheck/build(80.7ms)/vitest(24 文件 301 用例) 100% 绿灯，desktop-lead 与 frontend-lead 双签 PASS。"
+    },
+    {
+      "timestamp": "2026-12-11T01:15:00+08:00",
+      "action": "PLAN_UPDATED",
+      "actor": "chief-coordinator",
+      "detail": "新增未来规划阶段 P8（品牌视觉与独立官网期），登记 P8-T01（产品正式命名与全套应用图标设计）与 P8-T02（独立产品官网设计与开发部署）两项任务。"
     }
   ]
 }
