@@ -215,6 +215,8 @@ export function buildDemoSeedState(nowMs = Date.now()) {
       muted: false,
       soundPack: "typewriter",
       mailboxHotkey: "Alt",
+      captureHotkey: "DoubleCtrl",
+      mailboxCustomHotkey: "",
       openAtLogin: false,
       receiptFormat: {
         showCreatedAt: true,
@@ -230,6 +232,12 @@ export function buildDemoSeedState(nowMs = Date.now()) {
         displayId: null,
         normX: 0.94,
         normY: 0.08,
+      },
+      obsidianSync: {
+        enabled: false,
+        vaultDir: "",
+        mode: "daily",
+        dailyHeading: "## 🧾 桌面小票",
       },
     },
     draft: {

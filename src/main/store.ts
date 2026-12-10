@@ -17,9 +17,13 @@ import path from "node:path";
 import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_BRAND_TEXT,
+  DEFAULT_CAPTURE_HOTKEY,
+  DEFAULT_OBSIDIAN_DAILY_HEADING,
   DEFAULT_VOLUME,
+  isValidCustomHotkey,
   MAILBOX_HOTKEY_MODS,
   MAX_BRAND_TEXT_LENGTH,
+  OBSIDIAN_SYNC_MODES,
   PAPER_THEME_IDS,
   ROLL_TAB_IDS,
   SOUND_PACK_IDS,
@@ -31,6 +35,8 @@ import {
   type DraftState,
   type MailboxDockAnchor,
   type MailboxHotkeyMod,
+  type ObsidianSyncConfig,
+  type ObsidianSyncMode,
   type PaperThemeId,
   type PersistedStoreSchemaV1,
   type ReceiptFormatConfig,
@@ -211,6 +217,15 @@ export function createDefaultMailboxDock(): MailboxDockAnchor {
   };
 }
 
+export function createDefaultObsidianSync(): ObsidianSyncConfig {
+  return {
+    enabled: false,
+    vaultDir: "",
+    mode: "daily",
+    dailyHeading: DEFAULT_OBSIDIAN_DAILY_HEADING,
+  };
+}
+
 export function createDefaultSettings(): AppSettings {
   return {
     theme: "mint",
@@ -218,9 +233,12 @@ export function createDefaultSettings(): AppSettings {
     muted: false,
     soundPack: "typewriter",
     mailboxHotkey: "Alt",
+    captureHotkey: DEFAULT_CAPTURE_HOTKEY,
+    mailboxCustomHotkey: "",
     openAtLogin: false,
     receiptFormat: createDefaultReceiptFormat(),
     mailboxDock: createDefaultMailboxDock(),
+    obsidianSync: createDefaultObsidianSync(),
   };
 }
 
@@ -279,8 +297,35 @@ function sanitizeMailboxDock(raw: unknown, base: MailboxDockAnchor): MailboxDock
   };
 }
 
+function sanitizeObsidianDailyHeading(raw: unknown, fallback: string): string {
+  if (typeof raw !== "string") {
+    return fallback;
+  }
+  const cleaned = raw.replace(/[\r\n]/g, " ").trim().slice(0, 64);
+  return cleaned.length > 0 ? cleaned : fallback;
+}
+
+function sanitizeObsidianSync(
+  raw: unknown,
+  base: ObsidianSyncConfig = createDefaultObsidianSync()
+): ObsidianSyncConfig {
+  const obj = isPlainObject(raw) ? raw : {};
+  const vaultDir =
+    typeof obj.vaultDir === "string" ? obj.vaultDir.replace(/[\r\n]/g, "").trim() : base.vaultDir;
+  return {
+    enabled: typeof obj.enabled === "boolean" ? obj.enabled : base.enabled,
+    vaultDir,
+    mode: isOneOf<ObsidianSyncMode>(obj.mode, OBSIDIAN_SYNC_MODES) ? obj.mode : base.mode,
+    dailyHeading:
+      "dailyHeading" in obj
+        ? sanitizeObsidianDailyHeading(obj.dailyHeading, DEFAULT_OBSIDIAN_DAILY_HEADING)
+        : sanitizeObsidianDailyHeading(base.dailyHeading, DEFAULT_OBSIDIAN_DAILY_HEADING),
+  };
+}
+
 function sanitizeSettings(raw: unknown, base = createDefaultSettings()): AppSettings {
   const obj = isPlainObject(raw) ? raw : {};
+  const baseObsidian = base.obsidianSync ?? createDefaultObsidianSync();
   return {
     theme: isOneOf<ThemeId>(obj.theme, THEME_IDS) ? obj.theme : base.theme,
     volume: "volume" in obj ? sanitizeVolume(obj.volume) : base.volume,
@@ -289,9 +334,19 @@ function sanitizeSettings(raw: unknown, base = createDefaultSettings()): AppSett
     mailboxHotkey: isOneOf<MailboxHotkeyMod>(obj.mailboxHotkey, MAILBOX_HOTKEY_MODS)
       ? obj.mailboxHotkey
       : base.mailboxHotkey,
+    captureHotkey: isValidCustomHotkey(obj.captureHotkey, false)
+      ? obj.captureHotkey.trim()
+      : (base.captureHotkey ?? DEFAULT_CAPTURE_HOTKEY),
+    mailboxCustomHotkey:
+      obj.mailboxCustomHotkey === ""
+        ? ""
+        : isValidCustomHotkey(obj.mailboxCustomHotkey, true)
+          ? obj.mailboxCustomHotkey.trim()
+          : (base.mailboxCustomHotkey ?? ""),
     openAtLogin: "openAtLogin" in obj ? Boolean(obj.openAtLogin) : base.openAtLogin,
     receiptFormat: sanitizeReceiptFormat(obj.receiptFormat, base.receiptFormat),
     mailboxDock: sanitizeMailboxDock(obj.mailboxDock, base.mailboxDock),
+    obsidianSync: sanitizeObsidianSync(obj.obsidianSync, baseObsidian),
   };
 }
 
@@ -386,6 +441,7 @@ function cloneSettings(settings: AppSettings): AppSettings {
     ...settings,
     receiptFormat: { ...settings.receiptFormat },
     mailboxDock: { ...settings.mailboxDock },
+    obsidianSync: { ...(settings.obsidianSync ?? createDefaultObsidianSync()) },
   };
 }
 
@@ -911,6 +967,18 @@ export class ReceiptStore {
   }
 
   public updateSettings(patch: SettingsUpdatePatch): AppSettings {
+    const currentObsidian = this.data.settings.obsidianSync ?? createDefaultObsidianSync();
+    let nextObsidianRaw: ObsidianSyncConfig = currentObsidian;
+    if (patch.obsidianSync) {
+      const { vaultDir: rawVaultDir, ...restObsidian } = patch.obsidianSync as Partial<ObsidianSyncConfig>;
+      nextObsidianRaw = {
+        ...currentObsidian,
+        ...restObsidian,
+        // 安全红线：settings:update 仅允许清空为 ""，严禁接受渲染进程传入的任意磁盘路径
+        vaultDir: rawVaultDir === "" ? "" : currentObsidian.vaultDir,
+      };
+    }
+
     const mergedRaw: Record<string, unknown> = {
       ...this.data.settings,
       ...patch,
@@ -921,6 +989,7 @@ export class ReceiptStore {
           }
         : this.data.settings.receiptFormat,
       mailboxDock: this.data.settings.mailboxDock,
+      obsidianSync: nextObsidianRaw,
     };
 
     this.data.settings = sanitizeSettings(mergedRaw, this.data.settings);
@@ -928,6 +997,35 @@ export class ReceiptStore {
     this.notify();
 
     return cloneSettings(this.data.settings);
+  }
+
+  /**
+   * 仅供主进程原生目录选择器（dialog.showOpenDialog）调用，安全写入 Obsidian Vault 目录。
+   */
+  public setObsidianVaultDir(
+    vaultDir: string,
+    options?: { autoEnable?: boolean }
+  ): AppStateSnapshot {
+    const currentObsidian = this.data.settings.obsidianSync ?? createDefaultObsidianSync();
+    const cleanedDir = vaultDir.replace(/[\r\n]/g, "").trim();
+    const nextObsidian = sanitizeObsidianSync(
+      {
+        ...currentObsidian,
+        vaultDir: cleanedDir,
+        enabled:
+          options?.autoEnable && cleanedDir.length > 0 ? true : currentObsidian.enabled,
+      },
+      currentObsidian
+    );
+
+    this.data.settings = {
+      ...this.data.settings,
+      obsidianSync: nextObsidian,
+    };
+    this.schedulePersist();
+    this.notify();
+
+    return this.getSnapshot();
   }
 
   public saveMailboxDock(anchor: MailboxDockAnchor): IpcInvokeMap["mailbox:save-dock"]["res"] {

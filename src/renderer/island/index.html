@@ -20,16 +20,6 @@
 
   <main id="islandRoot" class="island-wrap" data-face-mood="standby" aria-live="polite">
     <section id="islandCapsule" class="dynamic-island" data-hit-solid>
-      <!-- 左右图灵机齿孔纸带翼（绝对定位不占布局宽高） -->
-      <span class="turing-wing left" aria-hidden="true"></span>
-      <span class="turing-wing right" aria-hidden="true"></span>
-
-      <!-- 图灵机读写头四角 6×6px 醒目定位方块 -->
-      <span class="turing-corner tl" aria-hidden="true"></span>
-      <span class="turing-corner tr" aria-hidden="true"></span>
-      <span class="turing-corner bl" aria-hidden="true"></span>
-      <span class="turing-corner br" aria-hidden="true"></span>
-
       <div class="island-screen">
         <div class="island-left">
           <span class="island-led-ring" aria-hidden="true">
@@ -62,7 +52,7 @@
                 <rect x="6" y="9" width="6" height="1" class="island-eye-joy" />
                 <rect x="7" y="10" width="4" height="2" class="island-eye-joy" />
               </g>
-              <!-- IME 组字好奇专注 (composing) -->
+              <!-- IME 组字专注 (composing) -->
               <g class="island-mood island-mood-composing">
                 <rect x="3" y="3" width="3" height="4" class="island-eye-focus" />
                 <rect x="4" y="4" width="1" height="1" class="island-eye-shine" />
@@ -77,15 +67,17 @@
           <span class="island-eq" id="islandEq" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
-          <span id="islandStatus" class="island-title">准备出票 · 敲字即吐纸</span>
+          <span id="islandStatus" class="island-title">TODO.EXE · 敲字即吐纸</span>
         </div>
         <div class="island-right">
-          <span id="islandClock">--:--</span>
+          <span id="islandClock" class="island-clock">--:--</span>
+          <span class="island-win-btns" aria-hidden="true">
+            <span class="island-win-btn">_</span>
+            <span class="island-win-btn">×</span>
+          </span>
         </div>
       </div>
       <div id="islandSlot" class="island-slot-bar" aria-hidden="true"></div>
-      <!-- 底部读写头向下小三角指针（绝对定位，不占布局高度） -->
-      <span class="turing-pointer" aria-hidden="true"></span>
     </section>
 
     <section id="feederViewport" class="ticket-feeder-viewport" aria-label="Receipt feeder viewport"></section>

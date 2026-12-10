@@ -2,10 +2,10 @@
 
 - **机器可读唯一数据源（SSOT）**：[project-ledger.json](./project-ledger.json)
 - **台账管理技能与 CLI**：[.agents/skills/project-ledger/SKILL.md](../.agents/skills/project-ledger/SKILL.md)（通过 `ledger.mjs` 自动同步生成本文件，请勿手动改写状态错位）
-- **最近更新时间**：`2026-12-10T09:03:34.581Z`
+- **最近更新时间**：`2026-12-10T15:39:17.442Z`
 - **当前所处阶段**：**`P5`**
-- **全周期总进度**：`[█████████████████████░░░] 30/35 (85.7%)`（含立项架构基线）
-- **研发编码进度（P0~P6）**：`[████████████████████░░░░] 26/31 (83.9%)`
+- **全周期总进度**：`[████████████████████░░░░] 31/38 (81.6%)`（含立项架构基线）
+- **研发编码进度（P0~P6）**：`[███████████████████░░░░░] 27/34 (79.4%)`
 - **下一推荐执行任务**：**`P5-T03` · 真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta）**（当前正在进行中的活跃任务）
 
 ---
@@ -22,6 +22,7 @@
 | **P4** | 优化期（边缘自适应、竞态与性能打磨） | 必含核心阶段 | Day 18–21 | `4/4` | **✅ 已验收** | `design-lead`, `frontend-lead`, `desktop-lead` |
 | **P5** | 跨平台打包工程化与真机挂机内测期 | ★ PM风控新增 | Day 22–25 | `2/4` | **📍 当前所处** | `desktop-lead`, `qa-release-lead` |
 | **P6** | 验收期（红线终审与 v1.0 签字交付） | 必含核心阶段 | Day 26–28 | `0/3` | **⏳ 待启动** | `chief-coordinator`, `design-lead`, `frontend-lead`, `desktop-lead`, `data-lead`, `qa-release-lead` |
+| **P7** | 生态出口扩展期（v1.1 Connectors） | ★ PM风控新增 | v1.1 增量 | `1/3` | **📍 当前所处** | `desktop-lead`, `frontend-lead`, `data-lead` |
 
 ---
 
@@ -110,10 +111,21 @@
 | **`P6-T02`** | 五大职能组负责人对照 PRD 六大一票否决红线联合实机终审 | ★ 是 | `P6-T01` | Pod 01 ~ Pod 05 | `design-lead`, `frontend-lead`, `desktop-lead`, `data-lead`, `qa-release-lead` | ⬜ 待开始 | - |
 | **`P6-T03`** | 签发 v1.0.0 正式版 Release Tag 与交付物归档 | ★ 是 | `P6-T02` | Pod 00 × Pod 05 | `chief-coordinator`, `qa-release-lead` | ⬜ 待开始 | - |
 
+### P7 · 生态出口扩展期（v1.1 Connectors）（📍 当前所处 · `1/3`）
+> **阶段准出红线**：三项出口功能单测 100% 通过、弱网/目录离线零崩溃不阻塞主心流，经对应 Lead 签发 [PASS]。
+
+| 任务 ID | 任务名称 | 关键路径 | 前置依赖 | 主责组 | 收口 Lead | 当前状态 | 验收记录 |
+| :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- |
+| **`P7-T01`** | Obsidian 本地 Markdown 单向镜像同步（每日日记追加 / 独立卡片） | 并行 | `P5-T02` | Pod 04 × Pod 02 | `desktop-lead`, `frontend-lead` | ✅ 已完成 | `[PASS]` 完成 Obsidian 本地 Markdown 单向镜像同步（每日日记锚点无损更新 / 独立卡片 Dataview YAML）、三重安全防线阻断渲染进程任意路径注入、投递/改状态/打钩非阻塞自动同步与 90s 通用设置卡片；typecheck/build(80.7ms)/vitest(24 文件 301 用例) 100% 绿灯，desktop-lead 与 frontend-lead 双签 PASS。 |
+| **`P7-T02`** | 导出历史待办为 90s 复古像素小票卡片（单票存图/复制 + 今日结账单） | 并行 | `P7-T01` | Pod 01 × Pod 02 | `frontend-lead`, `design-lead` | ⬜ 待开始 | - |
+| **`P7-T03`** | 飞书自定义机器人 Webhook 轻量推送（小票推送 + 到期提醒推手机） | 并行 | `P7-T01` | Pod 03 × Pod 04 | `desktop-lead`, `data-lead` | ⬜ 待开始 | - |
+
 ---
 
 ## 三、最近台账变更审计日志（Audit Trail）
 
+- `2026-12-10T15:39:17.442Z` **[ACCEPT_TASK]** (`desktop-lead, frontend-lead`): 任务 P7-T01 评审结论 [PASS]：完成 Obsidian 本地 Markdown 单向镜像同步（每日日记锚点无损更新 / 独立卡片 Dataview YAML）、三重安全防线阻断渲染进程任意路径注入、投递/改状态/打钩非阻塞自动同步与 90s 通用设置卡片；typecheck/build(80.7ms)/vitest(24 文件 301 用例) 100% 绿灯，desktop-lead 与 frontend-lead 双签 PASS。
+- `2026-12-10T15:27:09.518Z` **[START_TASK]** (`chief-coordinator`): 启动任务 P7-T01（Obsidian 本地 Markdown 单向镜像同步（每日日记追加 / 独立卡片））。
 - `2026-12-10T09:03:34.581Z` **[START_TASK]** (`Pod 03 x Pod 05 (test-verification-engineer, window-clickthrough-engineer)`): 启动任务 P5-T03（真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta））。
 - `2026-12-10T08:58:37.928Z` **[ACCEPT_TASK]** (`desktop-lead`): 任务 P5-T02 评审结论 [PASS]：完成 HotkeyBridge 降级原因追踪与杀软拦截(ENOENT/EACCES/EPERM)1s内平滑降级、macOS辅助功能安全降级与activate自动重检拉起、跨平台静默自启零弹窗闭环、托盘与设置中心降级横幅联动及最小白名单IPC；desktop-lead红线评审PASS；typecheck/build/22测试文件272用例100%全绿。
 - `2026-12-10T08:49:47.148Z` **[START_TASK]** (`chief-coordinator`): 启动任务 P5-T02（无权限环境降级引导、杀软兼容性与开机静默自启实测）。
@@ -127,5 +139,3 @@
 - `2026-12-10T07:51:26.752Z` **[ACCEPT_TASK]** (`frontend-lead`): 任务 P4-T02 评审结论 [PASS]：E-02~E-05 加固闭环完成：灵动岛 65vh 上限+平滑滚底+IME 锚点视口夹紧+submitGen 防竞态；长卷步进 overflow 状态机+任意节/末节 .menu-open 92px 净空与滚动微调；多卡并发防提前隐身；高频连击/隐藏/beforeunload 零僵尸定时器。typecheck/build/19 files 233 tests 全绿。
 - `2026-12-10T07:45:19.657Z` **[START_TASK]** (`chief-coordinator`): 启动任务 P4-T02（高频极端连击防竞态与超长票面/末节菜单防裁切加固）。
 - `2026-12-10T07:31:55.387Z` **[ACCEPT_TASK]** (`frontend-lead, desktop-lead, design-lead`): 任务 P4-T01 评审结论 [PASS]：完成 >=6px 防吞点击与抓取偏移保持拖拽、主进程全链路 win.setBounds 跨异构 DPI 重锚定与离线主屏按比例回退、四象限 .align-left/.spit-up 全量镜像（0px 轴纸对齐与向上棘轮步进）。typecheck/build/test 100% 绿灯（18 test files, 223 tests passed），三组负责人全票 PASS。
-- `2026-12-10T07:24:07.353Z` **[START_TASK]** (`Pod 02 x Pod 03`): 启动任务 P4-T01（圆图标 >=6px 防吞点击拖拽、跨屏比例持久化与左/下边缘自适应镜像）。
-- `2026-12-10T07:13:23.866Z` **[ACCEPT_TASK]** (`chief-coordinator, design-lead`): 任务 P3-T03 评审结论 [PASS]：冻结 docs/DEMO_RUNBOOK.md §5《Demo 体验校准与优化期锁定清单》：锁定 9 项 Must-Fix (MF-01~09)、9 项 Polish (PL-01~09)、7 组 Keep 基线 (KP-01~07) 与 8 项 v1.1 Backlog (BL-01~08)，18 项校准项唯一主归属 P4-T04 且全量可量化；design-lead 独立复核与 chief-coordinator 终审双签 PASS；npm run typecheck / vitest (17文件206用例) / npm run build 100% 绿灯，src/与tests/零越界改动。

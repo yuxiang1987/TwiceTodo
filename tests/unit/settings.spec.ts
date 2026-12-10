@@ -524,16 +524,29 @@ function createMockBridge(
       if (channel === "settings:update") {
         const req = payload as IpcInvokeMap["settings:update"]["req"];
         const patch = req.patch;
+        const { obsidianSync: obsidianPatch, ...restPatch } = patch;
+        const currentObs = snapshot.settings.obsidianSync ?? {
+          enabled: false,
+          vaultDir: "",
+          mode: "daily" as const,
+          dailyHeading: "## 🧾 桌面小票",
+        };
         snapshot = {
           ...snapshot,
           settings: {
             ...snapshot.settings,
-            ...patch,
+            ...restPatch,
             receiptFormat: {
               ...snapshot.settings.receiptFormat,
               ...(patch.receiptFormat ?? {}),
             },
             mailboxDock: { ...snapshot.settings.mailboxDock },
+            obsidianSync: obsidianPatch
+              ? {
+                  ...currentObs,
+                  ...obsidianPatch,
+                }
+              : currentObs,
           },
         };
         return snapshot.settings as IpcInvokeMap[K]["res"];

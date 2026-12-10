@@ -12,7 +12,9 @@ import {
   type WebPreferences,
 } from "electron";
 import {
+  isValidCustomHotkey,
   MAILBOX_HOTKEY_MODS,
+  OBSIDIAN_SYNC_MODES,
   PAPER_THEME_IDS,
   ROLL_TAB_IDS,
   SOUND_PACK_IDS,
@@ -22,12 +24,15 @@ import {
   type DraftState,
   type MailboxDockAnchor,
   type MailboxHotkeyMod,
+  type ObsidianSyncConfig,
+  type ObsidianSyncMode,
   type PaperThemeId,
   type ReceiptFormatConfig,
   type RollTabId,
   type SoundPackId,
   type ThemeId,
   type TodoStatus,
+  type TodoTicket,
 } from "../shared/domain";
 import type {
   FlightPayload,
@@ -36,6 +41,8 @@ import type {
   IpcEventMap,
   IpcInvokeMap,
   IpcSendMap,
+  ObsidianPickDirResult,
+  ObsidianSyncResult,
   ScreenPoint,
   StoragePathInfo,
   StorageSwitchResult,
@@ -55,11 +62,16 @@ import {
   NON_RETRYABLE_SPAWN_CODES,
 } from "./hotkey-bridge";
 import {
+  removeTicketFromObsidian,
+  syncAllTicketsToObsidian,
+  syncTicketToObsidian,
+} from "./obsidian-sync";
+import {
   isSameStoragePath,
   resolveInitialDataDir,
   writeStorageConfig,
 } from "./storage-config";
-import { ReceiptStore } from "./store";
+import { createDefaultObsidianSync, ReceiptStore } from "./store";
 import {
   TrayController,
   type LoginItemAdapter,
@@ -291,6 +303,7 @@ const VALID_THEME_IDS = new Set<string>(THEME_IDS);
 const VALID_SOUND_PACK_IDS = new Set<string>(SOUND_PACK_IDS);
 const VALID_PAPER_THEME_IDS = new Set<string>(PAPER_THEME_IDS);
 const VALID_MAILBOX_HOTKEY_MODS = new Set<string>(MAILBOX_HOTKEY_MODS);
+const VALID_OBSIDIAN_SYNC_MODES = new Set<string>(OBSIDIAN_SYNC_MODES);
 
 type SettingsUpdatePatch = IpcInvokeMap["settings:update"]["req"]["patch"];
 
@@ -551,6 +564,13 @@ function parseSettingsUpdatePayload(payload: unknown): SettingsUpdatePatch | nul
   ) {
     patch.mailboxHotkey = raw.mailboxHotkey as MailboxHotkeyMod;
   }
+  if (isValidCustomHotkey(raw.captureHotkey, false)) {
+    patch.captureHotkey = raw.captureHotkey.trim();
+  }
+  if (raw.mailboxCustomHotkey === "" || isValidCustomHotkey(raw.mailboxCustomHotkey, true)) {
+    patch.mailboxCustomHotkey =
+      typeof raw.mailboxCustomHotkey === "string" ? raw.mailboxCustomHotkey.trim() : "";
+  }
   if (typeof raw.openAtLogin === "boolean") {
     patch.openAtLogin = raw.openAtLogin;
   }
@@ -584,6 +604,27 @@ function parseSettingsUpdatePayload(payload: unknown): SettingsUpdatePatch | nul
     }
     if (Object.keys(formatPatch).length > 0) {
       patch.receiptFormat = formatPatch;
+    }
+  }
+
+  if (isPlainRecord(raw.obsidianSync)) {
+    const obs = raw.obsidianSync;
+    const obsPatch: NonNullable<SettingsUpdatePatch["obsidianSync"]> = {};
+    if (typeof obs.enabled === "boolean") {
+      obsPatch.enabled = obs.enabled;
+    }
+    if (typeof obs.mode === "string" && VALID_OBSIDIAN_SYNC_MODES.has(obs.mode)) {
+      obsPatch.mode = obs.mode as ObsidianSyncMode;
+    }
+    if (typeof obs.dailyHeading === "string") {
+      obsPatch.dailyHeading = obs.dailyHeading;
+    }
+    // 安全红线：仅允许通过 settings:update 清空为 ""，严禁接收渲染进程传入的任意磁盘路径
+    if (obs.vaultDir === "") {
+      obsPatch.vaultDir = "";
+    }
+    if (Object.keys(obsPatch).length > 0) {
+      patch.obsidianSync = obsPatch;
     }
   }
 
@@ -704,6 +745,7 @@ export class MainAppController {
       }
       const res = this.store.createTicket(req);
       if (res.ok) {
+        this.syncTicketToObsidianAsync(res.ticket);
         this.dueScheduler.reschedule();
         this.cancelMailboxAutoHide();
         const wm = this.getWindowManager();
@@ -783,6 +825,9 @@ export class MainAppController {
       }
       const res = this.store.updateTicketStatus(req);
       if (res.ok) {
+        if (res.ticket) {
+          this.syncTicketToObsidianAsync(res.ticket);
+        }
         this.dueScheduler.reschedule();
         if (req.status === "done") {
           this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_DONE_MS);
@@ -799,11 +844,17 @@ export class MainAppController {
       ) {
         return { ok: false };
       }
+      const existingTicket = this.store
+        .getSnapshot()
+        .tickets.find((item) => item.id === payload.ticketId);
       this.cancelPendingStagingTimer(payload.ticketId);
       const res = this.store.deleteTicket({ ticketId: payload.ticketId });
       if (res.ok) {
         this.dueScheduler.reschedule();
         this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_SWALLOW_MS);
+        if (existingTicket) {
+          this.removeTicketFromObsidianAsync(existingTicket);
+        }
       }
       return res;
     });
@@ -835,10 +886,14 @@ export class MainAppController {
       ) {
         return { ok: false };
       }
-      return this.store.toggleTaskLine({
+      const res = this.store.toggleTaskLine({
         ticketId: payload.ticketId,
         lineIndex: payload.lineIndex,
       });
+      if (res.ok && res.ticket) {
+        this.syncTicketToObsidianAsync(res.ticket);
+      }
+      return res;
     });
 
     this.registerHandle("mailbox:save-dock", (_ev, payload) => {
@@ -926,6 +981,73 @@ export class MainAppController {
       if (typeof shell !== "undefined" && typeof shell.openPath === "function") {
         try {
           const errMsg = await shell.openPath(currentInfo.dataDir);
+          return { ok: errMsg === "" };
+        } catch {
+          return { ok: false };
+        }
+      }
+      return { ok: false };
+    });
+
+    this.registerHandle("obsidian:pick-dir", async (): Promise<ObsidianPickDirResult> => {
+      const currentObs =
+        this.store.getSnapshot().settings.obsidianSync ?? createDefaultObsidianSync();
+      const defaultPath =
+        currentObs.vaultDir.trim().length > 0
+          ? currentObs.vaultDir
+          : this.buildStoragePathInfo().dataDir;
+      const picked = await this.pickDirectoryDialog(
+        defaultPath,
+        "选择 Obsidian Vault 同步文件夹"
+      );
+      if (picked === null) {
+        return {
+          ok: false,
+          canceled: true,
+          vaultDir: currentObs.vaultDir,
+        };
+      }
+      try {
+        const resolved = path.resolve(picked);
+        mkdirSync(resolved, { recursive: true });
+        accessSync(resolved, fsConstants.W_OK);
+        this.store.setObsidianVaultDir(resolved, { autoEnable: true });
+        return {
+          ok: true,
+          vaultDir: resolved,
+        };
+      } catch {
+        return {
+          ok: false,
+          vaultDir: currentObs.vaultDir,
+        };
+      }
+    });
+
+    this.registerHandle("obsidian:sync-now", (): ObsidianSyncResult => {
+      const snapshot = this.store.getSnapshot();
+      const config = snapshot.settings.obsidianSync ?? createDefaultObsidianSync();
+      return syncAllTicketsToObsidian(snapshot.tickets, config);
+    });
+
+    this.registerHandle("obsidian:open-dir", async (): Promise<{ ok: boolean }> => {
+      const config =
+        this.store.getSnapshot().settings.obsidianSync ?? createDefaultObsidianSync();
+      const targetDir = config.vaultDir.trim();
+      if (targetDir.length === 0) {
+        return { ok: false };
+      }
+      if (this.openDirectoryFn) {
+        try {
+          const ok = await this.openDirectoryFn(targetDir);
+          return { ok: Boolean(ok) };
+        } catch {
+          return { ok: false };
+        }
+      }
+      if (typeof shell !== "undefined" && typeof shell.openPath === "function") {
+        try {
+          const errMsg = await shell.openPath(targetDir);
           return { ok: errMsg === "" };
         } catch {
           return { ok: false };
@@ -1168,7 +1290,54 @@ export class MainAppController {
     };
   }
 
+  private syncTicketToObsidianAsync(ticket: TodoTicket): void {
+    const config: ObsidianSyncConfig =
+      this.store.getSnapshot().settings.obsidianSync ?? createDefaultObsidianSync();
+    if (!config.enabled || config.vaultDir.trim().length === 0) {
+      return;
+    }
+    const ticketCopy: TodoTicket = { ...ticket };
+    const configCopy: ObsidianSyncConfig = { ...config };
+    queueMicrotask(() => {
+      if (this.disposed) {
+        return;
+      }
+      try {
+        syncTicketToObsidian(ticketCopy, configCopy);
+      } catch {
+        // 静默兜底，绝不中断主心流
+      }
+    });
+  }
+
+  private removeTicketFromObsidianAsync(ticket: TodoTicket): void {
+    const config: ObsidianSyncConfig =
+      this.store.getSnapshot().settings.obsidianSync ?? createDefaultObsidianSync();
+    if (!config.enabled || config.vaultDir.trim().length === 0) {
+      return;
+    }
+    const ticketCopy: TodoTicket = { ...ticket };
+    const configCopy: ObsidianSyncConfig = { ...config };
+    queueMicrotask(() => {
+      if (this.disposed) {
+        return;
+      }
+      try {
+        removeTicketFromObsidian(ticketCopy, configCopy);
+      } catch {
+        // 静默兜底，绝不中断主心流
+      }
+    });
+  }
+
   private async pickStorageDirectory(defaultPath: string): Promise<string | null> {
+    return this.pickDirectoryDialog(defaultPath, "选择数据存储文件夹");
+  }
+
+  private async pickDirectoryDialog(
+    defaultPath: string,
+    title: string
+  ): Promise<string | null> {
     if (this.pickDirectoryFn) {
       return await this.pickDirectoryFn(defaultPath);
     }
@@ -1179,7 +1348,7 @@ export class MainAppController {
       | BrowserWindow
       | undefined;
     const dialogOpts: Electron.OpenDialogOptions = {
-      title: "选择数据存储文件夹",
+      title,
       defaultPath,
       properties: ["openDirectory", "createDirectory"],
     };
@@ -1464,15 +1633,26 @@ function bootstrap(): void {
         if (next.mailboxHotkey !== prev.mailboxHotkey) {
           hotkeyBridge?.setMailboxHotkey(next.mailboxHotkey);
         }
+        if (next.captureHotkey !== prev.captureHotkey && next.captureHotkey) {
+          hotkeyBridge?.setCaptureHotkey(next.captureHotkey);
+        }
+        if (next.mailboxCustomHotkey !== prev.mailboxCustomHotkey) {
+          hotkeyBridge?.setMailboxCustomHotkey(next.mailboxCustomHotkey ?? "");
+        }
         if (next.openAtLogin !== prev.openAtLogin) {
           applyLoginItemSettings(next.openAtLogin);
         }
       },
     });
 
+    const initialSettings = store.getSnapshot().settings;
     hotkeyBridge = new HotkeyBridge({
-      mailboxHotkey: store.getSnapshot().settings.mailboxHotkey,
-      enableMailboxHotkey: false,
+      mailboxHotkey: initialSettings.mailboxHotkey,
+      ...(initialSettings.captureHotkey ? { captureHotkey: initialSettings.captureHotkey } : {}),
+      ...(initialSettings.mailboxCustomHotkey
+        ? { mailboxCustomHotkey: initialSettings.mailboxCustomHotkey }
+        : {}),
+      enableMailboxHotkey: true,
       onToggleInput: () => {
         controller?.toggleInputSession();
       },

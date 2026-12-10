@@ -216,14 +216,22 @@ export function mountMailboxWindow(): void {
   let rollOpenDelayGen = 0;
   let recentCelebrateUntil = 0;
   let celebrateTimer: ReturnType<typeof setTimeout> | null = null;
+  let recentCryUntil = 0;
+  let cryTimer: ReturnType<typeof setTimeout> | null = null;
+  let expressionTick = 0;
+  let expressionCycleTimer: ReturnType<typeof setInterval> | null = null;
 
   const ROBOT_CELEBRATE_MS = 3500;
+  const ROBOT_CRY_MS = 2800;
+  const ROBOT_EXPRESSION_CYCLE_MS = 7500;
 
   function syncRobotFace(now: number = Date.now()): void {
     const face = resolveRobotFaceState({
       tickets: allTickets,
       now,
       recentCelebrateUntil,
+      recentCryUntil,
+      expressionTick,
     });
     mailboxUnit.dataset.mood = face.mood;
     mailboxUnit.setAttribute("aria-label", face.ariaLabel);
@@ -232,6 +240,41 @@ export function mountMailboxWindow(): void {
     }
     if (robotMarqueeB) {
       robotMarqueeB.textContent = face.marqueeText;
+    }
+  }
+
+  function triggerRobotCry(): void {
+    const now = Date.now();
+    recentCryUntil = now + ROBOT_CRY_MS;
+    if (cryTimer !== null) {
+      clearTimeout(cryTimer);
+    }
+    cryTimer = setTimeout(() => {
+      cryTimer = null;
+      if (!disposed) {
+        syncRobotFace();
+      }
+    }, ROBOT_CRY_MS + 40);
+    syncRobotFace(now);
+  }
+
+  function startExpressionCycle(): void {
+    if (disposed || expressionCycleTimer !== null) {
+      return;
+    }
+    expressionCycleTimer = setInterval(() => {
+      if (disposed || !wasMailboxVisible) {
+        return;
+      }
+      expressionTick += 1;
+      syncRobotFace();
+    }, ROBOT_EXPRESSION_CYCLE_MS);
+  }
+
+  function stopExpressionCycle(): void {
+    if (expressionCycleTimer !== null) {
+      clearInterval(expressionCycleTimer);
+      expressionCycleTimer = null;
     }
   }
 
@@ -373,6 +416,19 @@ export function mountMailboxWindow(): void {
       });
   }
 
+  function commitDeleteTicket(ticketId: string): void {
+    if (!bridge) {
+      return;
+    }
+    void bridge
+      .invoke("ticket:delete", {
+        ticketId,
+      })
+      .catch(() => {
+        // 静默兜底
+      });
+  }
+
   function renderRollPaper(): void {
     syncRollTabsDom();
     if (!continuousPaper) {
@@ -422,6 +478,14 @@ export function mountMailboxWindow(): void {
         }
         renderRollPaper();
         commitTicketStatus(ticketId, nextStatus);
+      },
+      onDeleteTicket: (ticketId) => {
+        stampTransitions.cancel(ticketId);
+        openStatusMenuId = null;
+        sfx.tear();
+        triggerRobotCry();
+        renderRollPaper();
+        commitDeleteTicket(ticketId);
       },
       ...(receiptFormat !== undefined ? { receiptFormat } : {}),
     };
@@ -1279,10 +1343,13 @@ export function mountMailboxWindow(): void {
 
   function setMailboxVisibility(visible: boolean): void {
     if (!visible) {
+      stopExpressionCycle();
       abortAllDueRituals();
       resetRollVisualToClosed();
       clearMailboxTransientTimers();
       void sfx.suspend();
+    } else {
+      startExpressionCycle();
     }
     mailboxRoot.classList.toggle("is-open", visible);
     mailboxRoot.classList.toggle("visible", visible);
@@ -1549,6 +1616,14 @@ export function mountMailboxWindow(): void {
 
   window.addEventListener("beforeunload", () => {
     disposed = true;
+    if (expressionCycleTimer !== null) {
+      clearInterval(expressionCycleTimer);
+      expressionCycleTimer = null;
+    }
+    if (cryTimer !== null) {
+      clearTimeout(cryTimer);
+      cryTimer = null;
+    }
     abortAllDueRituals();
     clearMailboxTransientTimers();
     stampTransitions.cancelAll();

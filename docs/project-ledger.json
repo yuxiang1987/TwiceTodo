@@ -3,7 +3,7 @@
   "project": {
     "name": "灵动小票待办（Desk Receipt Todo）",
     "version": "1.0.0-plan",
-    "updatedAt": "2026-12-10T09:03:34.581Z",
+    "updatedAt": "2026-12-10T15:39:17.442Z",
     "currentPhaseId": "P5",
     "references": {
       "charter": "AGENTS.md",
@@ -156,6 +156,23 @@
       ],
       "goal": "跑通全量 Vitest 单测与 Playwright 几何红线自动化硬断言，五大职能组 Lead 对照 PRD 六大否决项实机终审签字。",
       "exitCriteria": "自动化测试 100% 绿灯；五大组 *-lead 全票签发 [PASS]，正式打标交付 v1.0.0。"
+    },
+    {
+      "id": "P7",
+      "code": "P7",
+      "name": "生态出口扩展期（v1.1 Connectors）",
+      "category": "pm_added",
+      "dayRange": "v1.1 增量",
+      "durationDays": 3,
+      "status": "in_progress",
+      "acceptedAt": null,
+      "gateLeads": [
+        "desktop-lead",
+        "frontend-lead",
+        "data-lead"
+      ],
+      "goal": "在不影响本地 0 延迟真相源的前提下，落地 Obsidian 本地单向同步、90s 复古小票卡片导出与飞书 Webhook 轻量推送三大出口能力。",
+      "exitCriteria": "三项出口功能单测 100% 通过、弱网/目录离线零崩溃不阻塞主心流，经对应 Lead 签发 [PASS]。"
     }
   ],
   "tasks": [
@@ -1402,6 +1419,97 @@
       "dod": "v1.0.0 交付物齐套归档，项目全阶段状态置为 accepted。",
       "completedAt": null,
       "signOff": null
+    },
+    {
+      "id": "P7-T01",
+      "phaseId": "P7",
+      "title": "Obsidian 本地 Markdown 单向镜像同步（每日日记追加 / 独立卡片）",
+      "summary": "在通用设置新增 Obsidian 同步目录原生选择与开关，支持按天追加至 YYYY-MM-DD.md（带 <!-- drt:id --> 锚点增量更新状态与子任务）与每票独立 .md 文件（含 YAML frontmatter），并支持一键全量同步。",
+      "pod": "Pod 04 × Pod 02",
+      "specialists": [
+        "storage-sync-engineer",
+        "input-typewriter-engineer"
+      ],
+      "leads": [
+        "desktop-lead",
+        "frontend-lead"
+      ],
+      "dependsOn": [
+        "P5-T02"
+      ],
+      "critical": false,
+      "status": "done",
+      "deliverables": [
+        "src/main/obsidian-sync.ts",
+        "src/renderer/settings/index.html",
+        "tests/unit/obsidian-sync.spec.ts"
+      ],
+      "dod": "单测覆盖每日日记锚点插入/更新、独立文件 frontmatter 生成、中文路径与目录离线 0 崩溃兜底，设置中心可原生选目录、切模式、一键同步。",
+      "completedAt": "2026-12-10T15:39:17.442Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "desktop-lead",
+          "frontend-lead"
+        ],
+        "note": "完成 Obsidian 本地 Markdown 单向镜像同步（每日日记锚点无损更新 / 独立卡片 Dataview YAML）、三重安全防线阻断渲染进程任意路径注入、投递/改状态/打钩非阻塞自动同步与 90s 通用设置卡片；typecheck/build(80.7ms)/vitest(24 文件 301 用例) 100% 绿灯，desktop-lead 与 frontend-lead 双签 PASS。",
+        "reviewedAt": "2026-12-10T15:39:17.442Z"
+      },
+      "startedAt": "2026-12-10T15:27:09.518Z"
+    },
+    {
+      "id": "P7-T02",
+      "phaseId": "P7",
+      "title": "导出历史待办为 90s 复古像素小票卡片（单票存图/复制 + 今日结账单）",
+      "summary": "纯本地 Canvas/SVG 转 2x 高清 PNG，在连续长卷每节小票菜单增加导出卡片（复制剪贴板/存 PNG），并支持一键导出今日复盘结账单长票。",
+      "pod": "Pod 01 × Pod 02",
+      "specialists": [
+        "receipt-markdown-engineer",
+        "skeuomorphic-ui-designer"
+      ],
+      "leads": [
+        "frontend-lead",
+        "design-lead"
+      ],
+      "dependsOn": [
+        "P7-T01"
+      ],
+      "critical": false,
+      "status": "pending",
+      "deliverables": [
+        "src/renderer/common/receipt-export.ts",
+        "tests/unit/receipt-export.spec.ts"
+      ],
+      "dod": "零重型第三方截图依赖，单票与今日结账单均可在 100ms 内生成 2x 高清 90s 像素小票 PNG 并支持一键复制剪贴板。",
+      "completedAt": null,
+      "signOff": null
+    },
+    {
+      "id": "P7-T03",
+      "phaseId": "P7",
+      "title": "飞书自定义机器人 Webhook 轻量推送（小票推送 + 到期提醒推手机）",
+      "summary": "在通用设置配置飞书群机器人 Webhook URL 与连通测试，支持投递/手动推送飞书消息卡片及待办到期同步推送手机提醒。",
+      "pod": "Pod 03 × Pod 04",
+      "specialists": [
+        "storage-sync-engineer",
+        "global-hook-os-engineer"
+      ],
+      "leads": [
+        "desktop-lead",
+        "data-lead"
+      ],
+      "dependsOn": [
+        "P7-T01"
+      ],
+      "critical": false,
+      "status": "pending",
+      "deliverables": [
+        "src/main/feishu-webhook.ts",
+        "tests/unit/feishu-webhook.spec.ts"
+      ],
+      "dod": "仅允许 https://open.feishu.cn / open.larksuite.com Webhook URL，弱网/超时绝不阻塞主进程与渲染层，单测 100% 通过。",
+      "completedAt": null,
+      "signOff": null
     }
   ],
   "history": [
@@ -1794,6 +1902,18 @@
       "action": "START_TASK",
       "actor": "Pod 03 x Pod 05 (test-verification-engineer, window-clickthrough-engineer)",
       "detail": "启动任务 P5-T03（真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta））。"
+    },
+    {
+      "timestamp": "2026-12-10T15:27:09.518Z",
+      "action": "START_TASK",
+      "actor": "chief-coordinator",
+      "detail": "启动任务 P7-T01（Obsidian 本地 Markdown 单向镜像同步（每日日记追加 / 独立卡片））。"
+    },
+    {
+      "timestamp": "2026-12-10T15:39:17.442Z",
+      "action": "ACCEPT_TASK",
+      "actor": "desktop-lead, frontend-lead",
+      "detail": "任务 P7-T01 评审结论 [PASS]：完成 Obsidian 本地 Markdown 单向镜像同步（每日日记锚点无损更新 / 独立卡片 Dataview YAML）、三重安全防线阻断渲染进程任意路径注入、投递/改状态/打钩非阻塞自动同步与 90s 通用设置卡片；typecheck/build(80.7ms)/vitest(24 文件 301 用例) 100% 绿灯，desktop-lead 与 frontend-lead 双签 PASS。"
     }
   ]
 }

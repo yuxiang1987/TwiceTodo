@@ -18,6 +18,7 @@ export interface RenderRollOptions {
   readonly stampingIds?: ReadonlySet<string>;
   readonly onToggleStatusMenu?: (ticketId: string) => void;
   readonly onSelectStatus?: (ticketId: string, nextStatus: TodoStatus) => void;
+  readonly onDeleteTicket?: (ticketId: string) => void;
 }
 
 const STATUS_META_MAP: Readonly<Record<TodoStatus, StatusMeta>> = Object.freeze({
@@ -269,6 +270,18 @@ export function createReceiptSegmentNode(
     });
     statusMenu.appendChild(menuItem);
   }
+
+  const deleteItem = doc.createElement("button");
+  deleteItem.type = "button";
+  deleteItem.className = "seg-menu-item danger";
+  deleteItem.setAttribute("role", "menuitem");
+  deleteItem.setAttribute("data-action", "delete");
+  deleteItem.textContent = "✕ 撕掉此节";
+  deleteItem.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    options.onDeleteTicket?.(ticket.id);
+  });
+  statusMenu.appendChild(deleteItem);
 
   statusBox.append(statusBtn, statusMenu);
   head.append(meta, statusBox);

@@ -18,14 +18,18 @@
       aria-labelledby="settingsTitle"
     >
       <header class="panel-top-band">
-        <h3 id="settingsTitle">⚙️ 桌面小票机 · 设置中心</h3>
-        <button
-          type="button"
-          class="close-btn"
-          id="btnCloseSettings"
-          aria-label="关闭设置中心"
-          title="关闭 (Esc)"
-        >✕</button>
+        <h3 id="settingsTitle">⚙️ DESK RECEIPT · 设置中心</h3>
+        <div class="win95-controls">
+          <span class="win95-btn win95-deco" aria-hidden="true">_</span>
+          <span class="win95-btn win95-deco" aria-hidden="true">□</span>
+          <button
+            type="button"
+            class="close-btn win95-btn win95-close"
+            id="btnCloseSettings"
+            aria-label="关闭设置中心"
+            title="关闭 (Esc)"
+          >×</button>
+        </div>
       </header>
 
       <div
@@ -78,7 +82,7 @@
       </nav>
 
       <div class="settings-body">
-        <!-- Tab 1：通用设置（双栏紧凑布局） -->
+        <!-- Tab 1：通用设置（双栏紧凑布局 · 唯一 90s Retro Pixel 视觉体系） -->
         <div
           class="settings-tab-panel"
           id="panelGeneral"
@@ -86,44 +90,24 @@
           role="tabpanel"
           aria-labelledby="tabGeneral"
         >
-          <!-- 左栏：统一色调 + 快捷键与系统 -->
+          <!-- 左栏：快捷键与系统 + 数据存储路径（隐藏旧版多主题选择器以兼容历史脚本/单测） -->
           <div class="set-col">
-            <div class="set-card">
+            <div class="set-card" hidden>
               <div class="set-card-title">
-                <span>🎨 全套统一色调</span>
+                <span>🎨 90s Retro Pixel</span>
               </div>
-              <div class="theme-grid" id="themeGrid" role="group" aria-label="全套统一色调">
+              <div class="theme-grid" id="themeGrid" role="group" aria-label="全套统一色调" hidden>
                 <button type="button" class="theme-pill active" data-theme-pick="mint" aria-pressed="true">
-                  <span class="theme-swatch" aria-hidden="true">
-                    <i class="swatch-dot swatch-mint-1"></i>
-                    <i class="swatch-dot swatch-mint-2"></i>
-                    <i class="swatch-dot swatch-mint-3"></i>
-                  </span>
-                  <span class="theme-name">薄荷搪瓷</span>
+                  <span class="theme-name">90s Retro</span>
                 </button>
                 <button type="button" class="theme-pill" data-theme-pick="braun" aria-pressed="false">
-                  <span class="theme-swatch" aria-hidden="true">
-                    <i class="swatch-dot swatch-braun-1"></i>
-                    <i class="swatch-dot swatch-braun-2"></i>
-                    <i class="swatch-dot swatch-braun-3"></i>
-                  </span>
-                  <span class="theme-name">博朗暖灰</span>
+                  <span class="theme-name">90s Retro</span>
                 </button>
                 <button type="button" class="theme-pill" data-theme-pick="obsidian" aria-pressed="false">
-                  <span class="theme-swatch" aria-hidden="true">
-                    <i class="swatch-dot swatch-obsidian-1"></i>
-                    <i class="swatch-dot swatch-obsidian-2"></i>
-                    <i class="swatch-dot swatch-obsidian-3"></i>
-                  </span>
-                  <span class="theme-name">暗曜黑金</span>
+                  <span class="theme-name">90s Retro</span>
                 </button>
                 <button type="button" class="theme-pill" data-theme-pick="chomp" aria-pressed="false">
-                  <span class="theme-swatch" aria-hidden="true">
-                    <i class="swatch-dot swatch-chomp-1"></i>
-                    <i class="swatch-dot swatch-chomp-2"></i>
-                    <i class="swatch-dot swatch-chomp-3"></i>
-                  </span>
-                  <span class="theme-name">潮玩搪胶</span>
+                  <span class="theme-name">90s Retro</span>
                 </button>
               </div>
             </div>
@@ -132,18 +116,69 @@
               <div class="set-card-title">
                 <span>⌨️ 快捷键与系统</span>
               </div>
-              <div class="shortcut-list">
-                <div class="shortcut-row">
-                  <kbd class="shortcut-kbd">双击 Ctrl</kbd>
-                  <span class="shortcut-desc">同步唤出灵动岛、打字机与邮箱</span>
+              <div class="hotkey-custom-group">
+                <div class="hotkey-custom-row">
+                  <span class="hotkey-custom-label">唤出打字机</span>
+                  <div class="hotkey-recorder-wrap">
+                    <button
+                      type="button"
+                      class="hotkey-record-btn"
+                      id="btnRecordCaptureHotkey"
+                      title="点击后按下组合键（如 Ctrl+Shift+T）或双击 Ctrl/Alt/Shift"
+                    >
+                      双击 Ctrl
+                    </button>
+                    <button
+                      type="button"
+                      class="hotkey-mini-btn"
+                      id="btnResetCaptureHotkey"
+                      title="恢复默认（双击 Ctrl）"
+                    >
+                      ↺
+                    </button>
+                  </div>
                 </div>
+                <div class="hotkey-custom-row">
+                  <span class="hotkey-custom-label">召唤/隐藏邮箱</span>
+                  <div class="hotkey-recorder-wrap">
+                    <button
+                      type="button"
+                      class="hotkey-record-btn"
+                      id="btnRecordMailboxHotkey"
+                      title="点击后按下组合键（如 Alt+M）或双击 Ctrl/Alt/Shift"
+                    >
+                      双击 Alt
+                    </button>
+                    <button
+                      type="button"
+                      class="hotkey-mini-btn"
+                      id="btnDisableMailboxHotkey"
+                      title="关闭此快捷键"
+                    >
+                      ✕
+                    </button>
+                    <button
+                      type="button"
+                      class="hotkey-mini-btn"
+                      id="btnResetMailboxHotkey"
+                      title="恢复默认（双击 Alt）"
+                    >
+                      ↺
+                    </button>
+                  </div>
+                </div>
+                <div class="hotkey-record-hint" id="hotkeyRecordHint">
+                  点击按钮录制：支持组合键（如 Ctrl+Shift+T）或双击 Ctrl/Alt/Shift
+                </div>
+              </div>
+              <div class="shortcut-list">
                 <div class="shortcut-row">
                   <kbd class="shortcut-kbd">Tab</kbd>
                   <span class="shortcut-desc">设定或切换到期提醒时间</span>
                 </div>
                 <div class="shortcut-row">
                   <kbd class="shortcut-kbd">Ctrl + Enter</kbd>
-                  <span class="shortcut-desc">撕票投递至圆形邮箱</span>
+                  <span class="shortcut-desc">撕票投递至复古像素邮箱</span>
                 </div>
                 <div class="shortcut-row">
                   <kbd class="shortcut-kbd">Esc / 失焦</kbd>
@@ -151,7 +186,7 @@
                 </div>
               </div>
               <label class="fmt-row" for="selMailboxKey" hidden>
-                <span>召唤圆形邮箱快捷键</span>
+                <span>召唤邮箱快捷键</span>
                 <select class="fmt-select" id="selMailboxKey" hidden>
                   <option value="Alt" selected>双击 Alt</option>
                   <option value="Shift">双击 Shift</option>
@@ -161,6 +196,43 @@
                 <span>开机静默自启</span>
                 <input type="checkbox" class="fmt-check" id="chkOpenAtLogin">
               </label>
+            </div>
+
+            <div class="set-card storage-card">
+              <div class="set-card-title">
+                <span>📁 数据存储路径</span>
+                <span class="storage-hint" id="storagePathHint">默认目录</span>
+              </div>
+              <div class="storage-path-box" id="storagePathDisplay" title="">加载中…</div>
+              <div class="storage-actions">
+                <button type="button" class="storage-btn" id="btnOpenStorageDir">📂 打开目录</button>
+                <button type="button" class="storage-btn" id="btnPickStorageDir">📝 更改目录…</button>
+                <button type="button" class="storage-btn" id="btnResetStorageDir" disabled>↺ 恢复默认</button>
+              </div>
+            </div>
+
+            <div class="set-card obsidian-card">
+              <div class="set-card-title">
+                <span>🟣 Obsidian 本地同步</span>
+                <span class="storage-hint" id="obsidianSyncHint">未绑定目录</span>
+              </div>
+              <label class="fmt-row" for="chkObsidianEnabled">
+                <span>自动同步小票到 Obsidian</span>
+                <input type="checkbox" class="fmt-check" id="chkObsidianEnabled">
+              </label>
+              <label class="fmt-row" for="selObsidianMode">
+                <span>同步模式</span>
+                <select class="fmt-select obsidian-select" id="selObsidianMode">
+                  <option value="daily" selected>每日日记追加 (YYYY-MM-DD.md)</option>
+                  <option value="note">每票独立卡片 (Dataview)</option>
+                </select>
+              </label>
+              <div class="storage-path-box obsidian-path-box" id="obsidianPathDisplay" title="">未选择 Vault 同步目录</div>
+              <div class="storage-actions">
+                <button type="button" class="storage-btn" id="btnPickObsidianDir">📂 选择目录…</button>
+                <button type="button" class="storage-btn" id="btnSyncObsidianNow" disabled>🔄 立即同步</button>
+                <button type="button" class="storage-btn" id="btnOpenObsidianDir" disabled>📂 打开</button>
+              </div>
             </div>
           </div>
 
@@ -203,20 +275,10 @@
               </div>
             </div>
 
-            <div class="set-card storage-card">
-              <div class="set-card-title">
-                <span>📁 数据存储路径</span>
-                <span class="storage-hint" id="storagePathHint">默认目录</span>
-              </div>
-              <div class="storage-path-box" id="storagePathDisplay" title="">加载中…</div>
-              <div class="storage-actions">
-                <button type="button" class="storage-btn" id="btnOpenStorageDir">📂 打开目录</button>
-                <button type="button" class="storage-btn" id="btnPickStorageDir">📝 更改目录…</button>
-                <button type="button" class="storage-btn" id="btnResetStorageDir" disabled>↺ 恢复默认</button>
-              </div>
-            </div>
-
             <div class="set-card demo-card">
+              <div class="set-card-title">
+                <span>⚡ 交互体验演示</span>
+              </div>
               <button type="button" class="demo-trigger-btn" id="btnTriggerDemoDue">
                 ⏰ 立即试一下「邮箱到期动态吐票」
               </button>

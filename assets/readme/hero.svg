@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="380" viewBox="0 0 1200 380"
+     role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Desk Receipt Todo · 灵动小票待办</title>
+  <desc id="hero-desc">90s 复古像素风桌面灵感与待办软件：平时 100% 隐身桌面，双击 Ctrl 唤出灵动岛与机械打字机，实时吐出 Markdown 热敏小票，投递至复古像素电脑邮箱并支持 Obsidian 分区同步。</desc>
+
+  <!-- Outer 90s Retro Pixel Window Frame -->
+  <rect x="8" y="8" width="1184" height="364" rx="14" fill="#1e1b3a"/>
+  <rect x="4" y="4" width="1184" height="364" rx="14" fill="#f6f0d6" stroke="#1e1b3a" stroke-width="4"/>
+
+  <!-- Win95 Retro Purple Title Bar -->
+  <path d="M6 18 Q6 6 18 6 L1174 6 Q1186 6 1186 18 L1186 48 L6 48 Z" fill="#6352ab" stroke="#1e1b3a" stroke-width="3"/>
+  <rect x="24" y="18" width="18" height="18" rx="3" fill="#34b8a8" stroke="#1e1b3a" stroke-width="2.5"/>
+  <rect x="29" y="23" width="8" height="8" fill="#1e1b3a"/>
+  <text x="54" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="800" fill="#f6f0d6">DESK_RECEIPT_TODO.EXE — v0.1.0-beta.1</text>
+
+  <!-- Window Control Squares -->
+  <rect x="1084" y="16" width="24" height="22" rx="3" fill="#e3dcc2" stroke="#1e1b3a" stroke-width="2.5"/>
+  <rect x="1090" y="29" width="12" height="3" fill="#1e1b3a"/>
+  <rect x="1116" y="16" width="24" height="22" rx="3" fill="#e3dcc2" stroke="#1e1b3a" stroke-width="2.5"/>
+  <rect x="1122" y="22" width="12" height="10" fill="none" stroke="#1e1b3a" stroke-width="2.5"/>
+  <rect x="1148" y="16" width="24" height="22" rx="3" fill="#f58434" stroke="#1e1b3a" stroke-width="2.5"/>
+  <path d="M1155 22 L1165 32 M1165 22 L1155 32" stroke="#1e1b3a" stroke-width="2.5" stroke-linecap="square"/>
+
+  <!-- Left Column: Title, Value Prop, Key Badges -->
+  <g id="title-block" transform="translate(52 84)">
+    <!-- Category Pill -->
+    <rect x="0" y="0" width="256" height="34" rx="4" fill="#34b8a8" stroke="#1e1b3a" stroke-width="2.5"/>
+    <text x="16" y="23" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="800" fill="#1e1b3a">90s RETRO PIXEL DESKTOP</text>
+
+    <!-- Main Heading -->
+    <text x="0" y="96" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="54" font-weight="900" fill="#1e1b3a">灵动小票待办</text>
+    <text x="0" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" font-weight="700" fill="#6352ab">Desk Receipt Todo</text>
+
+    <!-- Plain-language Value Prop -->
+    <text x="0" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="600" fill="#1e1b3a">平时 100% 零遮挡隐身桌面 · 敲击即吐热敏小票 · 撕票即归档</text>
+    <text x="0" y="208" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="19" font-weight="500" fill="#433c63">支持中英文机械打字声、Markdown 子任务、像素电脑长卷与 Obsidian 同步</text>
+
+    <!-- Bottom Metadata Pills -->
+    <g transform="translate(0 232)">
+      <rect x="0" y="0" width="164" height="36" rx="4" fill="#f58434" stroke="#1e1b3a" stroke-width="2.5"/>
+      <text x="82" y="24" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="800" fill="#1e1b3a">Win 10/11 x64</text>
+
+      <rect x="178" y="0" width="166" height="36" rx="4" fill="#e3dcc2" stroke="#1e1b3a" stroke-width="2.5"/>
+      <text x="261" y="24" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="800" fill="#1e1b3a">Electron + TS</text>
+
+      <rect x="358" y="0" width="174" height="36" rx="4" fill="#e3dcc2" stroke="#1e1b3a" stroke-width="2.5"/>
+      <text x="445" y="24" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="800" fill="#1e1b3a">Obsidian Sync</text>
+    </g>
+  </g>
+
+  <!-- Right Column: Project-Native Pixel Receipt + CRT Robot Mailbox Scene -->
+  <g id="project-proof" transform="translate(720 68)">
+    <!-- Receipt Card Shadow -->
+    <rect x="10" y="18" width="246" height="252" fill="#1e1b3a"/>
+    <!-- Receipt Thermal Paper -->
+    <path d="M4 12 L250 12 L250 256 L238 266 L226 256 L214 266 L202 256 L190 266 L178 256 L166 266 L154 256 L142 266 L130 256 L118 266 L106 256 L94 266 L82 256 L70 266 L58 256 L46 266 L34 256 L22 266 L10 256 L4 262 Z"
+          fill="#fffdf2" stroke="#1e1b3a" stroke-width="3"/>
+    <!-- Top Slot Accent -->
+    <rect x="4" y="12" width="246" height="10" fill="#6352ab" stroke="#1e1b3a" stroke-width="2.5"/>
+
+    <!-- Receipt Header -->
+    <text x="20" y="48" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="800" fill="#1e1b3a">NO.008</text>
+    <rect x="158" y="30" width="76" height="24" rx="3" fill="#34b8a8" stroke="#1e1b3a" stroke-width="2"/>
+    <text x="196" y="47" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="15" font-weight="800" fill="#1e1b3a">进行中</text>
+    <line x1="18" y1="64" x2="236" y2="64" stroke="#1e1b3a" stroke-width="2" stroke-dasharray="6 4"/>
+
+    <!-- Receipt Markdown Checklist -->
+    <text x="20" y="94" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="20" font-weight="800" fill="#1e1b3a">今日发版清单</text>
+    <!-- Checked Task -->
+    <rect x="20" y="112" width="18" height="18" rx="2" fill="#1e1b3a"/>
+    <path d="M24 121 L28 125 L34 116" fill="none" stroke="#f6f0d6" stroke-width="2.5" stroke-linecap="square"/>
+    <text x="48" y="127" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" font-weight="600" fill="#6c6486" text-decoration="line-through">Obsidian 分区同步</text>
+    <!-- Unchecked Task 1 -->
+    <rect x="20" y="144" width="18" height="18" rx="2" fill="#fffdf2" stroke="#1e1b3a" stroke-width="2.5"/>
+    <text x="48" y="159" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" font-weight="700" fill="#1e1b3a">自定义全局快捷键</text>
+    <!-- Unchecked Task 2 -->
+    <rect x="20" y="176" width="18" height="18" rx="2" fill="#fffdf2" stroke="#1e1b3a" stroke-width="2.5"/>
+    <text x="48" y="191" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" font-weight="700" fill="#1e1b3a">发布 v0.1.0-beta.1</text>
+
+    <!-- Due Pill -->
+    <rect x="20" y="214" width="132" height="28" rx="3" fill="#f58434" stroke="#1e1b3a" stroke-width="2"/>
+    <text x="86" y="234" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="800" fill="#1e1b3a">18:00 提醒</text>
+
+    <!-- 90s Retro Pixel CRT Robot Mailbox -->
+    <g transform="translate(278 24)">
+      <!-- Monitor Drop Shadow -->
+      <rect x="16" y="12" width="144" height="114" rx="8" fill="#1e1b3a"/>
+      <!-- Monitor Shell -->
+      <rect x="10" y="6" width="144" height="114" rx="8" fill="#e3dcc2" stroke="#1e1b3a" stroke-width="3.5"/>
+      <!-- CRT Teal Screen -->
+      <rect x="24" y="20" width="116" height="84" rx="4" fill="#34b8a8" stroke="#1e1b3a" stroke-width="3"/>
+      <!-- Pixel Happy Face -->
+      <rect x="48" y="38" width="14" height="18" fill="#1e1b3a"/>
+      <rect x="52" y="42" width="4" height="4" fill="#f6f0d6"/>
+      <rect x="102" y="38" width="14" height="18" fill="#1e1b3a"/>
+      <rect x="106" y="42" width="4" height="4" fill="#f6f0d6"/>
+      <rect x="34" y="58" width="12" height="6" fill="#f58434"/>
+      <rect x="118" y="58" width="12" height="6" fill="#f58434"/>
+      <rect x="64" y="66" width="6" height="6" fill="#1e1b3a"/>
+      <rect x="70" y="72" width="24" height="6" fill="#1e1b3a"/>
+      <rect x="94" y="66" width="6" height="6" fill="#1e1b3a"/>
+      <!-- Badge -->
+      <rect x="134" y="-6" width="32" height="32" rx="4" fill="#f58434" stroke="#1e1b3a" stroke-width="3"/>
+      <text x="150" y="16" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="900" fill="#1e1b3a">3</text>
+      <!-- Neck -->
+      <rect x="56" y="120" width="52" height="14" fill="#6352ab" stroke="#1e1b3a" stroke-width="3"/>
+      <!-- Desktop Host Base -->
+      <rect x="6" y="138" width="164" height="46" rx="5" fill="#1e1b3a"/>
+      <rect x="0" y="132" width="164" height="46" rx="5" fill="#e3dcc2" stroke="#1e1b3a" stroke-width="3.5"/>
+      <!-- Power LEDs & Floppy Slot -->
+      <rect x="16" y="148" width="12" height="12" fill="#34b8a8" stroke="#1e1b3a" stroke-width="2"/>
+      <rect x="36" y="148" width="12" height="12" fill="#f58434" stroke="#1e1b3a" stroke-width="2"/>
+      <rect x="72" y="150" width="76" height="10" rx="2" fill="#1e1b3a"/>
+      <rect x="96" y="153" width="28" height="4" fill="#f58434"/>
+    </g>
+
+    <!-- Mechanical Keycap Pair -->
+    <g transform="translate(278 220)">
+      <rect x="4" y="4" width="78" height="44" rx="5" fill="#1e1b3a"/>
+      <rect x="0" y="0" width="78" height="44" rx="5" fill="#e3dcc2" stroke="#1e1b3a" stroke-width="3"/>
+      <text x="39" y="29" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="900" fill="#1e1b3a">Ctrl ×2</text>
+
+      <rect x="94" y="4" width="74" height="44" rx="5" fill="#1e1b3a"/>
+      <rect x="90" y="0" width="74" height="44" rx="5" fill="#f58434" stroke="#1e1b3a" stroke-width="3"/>
+      <text x="127" y="29" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18" font-weight="900" fill="#1e1b3a">撕票</text>
+    </g>
+  </g>
+</svg>

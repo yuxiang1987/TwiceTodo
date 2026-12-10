@@ -2,10 +2,14 @@
 import { existsSync as nodeExistsSync, statSync as nodeStatSync } from "node:fs";
 import path from "node:path";
 import { Menu, Tray, app, nativeImage as electronNativeImage } from "electron";
-import type {
-  AppSettings,
-  AppStateSnapshot,
-  MailboxHotkeyMod,
+import {
+  DISABLED_HOTKEY,
+  formatHotkeyLabel,
+  resolveEffectiveCaptureHotkey,
+  resolveEffectiveMailboxHotkey,
+  type AppSettings,
+  type AppStateSnapshot,
+  type MailboxHotkeyMod,
 } from "../shared/domain";
 import type {
   HotkeyDegradeReason,
@@ -89,6 +93,8 @@ export interface TrayMenuFingerprint {
   readonly muted: boolean;
   readonly openAtLogin: boolean;
   readonly mailboxHotkey: MailboxHotkeyMod;
+  readonly captureHotkey: string;
+  readonly mailboxCustomHotkey: string;
   readonly hotkeyStatus: HotkeyStatusKind;
   readonly hotkeyDegradeReason: HotkeyDegradeReason;
 }
@@ -227,6 +233,8 @@ export function computeTrayFingerprint(
     muted: snapshot.settings.muted,
     openAtLogin: snapshot.settings.openAtLogin,
     mailboxHotkey: snapshot.settings.mailboxHotkey,
+    captureHotkey: resolveEffectiveCaptureHotkey(snapshot.settings),
+    mailboxCustomHotkey: resolveEffectiveMailboxHotkey(snapshot.settings),
     hotkeyStatus: hotkeyState?.status ?? "active",
     hotkeyDegradeReason: hotkeyState?.degradeReason ?? "none",
   };
@@ -242,6 +250,8 @@ export function isSameTrayFingerprint(
     a.muted === b.muted &&
     a.openAtLogin === b.openAtLogin &&
     a.mailboxHotkey === b.mailboxHotkey &&
+    a.captureHotkey === b.captureHotkey &&
+    a.mailboxCustomHotkey === b.mailboxCustomHotkey &&
     a.hotkeyStatus === b.hotkeyStatus &&
     a.hotkeyDegradeReason === b.hotkeyDegradeReason
   );
@@ -525,11 +535,17 @@ export class TrayController {
       });
     }
 
+    const captureLabel = formatHotkeyLabel(fingerprint.captureHotkey);
+    const mailboxLabel =
+      fingerprint.mailboxCustomHotkey === DISABLED_HOTKEY
+        ? `召唤 / 隐藏圆形邮箱 · 当前待办: ${fingerprint.pendingCount}`
+        : `召唤 / 隐藏圆形邮箱 (${formatHotkeyLabel(fingerprint.mailboxCustomHotkey)}) · 当前待办: ${fingerprint.pendingCount}`;
+
     items.push(
       {
         id: "toggle-input",
         type: "normal",
-        label: "立即写一张小票 (双击 Ctrl)",
+        label: `立即写一张小票 (${captureLabel})`,
         click: () => {
           this.onToggleInput();
         },
@@ -537,7 +553,7 @@ export class TrayController {
       {
         id: "toggle-mailbox",
         type: "normal",
-        label: `召唤 / 隐藏圆形邮箱 (双击 ${fingerprint.mailboxHotkey}) · 当前待办: ${fingerprint.pendingCount}`,
+        label: mailboxLabel,
         click: () => {
           this.onToggleMailbox();
         },

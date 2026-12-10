@@ -9,7 +9,13 @@ import {
   globalShortcut as electronGlobalShortcut,
   systemPreferences,
 } from "electron";
-import type { MailboxHotkeyMod } from "../shared/domain";
+import {
+  DEFAULT_CAPTURE_HOTKEY,
+  DISABLED_HOTKEY,
+  isDoubleTapHotkey,
+  isValidCustomHotkey,
+  type MailboxHotkeyMod,
+} from "../shared/domain";
 import type {
   HotkeyDegradeReason,
   HotkeyStatusKind,
@@ -87,6 +93,8 @@ export interface HotkeyBridgeOptions {
   restartDelayMs?: number;
   maxConsecutiveRestarts?: number;
   mailboxHotkey?: MailboxHotkeyMod;
+  captureHotkey?: string;
+  mailboxCustomHotkey?: string;
   enableMailboxHotkey?: boolean;
   fsmOptions?: Pick<DoubleTapFsmOptions, "maxGapMs" | "maxHoldMs">;
   onToggleInput: () => void;
@@ -263,8 +271,11 @@ export class HotkeyBridge {
 
   private readonly fsm: ModifierDoubleTapDetector;
   private readonly registeredShortcuts: string[] = [];
+  private readonly registeredCustomShortcuts: string[] = [];
 
   private mailboxHotkey: MailboxHotkeyMod;
+  private captureHotkey: string;
+  private mailboxCustomHotkey: string;
   private status: HotkeyBridgeStatus = "stopped";
   private degradeReason: HotkeyDegradeReason = "none";
   private started = false;
@@ -288,6 +299,14 @@ export class HotkeyBridge {
       options.maxConsecutiveRestarts ?? DEFAULT_MAX_CONSECUTIVE_RESTARTS;
     this.enableMailboxHotkey = options.enableMailboxHotkey ?? true;
     this.mailboxHotkey = options.mailboxHotkey ?? "Alt";
+    this.captureHotkey =
+      options.captureHotkey && isValidCustomHotkey(options.captureHotkey, false)
+        ? options.captureHotkey
+        : DEFAULT_CAPTURE_HOTKEY;
+    this.mailboxCustomHotkey =
+      options.mailboxCustomHotkey && isValidCustomHotkey(options.mailboxCustomHotkey, true)
+        ? options.mailboxCustomHotkey
+        : "";
     this.onToggleInput = options.onToggleInput;
     this.onToggleMailbox = options.onToggleMailbox;
     this.onAccessibilityRequired = options.onAccessibilityRequired;
@@ -335,6 +354,46 @@ export class HotkeyBridge {
 
   public setMailboxHotkey(mod: MailboxHotkeyMod): void {
     this.mailboxHotkey = mod;
+    if (this.started) {
+      this.syncCustomShortcuts();
+    }
+  }
+
+  public getCaptureHotkey(): string {
+    return this.captureHotkey;
+  }
+
+  public setCaptureHotkey(hotkey: string): void {
+    if (!isValidCustomHotkey(hotkey, false)) {
+      return;
+    }
+    this.captureHotkey = hotkey.trim();
+    if (this.started) {
+      this.syncCustomShortcuts();
+    }
+  }
+
+  public getEffectiveMailboxHotkey(): string {
+    if (
+      this.mailboxCustomHotkey &&
+      isValidCustomHotkey(this.mailboxCustomHotkey, true)
+    ) {
+      return this.mailboxCustomHotkey;
+    }
+    return this.mailboxHotkey === "Shift" ? "DoubleShift" : "DoubleAlt";
+  }
+
+  public setMailboxCustomHotkey(hotkey: string): void {
+    if (hotkey === "") {
+      this.mailboxCustomHotkey = "";
+    } else if (isValidCustomHotkey(hotkey, true)) {
+      this.mailboxCustomHotkey = hotkey.trim();
+    } else {
+      return;
+    }
+    if (this.started) {
+      this.syncCustomShortcuts();
+    }
   }
 
   /**
@@ -380,6 +439,7 @@ export class HotkeyBridge {
     this.consecutiveRestarts = 0;
 
     this.registerFallbackShortcuts();
+    this.syncCustomShortcuts();
     this.tryStartHelper();
   }
 
@@ -442,6 +502,7 @@ export class HotkeyBridge {
     this.clearRestartTimer();
     this.stopHelperOnly();
     this.fsm.clearAll();
+    this.unregisterCustomShortcuts();
     this.unregisterFallbackShortcuts();
     this.setStatus("stopped", "none");
   }
@@ -451,12 +512,73 @@ export class HotkeyBridge {
   }
 
   private handleDoubleTap(mod: ModifierGroup): void {
-    if (mod === "Ctrl") {
+    const doubleKey = `Double${mod}`;
+    if (this.captureHotkey === doubleKey) {
       this.onToggleInput();
       return;
     }
-    if (this.enableMailboxHotkey && mod === this.mailboxHotkey) {
+    if (this.enableMailboxHotkey && this.getEffectiveMailboxHotkey() === doubleKey) {
       this.onToggleMailbox();
+    }
+  }
+
+  private syncCustomShortcuts(): void {
+    this.unregisterCustomShortcuts();
+    if (!this.shortcutApi) {
+      return;
+    }
+
+    const pairs: Array<readonly [string, () => void]> = [];
+    if (
+      !isDoubleTapHotkey(this.captureHotkey) &&
+      this.captureHotkey !== DISABLED_HOTKEY
+    ) {
+      pairs.push([this.captureHotkey, this.onToggleInput]);
+    }
+
+    const effectiveMailbox = this.getEffectiveMailboxHotkey();
+    if (
+      this.enableMailboxHotkey &&
+      !isDoubleTapHotkey(effectiveMailbox) &&
+      effectiveMailbox !== DISABLED_HOTKEY &&
+      effectiveMailbox !== this.captureHotkey
+    ) {
+      pairs.push([effectiveMailbox, this.onToggleMailbox]);
+    }
+
+    for (const [accelerator, handler] of pairs) {
+      if (
+        this.registeredCustomShortcuts.includes(accelerator) ||
+        this.registeredShortcuts.includes(accelerator)
+      ) {
+        continue;
+      }
+      try {
+        if (this.shortcutApi.register(accelerator, handler)) {
+          this.registeredCustomShortcuts.push(accelerator);
+        }
+      } catch {
+        // Ignore registration failure for occupied system accelerators.
+      }
+    }
+  }
+
+  private unregisterCustomShortcuts(): void {
+    if (!this.shortcutApi) {
+      this.registeredCustomShortcuts.length = 0;
+      return;
+    }
+
+    while (this.registeredCustomShortcuts.length > 0) {
+      const accelerator = this.registeredCustomShortcuts.pop();
+      if (!accelerator) {
+        continue;
+      }
+      try {
+        this.shortcutApi.unregister(accelerator);
+      } catch {
+        // Ignore teardown errors when app is quitting.
+      }
     }
   }
 

@@ -596,8 +596,8 @@ describe("P0-T02 ReceiptStore 本地持久化、并发单飞队列与领域不�
     expect(store.getSnapshot().ui.stagingQueue).toHaveLength(0);
   });
 
-  it("11. Preload 三套白名单校验（17/14/8 通道）、Object.freeze 冻结与事件清理防泄漏", async () => {
-    expect(ALLOWED_INVOKE.size).toBe(17);
+  it("11. Preload 三套白名单校验（20/14/8 通道）、Object.freeze 冻结与事件清理防泄漏", async () => {
+    expect(ALLOWED_INVOKE.size).toBe(20);
     expect(ALLOWED_SEND.size).toBe(14);
     expect(ALLOWED_EVENTS.size).toBe(8);
 

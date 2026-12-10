@@ -1,6 +1,6 @@
 /* ============================================================================
- * 部件二：底部中央「无纸机械打字机」（Paperless Mechanical Typewriter）
- * 几何契约：外壳 584px（圆角 22px 22px 0 0）、5 行圆键帽（38×35px / 72px 宽键 / 206×35px 空格）
+ * 部件二：底部中央「90s 复古米灰方形像素机械键盘」（Retro Pixel Mechanical Keyboard）
+ * 几何契约：外壳 584px（微圆角 4px 4px 0 0）、5 行方形像素键帽（38×35px / 72px 宽键 / 206×35px 空格）
  * 动效契约：隐藏 translate(-50%, 112%) -> 展开 translate(-50%, 0%)，360ms 曲线；按压 translateY(3.5px)
  * ============================================================================ */
 
@@ -31,100 +31,92 @@
   pointer-events: none;
 }
 
-/* 同色系金属搪瓷打字机机身 */
+/* 90s 复古米灰 PC 方形键盘机壳 */
 #typewriterBody,
 .tw-chassis {
   position: relative;
   width: 584px;
   max-width: calc(100vw - 32px);
-  padding: 13px 20px 16px;
-  border-radius: 22px 22px 0 0;
-  background: linear-gradient(
-    180deg,
-    var(--shell-hi) 0%,
-    var(--shell-mid) 45%,
-    var(--shell-lo) 100%
-  );
-  border: var(--shell-border-width, 1.5px) solid var(--shell-border);
+  padding: 0 0 14px;
+  border-radius: 4px 4px 0 0;
+  background: var(--retro-beige);
+  border: 2px solid var(--retro-ink);
   border-bottom: none;
   box-shadow: var(--typewriter-shadow);
   pointer-events: auto;
+  overflow: hidden;
 }
 
-/* 顶部铭牌甲板 */
+/* 顶部复古紫 Win95 像素标题栏 */
 .tw-top-deck {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
-  padding: 0 6px;
+  margin-bottom: 12px;
+  padding: 7px 12px;
+  background: var(--retro-purple);
+  border-bottom: 2px solid var(--retro-ink);
+  box-shadow: inset 0 2px 0 var(--retro-purple-hi);
 }
 
 .tw-badge {
   flex-shrink: 0;
-  padding: 2.5px 11px;
-  border-radius: 99px;
-  background: var(--plate-bg);
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  color: var(--plate-fg);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
+  color: var(--retro-cream-card);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
   white-space: nowrap;
 }
 
 .tw-hints {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 10.5px;
-  color: var(--shell-hint-fg);
-  text-shadow: var(--shell-hint-shadow);
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--retro-cream);
   white-space: nowrap;
 }
 
 .tw-hints kbd {
   padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(15, 18, 20, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: var(--kbd-fg);
+  border-radius: 2px;
+  background: var(--retro-cream);
+  border: 1.5px solid var(--retro-ink);
+  box-shadow: 1px 1px 0 var(--retro-ink);
+  color: var(--retro-ink);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
+  font-weight: 800;
 }
 
 .tw-last-code {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(15, 18, 20, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: var(--accent-led);
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: var(--retro-ink);
+  border: 1.5px solid var(--retro-cream);
+  color: var(--retro-teal-hi);
   font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 600;
-  min-width: 44px;
+  font-weight: 800;
+  min-width: 48px;
   text-align: center;
 }
 
-/* 下沉式机械键槽 */
+/* 下沉式复古灰像素键槽（衬托键帽 2px 描边与 0 4px 0 硬切键程阴影） */
 .tw-well {
-  background: linear-gradient(
-    180deg,
-    var(--shell-inner) 0%,
-    var(--shell-well-lo) 100%
-  );
-  border-radius: 14px;
-  padding: 11px 10px 13px;
-  box-shadow:
-    inset 0 5px 12px rgba(0, 0, 0, 0.88),
-    0 1px 0 rgba(255, 255, 255, 0.28);
+  margin: 0 14px;
+  background: var(--retro-beige-lo);
+  border: 2px solid var(--retro-ink);
+  box-shadow: inset 2px 2px 0 var(--retro-ink);
+  border-radius: 3px;
+  padding: 10px 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .tw-row {
@@ -134,32 +126,31 @@
   gap: 6px;
 }
 
-/* 复古圆键帽：标准圆键 38×35px，宽键 72px，空格键 206×35px */
+/* 方形像素机械键帽：标准方键 38×35px，宽键 72px，空格键 206×35px */
 .tw-key {
   position: relative;
   width: 38px;
   height: 35px;
-  border-radius: 50%;
-  border: var(--key-rim-width, 1.8px) solid var(--key-rim);
-  background: radial-gradient(
-    circle at 35% 28%,
-    var(--key-top),
-    var(--key-mid) 72%,
-    var(--key-lo) 100%
-  );
-  color: var(--key-fg);
+  border-radius: 3px;
+  border: 2px solid var(--retro-ink);
+  background: var(--retro-cream);
+  color: var(--retro-ink);
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 800;
   font-size: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   box-shadow:
-    0 4.5px 0 var(--key-stem),
-    0 6.5px 7px rgba(0, 0, 0, 0.68);
+    inset 0 2px 0 var(--retro-cream-card),
+    0 4px 0 var(--retro-ink);
   transform: translateY(0);
-  transition: transform 50ms ease, box-shadow 50ms ease;
+  transition: transform 45ms ease, box-shadow 45ms ease;
+}
+
+.tw-key:hover {
+  background: var(--retro-cream-card);
 }
 
 .tw-key.wide {
@@ -167,34 +158,64 @@
   min-width: 72px;
   height: 35px;
   padding: 0 11px;
-  border-radius: 17px;
+  border-radius: 3px;
   font-size: 11px;
 }
 
+/* 功能键（Backspace / Enter）：复古米灰区分字母区 */
+.tw-key.fn {
+  background: var(--retro-beige);
+  box-shadow:
+    inset 0 2px 0 var(--retro-beige-hi),
+    0 4px 0 var(--retro-ink);
+}
+
+.tw-key.fn:hover {
+  background: var(--retro-beige-hi);
+}
+
+/* Tab 提醒键：复古青绿撞色 */
+.tw-key.teal,
+.tw-key[data-code="Tab"] {
+  background: var(--retro-teal);
+  color: var(--retro-ink);
+  box-shadow:
+    inset 0 2px 0 var(--retro-teal-hi),
+    0 4px 0 var(--retro-ink);
+}
+
+.tw-key.teal:hover,
+.tw-key[data-code="Tab"]:hover {
+  background: var(--retro-teal-hi);
+}
+
+/* 投递 ⏎ 主按钮：复古暖橘撞色 */
+.tw-key.accent {
+  background: var(--retro-orange);
+  color: var(--retro-ink);
+  font-weight: 900;
+  box-shadow:
+    inset 0 2px 0 var(--retro-orange-hi),
+    0 4px 0 var(--retro-ink);
+}
+
+.tw-key.accent:hover {
+  background: var(--retro-orange-hi);
+}
+
+/* 方形像素大空格键 206px */
 .tw-key.space {
   width: 206px;
   height: 35px;
-  border-radius: 17px;
+  border-radius: 3px;
   font-size: 11px;
   letter-spacing: 0.6px;
 }
 
-.tw-key.accent {
-  background: radial-gradient(
-    circle at 35% 30%,
-    var(--accent-signal-hi),
-    var(--accent-signal) 85%
-  );
-  color: var(--accent-key-fg);
-  border-color: rgba(255, 255, 255, 0.55);
-}
-
-/* 物理按压态同时兼容 .pressed 与 P0 .is-pressed */
+/* 物理按压态同时兼容 .pressed 与 P0 .is-pressed：吃掉硬阴影 */
 .tw-key:active,
 .tw-key.pressed,
 .tw-key.is-pressed {
   transform: translateY(3.5px);
-  box-shadow:
-    0 1px 0 var(--key-stem-pressed),
-    0 2px 3px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0.5px 0 var(--retro-ink);
 }

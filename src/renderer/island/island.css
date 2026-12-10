@@ -1,6 +1,6 @@
 /* ============================================================================
- * 部件一：顶部中央「灵动岛小票舱」（Dynamic Island Ticket Feeder）
- * 几何契约：待命 236×44px / 激活 328×48px · 锯齿槽 302px > 单票纸宽 264px
+ * 部件一：顶部中央「90s 复古像素小窗终端 TODO.EXE」（Dynamic Island Ticket Feeder）
+ * 几何契约：待命 236×44px / 激活 328×48px · 出纸槽 302px > 单票纸宽 264px
  * 红线契约：平时 100% 隐藏穿透；未敲字前吐纸视口三归零（零 22px 残纸边）
  * ============================================================================ */
 
@@ -57,135 +57,37 @@
   pointer-events: none;
 }
 
-/* 外层同色系图灵机读写头机壳：待命 236×44px，激活 328×48px */
+/* 90s Win95 复古紫标题栏像素小窗：待命 236×44px，激活 328×48px */
 .dynamic-island {
   pointer-events: auto;
   position: relative;
   z-index: 3;
   width: 236px;
   height: 44px;
-  padding: 4px 6px 8px;
-  border-radius: 6px;
-  background: linear-gradient(
-    180deg,
-    var(--shell-hi) 0%,
-    var(--shell-mid) 55%,
-    var(--shell-lo) 100%
-  );
-  border: 2px solid var(--turing-corner);
-  box-shadow: var(--island-shadow);
+  padding: 4px 6px 6px;
+  border-radius: 3px;
+  background: var(--retro-purple);
+  border: 2px solid var(--retro-ink);
+  box-shadow: var(--pixel-shadow-md);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   cursor: pointer;
   transition:
-    width 380ms cubic-bezier(0.22, 1.25, 0.36, 1),
-    height 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 200ms ease,
-    box-shadow 250ms ease;
+    width 320ms cubic-bezier(0.22, 1.15, 0.36, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms ease;
 }
 
 .dynamic-island:hover {
   transform: translateY(1px);
 }
 
-/* 方案 B · 图灵机左右齿孔纸带翼（绝对定位不占布局宽高，一眼即见纸带穿行读写头） */
-.turing-wing {
-  position: absolute;
-  top: 6px;
-  width: 22px;
-  height: 32px;
-  background: var(--shell-inner);
-  border-top: 1.5px solid var(--turing-corner);
-  border-bottom: 1.5px solid var(--turing-corner);
-  pointer-events: none;
-  z-index: -1;
-}
-
-.turing-wing::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  width: 0;
-  border-left: 1.5px dashed var(--robot-marquee-fg);
-  opacity: 0.72;
-}
-
-.turing-wing.left {
-  left: -21px;
-  border-left: 2px dashed var(--turing-corner);
-  border-radius: 2px 0 0 2px;
-  box-shadow: inset 3px 0 6px rgba(0, 0, 0, 0.45);
-}
-
-.turing-wing.left::before {
-  right: 6px;
-}
-
-.turing-wing.right {
-  right: -21px;
-  border-right: 2px dashed var(--turing-corner);
-  border-radius: 0 2px 2px 0;
-  box-shadow: inset -3px 0 6px rgba(0, 0, 0, 0.45);
-}
-
-.turing-wing.right::before {
-  left: 6px;
-}
-
-/* 方案 B · 图灵机读写头四角 6×6px 醒目实心亮框定位小方块 */
-.turing-corner {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 1px;
-  background: var(--turing-corner);
-  border: 1.5px solid var(--shell-hi);
-  pointer-events: none;
-  z-index: 5;
-}
-
-.turing-corner.tl {
-  top: -3px;
-  left: -3px;
-}
-
-.turing-corner.tr {
-  top: -3px;
-  right: -3px;
-}
-
-.turing-corner.bl {
-  bottom: -3px;
-  left: -3px;
-}
-
-.turing-corner.br {
-  bottom: -3px;
-  right: -3px;
-}
-
-/* 方案 B · 底部锯齿槽正中 10×6px 醒目向下实心小三角读写头指针 ▼ */
-.turing-pointer {
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 6px solid var(--turing-corner);
-  pointer-events: none;
-  z-index: 5;
-}
-
 .dynamic-island.active,
 #islandRoot.is-open .dynamic-island {
   width: 328px;
   height: 48px;
-  box-shadow: var(--island-active-shadow);
+  box-shadow: var(--pixel-shadow-md);
 }
 
 .dynamic-island.shake {
@@ -205,90 +107,72 @@
   }
 }
 
-/* 内嵌方角深色 CRT 扫描线终端屏 */
+/* 90s 复古紫标题带内屏 */
 .island-screen {
   position: relative;
   overflow: hidden;
   width: 100%;
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 5px;
-  background: linear-gradient(
-    180deg,
-    var(--robot-screen-bg) 0%,
-    var(--shell-inner-hi) 100%
-  );
-  box-shadow:
-    inset 0 2px 5px rgba(0, 0, 0, 0.88),
-    0 1px 0 rgba(255, 255, 255, 0.22);
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--retro-purple);
+  box-shadow: inset 0 2px 0 var(--retro-purple-hi);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
   color: var(--screen-fg);
-  font-size: 11.5px;
-}
-
-.island-screen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    180deg,
-    var(--crt-scanline) 0 1px,
-    transparent 1px 3px
-  );
-  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .dynamic-island.active .island-screen,
 #islandRoot.is-open .dynamic-island .island-screen {
-  height: 30px;
+  height: 28px;
 }
 
 .island-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
-/* 12×12px 黄铜镶圈状态灯 */
+/* 像素方形状态指示灯 */
 .island-led-ring {
   flex-shrink: 0;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  padding: 2px;
-  background: linear-gradient(135deg, var(--brass-hi), var(--brass-lo));
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  padding: 1.5px;
+  background: var(--retro-beige);
+  border: 1.5px solid var(--retro-ink);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 .island-dot {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
+  border-radius: 1px;
   background: var(--led-off);
-  transition: background-color 250ms ease, box-shadow 250ms ease;
+  transition: background-color 150ms steps(2);
 }
 
 .dynamic-island.active .island-dot,
 #islandRoot.is-open .dynamic-island .island-dot {
-  background: var(--accent-led);
-  box-shadow: 0 0 8px var(--accent-led);
+  background: var(--retro-teal-hi);
 }
 
-/* 18×14px 迷你像素小表情徽章（与右上角电子宠物机器人形成家族联动） */
+/* 18×14px 迷你像素微笑图标 */
 .island-face {
   flex-shrink: 0;
   width: 18px;
   height: 14px;
-  border-radius: 4px;
-  background: var(--robot-screen-bg);
-  border: 1px solid var(--robot-screen-border);
+  border-radius: 2px;
+  background: var(--retro-teal);
+  border: 1.5px solid var(--retro-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -319,30 +203,29 @@
 }
 
 .island-eye-happy {
-  fill: var(--robot-eye-happy);
+  fill: var(--retro-ink);
 }
 
 .island-eye-joy {
-  fill: var(--robot-eye-joy);
+  fill: var(--retro-ink);
 }
 
 .island-eye-focus {
-  fill: var(--robot-eye-sad);
+  fill: var(--retro-ink);
 }
 
 .island-eye-shine {
-  fill: var(--robot-screen-bg);
+  fill: var(--retro-cream-card);
 }
 
 .island-blush-px {
-  fill: var(--robot-blush);
-  opacity: 0.9;
+  fill: var(--retro-orange);
 }
 
 .island-eyes-blink {
   transform-box: fill-box;
   transform-origin: center;
-  animation: islandFaceBlink 4s ease-in-out infinite;
+  animation: islandFaceBlink 4s steps(2) infinite;
 }
 
 @keyframes islandFaceBlink {
@@ -361,15 +244,15 @@
   animation-play-state: paused;
 }
 
-/* 3 根 2.5px 宽敲字律动音柱 */
+/* 3 根像素方块敲字律动音柱 */
 .island-eq {
   flex-shrink: 0;
   display: flex;
   align-items: flex-end;
   gap: 2px;
   height: 11px;
-  opacity: 0.35;
-  transition: opacity 200ms ease;
+  opacity: 0.45;
+  transition: opacity 150ms steps(2);
 }
 
 .dynamic-island.active .island-eq,
@@ -379,11 +262,11 @@
 
 .island-eq i {
   display: block;
-  width: 2.5px;
+  width: 3px;
   height: 4px;
-  border-radius: 2px;
-  background: var(--accent-led);
-  transition: height 90ms ease;
+  border-radius: 0;
+  background: var(--retro-orange-hi);
+  transition: height 80ms steps(2);
 }
 
 .island-eq.typing i:nth-child(1) {
@@ -400,9 +283,9 @@
 
 #islandStatus,
 .island-title {
-  font-weight: 600;
-  letter-spacing: 0.4px;
-  color: var(--screen-fg);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--retro-cream-card);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -412,26 +295,60 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--screen-muted);
+  font-size: 10.5px;
 }
 
-/* 底部阳极氧化铝锯齿出纸槽：待命 210px，激活显式定宽 302px (> 264px 纸宽) */
+.island-clock,
+#islandClock {
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--retro-ink);
+  color: var(--retro-teal-hi);
+  border: 1px solid var(--retro-purple-hi);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* 90s Win95 经典右上角像素小方格装饰钮 [ _ ][ × ]（纯装饰，不拦截点击） */
+.island-win-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.island-win-btn {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--retro-beige);
+  border: 1.5px solid var(--retro-ink);
+  box-shadow: inset 1px 1px 0 var(--retro-cream-card);
+  color: var(--retro-ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* 底部像素出纸槽：待命 210px，激活显式定宽 302px (> 264px 纸宽) */
 #islandSlot,
 .island-slot-bar {
   position: relative;
   width: 210px;
-  height: 5px;
+  height: 6px;
   margin: 0 auto;
-  border-radius: 3px;
-  background: #0a0c0e;
-  box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.95),
-    0 1px 0 rgba(255, 255, 255, 0.35);
+  border-radius: 1px;
+  background: var(--retro-ink);
+  border: 1px solid var(--retro-purple-lo);
   overflow: hidden;
-  transition: width 320ms cubic-bezier(0.22, 1.15, 0.36, 1);
+  transition: width 300ms cubic-bezier(0.22, 1.15, 0.36, 1);
 }
 
 .dynamic-island.active .island-slot-bar,
@@ -439,20 +356,20 @@
   width: 302px;
 }
 
-/* 精密金属锯齿反光纹 */
+/* 像素锯齿出纸纹 */
 .island-slot-bar::after {
   content: "";
   position: absolute;
-  left: 4px;
-  right: 4px;
-  top: 0;
+  left: 3px;
+  right: 3px;
+  top: 1px;
   height: 2px;
   background: repeating-linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.45) 0 2px,
+    var(--retro-beige) 0 2px,
     transparent 2px 5px
   );
-  opacity: 0.65;
+  opacity: 0.75;
 }
 
 /* 吐纸裁剪视口：关闭态严格三归零，彻底杜绝 border-box 露出 22px 残纸边；采用 max-height 弹性过渡 */
@@ -460,7 +377,7 @@
 .ticket-feeder-viewport {
   position: relative;
   z-index: 2;
-  margin-top: -5px;
+  margin-top: -4px;
   width: 304px;
   max-height: 0;
   padding: 0 20px 0;
@@ -506,8 +423,9 @@
   justify-content: space-between;
   gap: 6px;
   font-size: 11px;
+  font-weight: 700;
   color: var(--paper-muted);
-  border-bottom: 1px dashed var(--paper-rule);
+  border-bottom: 1.5px dashed var(--paper-rule);
   padding-bottom: 6px;
 }
 
@@ -518,8 +436,8 @@
   gap: 5px 4px;
   padding: 6px 8px 7px;
   background: var(--paper-code-bg);
-  border: 1px dashed var(--paper-rule);
-  border-radius: 4px;
+  border: 1.5px solid var(--retro-ink);
+  border-radius: 2px;
   font-size: 11px;
 }
 
@@ -527,9 +445,10 @@
   flex: 1 0 100%;
   font-family: var(--font-mono);
   font-size: 10px;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.2px;
-  color: var(--paper-muted);
+  color: var(--paper-ink);
   padding-bottom: 3px;
   margin-bottom: 1px;
   border-bottom: 1px dashed var(--paper-rule);
@@ -537,35 +456,37 @@
 
 .rcp-time-chip {
   padding: 3px 6px;
-  border-radius: 3px;
-  border: 1px solid var(--paper-chip-border);
+  border-radius: 2px;
+  border: 1.5px solid var(--retro-ink);
   background: var(--paper-chip-bg);
   color: var(--paper-ink);
+  box-shadow: 1px 1px 0 var(--retro-ink);
   cursor: pointer;
   font-size: 10.5px;
+  font-weight: 700;
   line-height: 1.3;
   font-family: var(--font-mono);
   transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    border-color 120ms ease,
-    transform 90ms ease;
+    background-color 80ms steps(2),
+    color 80ms steps(2),
+    transform 80ms ease;
 }
 
 .rcp-time-chip:hover {
-  background: var(--tab-hover-bg);
-  border-color: var(--paper-ink);
+  background: var(--retro-teal-hi);
+  border-color: var(--retro-ink);
 }
 
 .rcp-time-chip.active {
-  background: var(--paper-ink);
-  color: var(--paper-bg);
-  border-color: var(--paper-ink);
-  font-weight: 700;
+  background: var(--retro-orange);
+  color: var(--retro-ink);
+  border-color: var(--retro-ink);
+  font-weight: 900;
 }
 
 .rcp-time-chip:active {
-  transform: translateY(1px);
+  transform: translate(1px, 1px);
+  box-shadow: none;
 }
 
 .rcp-body {
@@ -582,26 +503,26 @@
   display: inline;
   color: var(--paper-ime-fg);
   background: var(--paper-ime-bg);
-  border-bottom: 1.5px dashed var(--accent-signal);
+  border-bottom: 2px dashed var(--retro-orange);
   padding: 0 2px;
 }
 
 .rcp-caret {
   display: inline-block;
-  width: 6px;
+  width: 7px;
   height: 15px;
   margin-left: 1px;
   vertical-align: -2px;
-  background: var(--accent-signal);
-  animation: rcpCaretBlink 900ms steps(2) infinite;
+  background: var(--retro-orange);
+  animation: rcpCaretBlink 850ms steps(2) infinite;
 }
 
 @keyframes rcpCaretBlink {
   0%,
   100% {
-    opacity: 0.92;
+    opacity: 1;
   }
   50% {
-    opacity: 0.15;
+    opacity: 0;
   }
 }

@@ -1,12 +1,12 @@
 /* ============================================================================
- * 部件三：右上角可自由拖拽「58×58px 圆形邮箱图标」与步进式连续长卷小票
+ * 部件三：90s 复古米灰像素电脑邮箱 + 步进式连续长卷小票（Win95 / Netscape 像素风）
  * 几何闭环契约：
- *   - 圆形邮箱：58×58px 正圆 + 22×22px 黄铜齿轮钮 + 20px 待办角标
- *   - 隐藏出纸轴：收起态 height: 0 完全隐形；展开态 248×14px（border 1.5px + padding 3.5px）
+ *   - 复古像素电脑：96×88px 透明无外框容器（74×54px 显示器 / 44×5px 颈部 / 96×24px 主机箱）
+ *   - 隐藏出纸轴：收起态 height: 0 完全隐形；展开态 248×14px（border 2px + padding 3px）
  *     内净宽 238px，居中 238×4px 出纸缝 > 232px 连续长卷纸宽（左右各留 3px 余量）
  *   - 连续长卷舞台：298px = 左余量 12px + 48px 物理书签（margin-right: -2px）+ 232px 纸带 + 右余量 8px
- *     纸带中心线距锚边 8 + 116 = 124px === 出纸缝中心线 1.5 + 3.5 + 119 = 124px（0px 偏移）
- *   - 零侧边栏抽屉原则；滚动区禁用 flex: 1，采用零占位滚动条
+ *     纸带中心线距锚边 8 + 116 = 124px === 出纸缝中心线 2 + 3 + 119 = 124px（0px 偏移）
+ *   - 零侧边栏抽屉原则；滚动区禁用 flex: 1，采用零占位滚动条；严禁硬编码主题色 hex
  * ============================================================================ */
 
 #mailboxRoot,
@@ -42,11 +42,11 @@
 #mailboxRoot.dragging,
 .mailbox-anchor.dragging {
   cursor: grabbing;
-  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(5px 5px 0 var(--retro-ink));
   transition: none;
 }
 
-/* 左半屏全量镜像态：248px 出纸轴与 298px 长卷舞台统一左缘对齐圆图标左缘 */
+/* 左半屏全量镜像态：248px 出纸轴与 298px 长卷舞台统一左缘对齐电脑图标左缘 */
 .mailbox-anchor.align-left {
   right: auto;
   left: 22px;
@@ -54,7 +54,7 @@
   transform-origin: top left;
 }
 
-/* 近底边缘反向吐纸态：出纸轴与长卷舞台翻转至圆图标正上方 */
+/* 近底边缘反向吐纸态：出纸轴与长卷舞台翻转至电脑图标正上方 */
 .mailbox-anchor.spit-up {
   top: auto;
   bottom: 18px;
@@ -70,7 +70,7 @@
   transform-origin: bottom left;
 }
 
-/* 96×88px 方案 B · 1984 复古三段式台式 CRT 电脑真实阶梯剪影 */
+/* 96×88px 90s 复古米灰像素台式机三段剪影 */
 .mb-orb-row {
   position: relative;
   display: flex;
@@ -94,7 +94,7 @@
   background: transparent;
   border: none;
   box-shadow: none;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.42));
+  filter: drop-shadow(3px 3px 0 var(--retro-ink));
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -102,88 +102,78 @@
   justify-content: flex-end;
   pointer-events: auto;
   transition:
-    transform 200ms cubic-bezier(0.22, 1.2, 0.36, 1),
-    filter 200ms ease;
+    transform 160ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    filter 160ms ease;
 }
 
 .mailbox-anchor:not(.dragging) .mailbox-orb:hover {
-  transform: scale(1.04) translateY(-1px);
-  filter: drop-shadow(0 9px 16px rgba(0, 0, 0, 0.48));
+  transform: translate(-1px, -2px);
+  filter: drop-shadow(4px 5px 0 var(--retro-ink));
 }
 
 .mailbox-orb.active {
-  filter: drop-shadow(0 0 6px var(--brass-glow)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 0 2px var(--brass-glow)) drop-shadow(3px 3px 0 var(--retro-ink));
 }
 
-/* 第一段：72×54px 独立复古 CRT 显示器机身 */
+/* 第一段：74×54px 90s 复古米灰像素 CRT 显示器机身 */
 .crt-monitor {
   position: relative;
-  width: 72px;
+  width: 74px;
   height: 54px;
   margin-left: 4px;
-  border-radius: 7px;
+  border-radius: 3px;
   padding: 4px;
-  background: linear-gradient(
-    170deg,
-    var(--shell-hi) 0%,
-    var(--shell-mid) 62%,
-    var(--shell-lo) 100%
-  );
-  border: var(--orb-border-width, 2px) solid var(--shell-border);
+  background: var(--retro-beige);
+  border: 2px solid var(--retro-ink);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.28);
+    inset 2px 2px 0 var(--retro-beige-hi),
+    inset -2px -2px 0 var(--retro-beige-lo);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   z-index: 2;
 }
 
-/* 左侧突出 10×38px CRT 大屁股尾部背壳，一眼识别 1984 复古显示器轮廓 */
+/* 左侧突出 10×38px 深米灰 CRT 背壳 */
 .crt-back {
   position: absolute;
   top: 6px;
   left: -10px;
   width: 10px;
   height: 38px;
-  border-radius: 4px 0 0 4px;
-  background: var(--shell-lo);
-  border: var(--orb-border-width, 2px) solid var(--shell-border);
+  border-radius: 3px 0 0 3px;
+  background: var(--retro-beige-lo);
+  border: 2px solid var(--retro-ink);
   border-right: none;
-  box-shadow: inset 1px 1px 2px rgba(255, 255, 255, 0.2);
+  box-shadow: inset 2px 2px 0 var(--retro-beige);
   z-index: -1;
   pointer-events: none;
 }
 
-/* 第二段：44×5px 深色显示器底座颈部，切出清晰阶梯凹槽 */
+/* 第二段：44×5px 深米灰显示器底座颈部 */
 .crt-neck {
   width: 44px;
   height: 5px;
-  background: var(--shell-inner);
-  border-left: 1.5px solid var(--shell-border);
-  border-right: 1.5px solid var(--shell-border);
-  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.78);
+  background: var(--retro-beige-lo);
+  border-left: 2px solid var(--retro-ink);
+  border-right: 2px solid var(--retro-ink);
+  box-shadow: inset 0 2px 0 var(--retro-purple-lo);
   flex-shrink: 0;
   z-index: 1;
 }
 
-/* 第三段：96×24px 宽卧式电脑主机箱底座（比显示器宽出 24px） */
+/* 第三段：96×24px 90s 复古米灰卧式主机箱底座 */
 .crt-base {
   position: relative;
   width: 96px;
   height: 24px;
-  border-radius: 4px 4px 6px 6px;
+  border-radius: 3px;
   padding: 0 7px 0 14px;
-  background: linear-gradient(
-    180deg,
-    var(--shell-hi) 0%,
-    var(--shell-mid) 45%,
-    var(--shell-lo) 100%
-  );
-  border: var(--orb-border-width, 2px) solid var(--shell-border);
+  background: var(--retro-beige);
+  border: 2px solid var(--retro-ink);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.32);
+    inset 2px 2px 0 var(--retro-beige-hi),
+    inset -2px -2px 0 var(--retro-beige-lo);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -207,9 +197,8 @@
   display: block;
   width: 2px;
   height: 10px;
-  border-radius: 1px;
-  background: var(--shell-inner);
-  opacity: 0.72;
+  border-radius: 0;
+  background: var(--retro-ink);
 }
 
 .crt-leds {
@@ -219,20 +208,18 @@
 }
 
 .crt-led {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 1px;
-  border: 0.5px solid rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--retro-ink);
 }
 
 .crt-led-power {
-  background: var(--accent-led);
-  box-shadow: 0 0 4px var(--accent-led);
+  background: var(--retro-teal);
 }
 
 .crt-led-disk {
-  background: var(--accent-signal);
-  box-shadow: 0 0 3px var(--accent-signal);
+  background: var(--retro-orange);
 }
 
 .crt-floppy {
@@ -288,14 +275,9 @@
 .orb-hood {
   width: 30px;
   height: 4px;
-  border-radius: 2px 2px 1px 1px;
-  background: linear-gradient(
-    180deg,
-    var(--brass-hi),
-    var(--brass-mid) 70%,
-    var(--brass-lo)
-  );
-  border: 1px solid rgba(0, 0, 0, 0.38);
+  border-radius: 1px;
+  background: var(--retro-orange);
+  border: 1.5px solid var(--retro-ink);
   transform-origin: top center;
   transition: transform 200ms ease;
   flex-shrink: 0;
@@ -309,51 +291,55 @@
 .orb-slot {
   width: 28px;
   height: 3px;
-  margin-top: -2px;
-  border-radius: 1.5px;
-  background: #0a0c0e;
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.95),
-    0 1px 0 rgba(255, 255, 255, 0.28);
+  margin-top: -1px;
+  border-radius: 0;
+  background: var(--retro-ink);
   flex-shrink: 0;
 }
 
-/* 内嵌深黑 CRT 显像管屏幕 */
+/* 复古青绿发光像素屏（情绪切换底色：喜=青绿 / 怒=暖橘 / 哀=暗青蓝 / 乐=亮青绿） */
 .robot-screen {
   position: relative;
   width: 100%;
   flex: 1 1 auto;
   min-height: 0;
-  border-radius: 5px;
-  background: var(--robot-screen-bg);
-  border: 1.5px solid var(--robot-screen-border);
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.92),
-    0 1px 0 rgba(255, 255, 255, 0.22);
+  border-radius: 2px;
+  background: var(--retro-teal);
+  border: 2px solid var(--retro-ink);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 2px 2px 2px;
+  padding: 0;
 }
 
-/* 复古 CRT 水平青色扫描线 + 玻璃微反光覆盖层 */
+.mailbox-orb[data-mood="angry"] .robot-screen {
+  background: var(--retro-orange);
+}
+
+.mailbox-orb[data-mood="sad"] .robot-screen {
+  background: var(--retro-teal-lo);
+}
+
+.mailbox-orb[data-mood="joy"] .robot-screen,
+.mailbox-orb[data-mood="laugh"] .robot-screen {
+  background: var(--retro-teal-hi);
+}
+
+.mailbox-orb[data-mood="cry"] .robot-screen {
+  background: var(--retro-teal-lo);
+}
+
+/* 细微像素 CRT 水平扫描线覆盖层 */
 .robot-screen::after {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    repeating-linear-gradient(
-      180deg,
-      var(--crt-scanline) 0 1px,
-      transparent 1px 2.5px
-    ),
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.09) 0%,
-      transparent 38%,
-      rgba(0, 0, 0, 0.2) 100%
-    );
+  background: repeating-linear-gradient(
+    180deg,
+    var(--crt-scanline) 0 1px,
+    transparent 1px 3px
+  );
   pointer-events: none;
   z-index: 2;
 }
@@ -361,7 +347,7 @@
 .robot-face-wrap {
   position: relative;
   width: 100%;
-  height: 26px;
+  height: 25px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -370,7 +356,7 @@
 
 .robot-face-svg {
   width: 56px;
-  height: 26px;
+  height: 24px;
   display: block;
   overflow: visible;
 }
@@ -396,33 +382,36 @@
   display: block;
 }
 
-.eye-happy {
-  fill: var(--robot-eye-happy);
-  filter: drop-shadow(0 0 2px var(--robot-eye-happy));
+.mailbox-orb[data-mood="laugh"] .face-laugh {
+  display: block;
 }
 
-.eye-angry {
-  fill: var(--robot-eye-angry);
-  filter: drop-shadow(0 0 2px var(--robot-eye-angry));
+.mailbox-orb[data-mood="cry"] .face-cry {
+  display: block;
 }
 
-.eye-sad {
-  fill: var(--robot-eye-sad);
-  filter: drop-shadow(0 0 2px var(--robot-eye-sad));
+/* 高对比 90s 像素表情色 */
+.eye-happy,
+.eye-angry,
+.eye-sad,
+.eye-joy-outline {
+  fill: var(--retro-ink);
 }
 
 .eye-joy {
-  fill: var(--robot-eye-joy);
-  filter: drop-shadow(0 0 2.5px var(--robot-eye-joy));
+  fill: var(--retro-orange);
 }
 
 .eye-shine {
-  fill: var(--robot-screen-bg);
+  fill: var(--retro-cream);
+}
+
+.tear-px {
+  fill: var(--retro-cream);
 }
 
 .robot-blush-px {
-  fill: var(--robot-blush);
-  opacity: 0.9;
+  fill: var(--retro-orange);
 }
 
 /* 喜：自然定时眨眼 */
@@ -447,9 +436,55 @@
   }
 }
 
-/* 怒：红眉震颤 */
+/* 怒：像素怒眉震颤 */
 .robot-angry-brows {
   animation: robotAngryShake 0.45s steps(2) infinite;
+}
+
+/* 笑：哈哈大笑弹跳 */
+.robot-laugh-bounce {
+  animation: robotLaughBounce 0.65s steps(2) infinite;
+}
+
+@keyframes robotLaughBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+/* 哭：双泪瀑下落 + 委屈轻颤 */
+.robot-cry-tremble {
+  animation: robotCryTremble 0.5s steps(2) infinite;
+}
+
+.robot-cry-streams {
+  animation: robotCryFlow 0.7s steps(2) infinite;
+}
+
+@keyframes robotCryTremble {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(0.8px);
+  }
+}
+
+@keyframes robotCryFlow {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.95;
+  }
+  50% {
+    transform: translateY(2px);
+    opacity: 0.72;
+  }
 }
 
 @keyframes robotAngryShake {
@@ -462,7 +497,7 @@
   }
 }
 
-/* 哀：小泪滴滑落 */
+/* 哀：像素小泪滴滑落 */
 .robot-teardrop {
   animation: robotTearDrop 1.8s ease-in infinite;
 }
@@ -485,12 +520,12 @@
   }
 }
 
-/* 乐：星星眼交替闪烁 */
+/* 乐：像素金星交替闪烁 */
 .robot-star-left,
 .robot-star-right {
   transform-box: fill-box;
   transform-origin: center;
-  animation: robotStarTwinkle 0.85s ease-in-out infinite;
+  animation: robotStarTwinkle 0.85s steps(2) infinite;
 }
 
 .robot-star-right {
@@ -505,17 +540,18 @@
   }
   50% {
     transform: scale(1.14);
-    opacity: 0.86;
+    opacity: 0.9;
   }
 }
 
-/* 下半区发光横向跑马灯（纯 CSS transform 60fps 零 JS 定时器） */
+/* 下半区深紫黑底 + 奶油/亮青字横向无缝滚动跑马灯 */
 .robot-marquee {
   position: relative;
   width: 100%;
   height: 15px;
   overflow: hidden;
-  border-top: 1px dashed var(--robot-screen-border);
+  background: var(--retro-ink);
+  border-top: 2px solid var(--retro-ink);
   display: flex;
   align-items: center;
   z-index: 1;
@@ -537,23 +573,19 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.2px;
-  color: var(--robot-marquee-fg);
-  text-shadow: 0 0 4px var(--robot-marquee-fg);
+  color: var(--retro-cream);
 }
 
 .mailbox-orb[data-mood="angry"] .robot-marquee-item {
-  color: var(--robot-eye-angry);
-  text-shadow: 0 0 4px var(--robot-eye-angry);
+  color: var(--retro-orange-hi);
 }
 
 .mailbox-orb[data-mood="joy"] .robot-marquee-item {
-  color: var(--robot-eye-joy);
-  text-shadow: 0 0 4px var(--robot-eye-joy);
+  color: var(--retro-teal-hi);
 }
 
 .mailbox-orb[data-mood="sad"] .robot-marquee-item {
-  color: var(--robot-eye-sad);
-  text-shadow: 0 0 4px var(--robot-eye-sad);
+  color: var(--retro-teal-hi);
 }
 
 @keyframes robotMarqueeScroll {
@@ -565,7 +597,7 @@
   }
 }
 
-/* 待机隐藏态自动暂停所有 OLED 表情与跑马灯动画，确保 0% 空闲 CPU 占用 */
+/* 待机隐藏态自动暂停所有像素表情与跑马灯动画，确保 0% 空闲 CPU 占用 */
 #mailboxRoot:not(.is-open):not(.visible) .robot-marquee-track,
 #mailboxRoot:not(.is-open):not(.visible) .robot-eyes-blink,
 #mailboxRoot:not(.is-open):not(.visible) .robot-angry-brows,
@@ -575,34 +607,34 @@
   animation-play-state: paused;
 }
 
-/* 右上角 20px 待办计数角标（紧贴显示器右上角） */
+/* 右上角 90s 像素暖橘方圆徽章 */
 .orb-badge {
   position: absolute;
-  top: 0;
-  right: 4px;
+  top: -2px;
+  right: 2px;
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 999px;
-  background: var(--accent-signal);
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
-  color: var(--badge-fg);
+  border-radius: 4px;
+  background: var(--retro-orange);
+  border: 2px solid var(--retro-ink);
+  color: var(--retro-ink);
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: 2px 2px 0 var(--retro-ink);
   z-index: 7;
 }
 
 .orb-badge.empty {
-  background: var(--badge-empty-bg);
-  color: var(--badge-empty-fg);
+  background: var(--retro-beige-lo);
+  color: var(--retro-ink);
 }
 
-/* 左下缘 22×22px 黄铜设置齿轮钮 */
+/* 左下缘 22×22px 复古紫/青绿像素方圆齿轮钮 */
 .mb-gear-btn {
   position: absolute;
   bottom: -3px;
@@ -610,25 +642,30 @@
   z-index: 8;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
-  border: 1.5px solid var(--brass-hi);
-  background: radial-gradient(
-    circle at 32% 30%,
-    var(--brass-hi),
-    var(--brass-mid) 68%,
-    var(--brass-lo) 100%
-  );
-  color: var(--gear-fg);
+  border-radius: 4px;
+  border: 2px solid var(--retro-ink);
+  background: var(--retro-purple);
+  color: var(--retro-cream);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
-  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 2px 2px 0 var(--retro-ink);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .mb-gear-btn:hover {
-  transform: rotate(75deg) scale(1.14);
+  background: var(--retro-teal);
+  color: var(--retro-ink);
+  transform: translate(-1px, -1px) rotate(45deg);
+}
+
+.mb-gear-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--retro-ink);
 }
 
 .mb-gear-btn svg {
@@ -646,10 +683,10 @@
   width: 248px;
   height: 0;
   box-sizing: border-box;
-  padding: 0 3.5px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, var(--shell-mid) 0%, var(--shell-lo) 100%);
-  border: 0 solid var(--shell-border);
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--retro-purple);
+  border: 0 solid var(--retro-ink);
   opacity: 0;
   transform: scaleX(0.22);
   transform-origin: top right;
@@ -683,12 +720,13 @@
   width: 248px;
   height: 14px;
   box-sizing: border-box;
-  border: 1.5px solid var(--shell-border);
-  padding: 0 3.5px;
+  background: var(--retro-purple);
+  border: 2px solid var(--retro-ink);
+  padding: 0 3px;
   opacity: 1;
   transform: scaleX(1);
   pointer-events: auto;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+  box-shadow: 3px 3px 0 var(--retro-ink);
 }
 
 /* 内置居中 238×4px 出纸黑缝（严格 > 232px 长卷纸宽，左右各留 3px 余量） */
@@ -696,11 +734,8 @@
   width: 238px;
   height: 4px;
   margin: 0 auto;
-  border-radius: 2px;
-  background: #0a0c0e;
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.95),
-    0 1px 0 rgba(255, 255, 255, 0.32);
+  border-radius: 1px;
+  background: var(--retro-ink);
 }
 
 /* ============================================================================
@@ -778,7 +813,7 @@
   padding-bottom: 4px;
 }
 
-/* 48px 宽物理分类书签 Tab（默认贴附纸带左侧边缘） */
+/* 48px 宽 90s 像素文件夹分类书签 Tab（默认贴附纸带左侧边缘） */
 .paper-left-tabs {
   position: sticky;
   top: 10px;
@@ -786,7 +821,7 @@
   width: 48px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   margin-top: 10px;
   margin-right: -2px;
   flex-shrink: 0;
@@ -800,48 +835,42 @@
 .paper-tab-btn {
   position: relative;
   width: 48px;
-  padding: 7px 5px 7px 7px;
-  border: 1px solid var(--paper-rule);
+  padding: 6px 4px 6px 6px;
+  border: 2px solid var(--retro-ink);
   border-right: none;
   border-radius: 7px 0 0 7px;
-  background: var(--tab-bg);
-  color: var(--tab-fg);
+  background: var(--retro-beige);
+  color: var(--retro-ink);
   font-size: 11px;
   font-weight: 800;
   line-height: 1.2;
   cursor: pointer;
   text-align: center;
-  box-shadow:
-    -3px 3px 7px rgba(0, 0, 0, 0.26),
-    inset -3px 0 4px rgba(0, 0, 0, 0.12);
-  transition: transform 140ms ease, background-color 140ms ease, color 140ms ease;
+  box-shadow: -2px 2px 0 var(--retro-ink);
+  transition: transform 120ms ease, background-color 120ms ease, color 120ms ease;
 }
 
 .paper-tab-btn:hover {
   transform: translateX(-2px);
-  background: var(--tab-hover-bg);
-  color: var(--paper-ink);
+  background: var(--retro-cream);
+  color: var(--retro-ink);
 }
 
 .paper-tab-btn.active {
-  background: var(--paper-bg);
-  color: var(--paper-ink);
+  background: var(--retro-purple);
+  color: var(--retro-cream);
   transform: translateX(-3px);
   z-index: 7;
-  box-shadow:
-    -4px 4px 10px rgba(0, 0, 0, 0.32),
-    3px 0 0 var(--paper-bg);
+  box-shadow: -3px 3px 0 var(--retro-ink);
 }
 
 /* 左半屏镜像书签：圆角翻转至右侧，激活态向右凸出 +3px */
 .mailbox-anchor.align-left .paper-tab-btn {
-  padding: 7px 7px 7px 5px;
-  border: 1px solid var(--paper-rule);
+  padding: 6px 6px 6px 4px;
+  border: 2px solid var(--retro-ink);
   border-left: none;
   border-radius: 0 7px 7px 0;
-  box-shadow:
-    3px 3px 7px rgba(0, 0, 0, 0.26),
-    inset 3px 0 4px rgba(0, 0, 0, 0.12);
+  box-shadow: 2px 2px 0 var(--retro-ink);
 }
 
 .mailbox-anchor.align-left .paper-tab-btn:hover {
@@ -850,9 +879,7 @@
 
 .mailbox-anchor.align-left .paper-tab-btn.active {
   transform: translateX(3px);
-  box-shadow:
-    4px 4px 10px rgba(0, 0, 0, 0.32),
-    -3px 0 0 var(--paper-bg);
+  box-shadow: 3px 3px 0 var(--retro-ink);
 }
 
 .paper-tab-btn small {
@@ -860,42 +887,52 @@
   margin-top: 2px;
   font-family: var(--font-mono);
   font-size: 9.5px;
-  opacity: 0.72;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+.paper-tab-btn.active small {
+  color: var(--retro-teal-hi);
+  opacity: 1;
 }
 
 .paper-tab-dot {
   display: inline-block;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: 1px;
+  border: 1px solid var(--retro-ink);
   margin-bottom: 2px;
 }
 
 .paper-tab-dot.dot-pending {
-  background: var(--tab-dot-pending);
+  background: var(--retro-orange);
 }
 
 .paper-tab-dot.dot-doing {
-  background: var(--tab-dot-doing);
+  background: var(--retro-teal);
 }
 
 .paper-tab-dot.dot-done {
-  background: var(--tab-dot-done);
+  background: var(--retro-teal-hi);
 }
 
 .paper-tab-dot.dot-all {
-  background: var(--tab-dot-all);
+  background: var(--retro-cream);
 }
 
-/* 232px 宽连续不间断热敏纸带 */
+/* 232px 宽 90s 复古奶油米黄连续长卷纸带 */
 .continuous-paper {
   position: relative;
   width: 232px;
   flex-shrink: 0;
-  background: var(--paper-bg);
-  color: var(--paper-ink);
+  background: var(--paper-bg, var(--retro-cream));
+  color: var(--paper-ink, var(--retro-ink));
   font-family: var(--font-mono);
-  box-shadow: var(--paper-shadow);
+  border: 2px solid var(--retro-ink);
+  border-top: none;
+  border-radius: 0 0 3px 3px;
+  box-shadow: 4px 4px 0 var(--retro-ink);
 }
 
 /* 末节状态下拉菜单展开时预留 92px 底部净空防裁切 */
@@ -903,7 +940,7 @@
   padding-bottom: 92px;
 }
 
-/* 顶部出纸辊压痕阴影 */
+/* 顶部出纸口像素压线 */
 .continuous-paper::before {
   content: "";
   position: sticky;
@@ -911,9 +948,10 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 8px;
-  margin-bottom: -8px;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.24), transparent);
+  height: 4px;
+  margin-bottom: -4px;
+  background: var(--retro-beige-lo);
+  border-bottom: 1px dashed var(--retro-ink);
   z-index: 8;
   pointer-events: none;
 }
@@ -930,19 +968,18 @@
 
 .perf-dashes {
   width: 100%;
-  border-top: 1.5px dashed var(--paper-rule);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  border-top: 2px dashed var(--retro-ink);
+  opacity: 0.45;
 }
 
 .perf-notch {
   position: absolute;
   top: 50%;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--notch-bg);
-  transform: translateY(-50%);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.65);
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--retro-ink);
+  transform: translateY(-50%) rotate(45deg);
 }
 
 .perf-notch.left {
@@ -962,7 +999,7 @@
 }
 
 /* ============================================================================
- * 3 秒悬停确认队列（定位在 96×88px 复古 CRT 电脑旁侧精确 14px，空隙 100% 穿透）
+ * 3 秒悬停确认队列（定位在 96×88px 复古像素电脑旁侧精确 14px，空隙 100% 穿透）
  * ============================================================================ */
 .staging-zone {
   position: absolute;
@@ -993,7 +1030,7 @@
   position: relative;
   width: 264px;
   pointer-events: auto;
-  transform: rotate(-1.5deg);
+  transform: rotate(-1.2deg);
   transform-origin: top right;
   transition:
     transform 330ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -1001,7 +1038,7 @@
 }
 
 .mailbox-anchor.align-left .staging-card {
-  transform: rotate(1.5deg);
+  transform: rotate(1.2deg);
   transform-origin: top left;
 }
 
@@ -1039,6 +1076,11 @@
 
 .staging-card .rcp-paper {
   width: 264px;
+  background: var(--paper-bg, var(--retro-cream));
+  color: var(--paper-ink, var(--retro-ink));
+  border: 2px solid var(--retro-ink);
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 var(--retro-ink);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1051,29 +1093,31 @@
   gap: 8px;
   font-size: 11px;
   color: var(--paper-muted);
-  border-bottom: 1px dashed var(--paper-rule);
+  border-bottom: 2px dashed var(--paper-rule);
   padding-bottom: 6px;
 }
 
 .staging-serial {
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.4px;
-  color: var(--paper-ink);
+  color: var(--retro-ink);
 }
 
 .staging-due {
   font-size: 10.5px;
-  color: var(--status-due-fg);
-  background: var(--status-due-bg);
+  font-weight: 800;
+  color: var(--retro-ink);
+  background: var(--retro-orange);
+  border: 1.5px solid var(--retro-ink);
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: 2px;
   white-space: nowrap;
 }
 
 .staging-body {
   font-size: 13px;
   line-height: 1.58;
-  color: var(--paper-ink);
+  color: var(--paper-ink, var(--retro-ink));
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 140px;
@@ -1084,12 +1128,11 @@
   position: relative;
   margin-top: 8px;
   padding: 8px 10px 11px;
-  border-radius: 8px;
-  background: var(--menu-bg);
-  color: var(--menu-fg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: var(--paper-shadow);
+  border-radius: 3px;
+  background: var(--retro-ink);
+  color: var(--retro-cream);
+  border: 2px solid var(--retro-ink);
+  box-shadow: 4px 4px 0 var(--retro-purple);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1099,9 +1142,9 @@
 
 .confirm-text {
   font-size: 11px;
+  font-weight: 700;
   line-height: 1.3;
-  color: var(--menu-fg);
-  opacity: 0.92;
+  color: var(--retro-cream);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1109,25 +1152,25 @@
 
 .staging-undo-btn {
   flex-shrink: 0;
-  padding: 4px 8px;
-  border-radius: 5px;
-  border: 1px solid var(--shell-border);
-  background: var(--shell-inner-hi);
-  color: var(--menu-fg);
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 2px solid var(--retro-cream);
+  background: var(--retro-purple);
+  color: var(--retro-cream);
   font-family: var(--font-ui);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 800;
   cursor: pointer;
   transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    border-color 140ms ease;
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
 }
 
 .staging-undo-btn:hover {
-  background: var(--accent-signal);
-  border-color: var(--accent-signal-hi);
-  color: var(--accent-key-fg);
+  background: var(--retro-orange);
+  border-color: var(--retro-cream);
+  color: var(--retro-ink);
 }
 
 .staging-undo-btn:disabled {
@@ -1140,14 +1183,14 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
-  background: var(--shell-inner-hi);
+  height: 4px;
+  background: var(--retro-purple-lo);
 }
 
 .confirm-progress-fill {
   height: 100%;
   width: 100%;
-  background: var(--accent-led);
+  background: var(--retro-teal);
   transform-origin: left center;
   will-change: transform;
 }
@@ -1158,7 +1201,7 @@
 .roll-seg {
   position: relative;
   padding: 12px 12px 13px;
-  color: var(--paper-ink);
+  color: var(--paper-ink, var(--retro-ink));
   font-family: var(--font-mono);
   contain: layout style;
 }
@@ -1177,7 +1220,7 @@
   gap: 6px;
   padding-bottom: 6px;
   margin-bottom: 7px;
-  border-bottom: 1px dashed var(--paper-rule);
+  border-bottom: 1.5px dashed var(--paper-rule);
 }
 
 .roll-seg-meta {
@@ -1191,7 +1234,7 @@
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.4px;
-  color: var(--paper-ink);
+  color: var(--paper-ink, var(--retro-ink));
   line-height: 1.25;
 }
 
@@ -1207,9 +1250,9 @@
   margin-bottom: 6px;
   text-align: center;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.8px;
-  color: var(--paper-muted);
+  color: var(--retro-purple-lo);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1227,52 +1270,58 @@
   justify-content: center;
   gap: 3px;
   padding: 2px 7px;
-  border-radius: 4px;
-  border: 1px solid var(--paper-rule);
+  border-radius: 2px;
+  border: 1.5px solid var(--retro-ink);
   font-family: var(--font-ui);
   font-size: 10px;
-  font-weight: 700;
-  line-height: 1.4;
+  font-weight: 800;
+  line-height: 1.35;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 120ms ease, opacity 120ms ease;
+  box-shadow: 2px 2px 0 var(--retro-ink);
+  transition: transform 120ms ease, background-color 120ms ease;
 }
 
 .seg-status-btn:hover {
-  transform: translateY(-0.5px);
+  transform: translate(-1px, -1px);
+}
+
+.seg-status-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--retro-ink);
 }
 
 .seg-status-btn.st-pending {
-  background: var(--status-pending-bg);
-  color: var(--status-pending-fg);
+  background: var(--retro-beige);
+  color: var(--retro-ink);
 }
 
 .seg-status-btn.st-doing {
-  background: var(--status-doing-bg);
-  color: var(--status-doing-fg);
+  background: var(--retro-teal);
+  color: var(--retro-ink);
 }
 
 .seg-status-btn.st-done {
-  background: var(--status-done-bg);
-  color: var(--status-done-fg);
+  background: var(--retro-purple);
+  color: var(--retro-cream);
 }
 
 .seg-status-btn.st-due {
-  background: var(--status-due-bg);
-  color: var(--status-due-fg);
+  background: var(--retro-orange);
+  color: var(--retro-ink);
 }
 
 .seg-status-menu {
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
-  min-width: 84px;
+  min-width: 86px;
   padding: 4px;
-  border-radius: 7px;
-  background: var(--menu-bg);
-  color: var(--menu-fg);
-  border: 1px solid var(--paper-rule);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42);
+  border-radius: 3px;
+  background: var(--retro-cream);
+  color: var(--retro-ink);
+  border: 2px solid var(--retro-ink);
+  box-shadow: 3px 3px 0 var(--retro-ink);
   display: none;
   flex-direction: column;
   gap: 2px;
@@ -1285,23 +1334,37 @@
 
 .seg-menu-item {
   width: 100%;
-  padding: 5px 8px;
-  border: none;
-  border-radius: 5px;
+  padding: 4px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 2px;
   background: transparent;
-  color: var(--menu-fg);
+  color: var(--retro-ink);
   font-family: var(--font-ui);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-align: left;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color 100ms ease, color 100ms ease;
 }
 
 .seg-menu-item:hover,
 .seg-menu-item.active {
-  background: var(--shell-inner-hi);
-  color: var(--accent-led);
+  background: var(--retro-purple);
+  color: var(--retro-cream);
+  border-color: var(--retro-ink);
+}
+
+.seg-menu-item.danger {
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1.5px dashed rgba(42, 34, 68, 0.35);
+  color: var(--menu-danger);
+}
+
+.seg-menu-item.danger:hover {
+  background: var(--menu-danger);
+  color: var(--retro-cream);
+  border-color: var(--retro-ink);
 }
 
 .roll-seg-body {
@@ -1309,7 +1372,7 @@
   z-index: 5;
   font-size: 12px;
   line-height: 1.56;
-  color: var(--paper-ink);
+  color: var(--paper-ink, var(--retro-ink));
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1319,7 +1382,7 @@
   z-index: 5;
   margin-top: 8px;
   padding-top: 6px;
-  border-top: 1px dashed var(--paper-rule);
+  border-top: 1.5px dashed var(--paper-rule);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1332,17 +1395,18 @@
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
-  border-radius: 3px;
-  background: var(--status-due-bg);
-  color: var(--status-due-fg);
-  font-weight: 600;
+  border-radius: 2px;
+  background: var(--retro-orange);
+  color: var(--retro-ink);
+  border: 1px solid var(--retro-ink);
+  font-weight: 800;
   white-space: nowrap;
 }
 
 .roll-seg-foot .done-foot {
   margin-left: auto;
   color: var(--status-done-fg);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .roll-seg .done-stamp {
@@ -1354,9 +1418,7 @@
   color: var(--paper-stamp);
   border-color: var(--paper-stamp);
   background: var(--paper-stamp-bg);
-  box-shadow:
-    inset 0 0 0 1px rgba(201, 42, 42, 0.42),
-    0 0 0 1px rgba(201, 42, 42, 0.22);
+  box-shadow: 2px 2px 0 var(--retro-ink);
   transform: rotate(-14deg) scale(1);
 }
 
@@ -1385,13 +1447,13 @@
 }
 
 /* ============================================================================
- * 到期提醒吐票卡与四步解压仪式样式（零侧边栏抽屉，全部引用 tokens.css 变量）
+ * 到期提醒吐票卡与四步解压仪式样式（90s 像素硬描边 + 硬切投影）
  * ============================================================================ */
 .due-card {
   position: relative;
   width: 264px;
   pointer-events: auto;
-  transform: rotate(-1.5deg);
+  transform: rotate(-1.2deg);
   transform-origin: top right;
   transition:
     transform 330ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -1399,7 +1461,7 @@
 }
 
 .mailbox-anchor.align-left .due-card {
-  transform: rotate(1.5deg);
+  transform: rotate(1.2deg);
   transform-origin: top left;
 }
 
@@ -1425,7 +1487,7 @@
     opacity: 0;
   }
   100% {
-    transform: translateX(0) scale(1) rotate(-1.5deg);
+    transform: translateX(0) scale(1) rotate(-1.2deg);
     opacity: 1;
   }
 }
@@ -1436,7 +1498,7 @@
     opacity: 0;
   }
   100% {
-    transform: translateX(0) scale(1) rotate(1.5deg);
+    transform: translateX(0) scale(1) rotate(1.2deg);
     opacity: 1;
   }
 }
@@ -1467,6 +1529,11 @@
 
 .due-card .rcp-paper {
   width: 264px;
+  background: var(--paper-bg, var(--retro-cream));
+  color: var(--paper-ink, var(--retro-ink));
+  border: 2px solid var(--retro-ink);
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 var(--retro-ink);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1481,9 +1548,10 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 6px;
-  border-radius: 3px;
-  background: var(--status-due-bg);
-  color: var(--status-due-fg);
+  border-radius: 2px;
+  background: var(--retro-orange);
+  color: var(--retro-ink);
+  border: 1.5px solid var(--retro-ink);
   font-family: var(--font-ui);
   font-size: 10.5px;
   font-weight: 800;
@@ -1493,10 +1561,10 @@
 .due-extra-hint {
   margin-top: 2px;
   padding-top: 6px;
-  border-top: 1px dashed var(--paper-rule);
+  border-top: 1.5px dashed var(--paper-rule);
   font-family: var(--font-ui);
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--status-due-fg);
   text-align: right;
 }
@@ -1505,12 +1573,11 @@
   position: relative;
   margin-top: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--menu-bg);
-  color: var(--menu-fg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: var(--paper-shadow);
+  border-radius: 3px;
+  background: var(--retro-beige);
+  color: var(--retro-ink);
+  border: 2px solid var(--retro-ink);
+  box-shadow: 4px 4px 0 var(--retro-ink);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1520,24 +1587,30 @@
 .due-btn-complete {
   flex: 1;
   padding: 6px 10px;
-  border-radius: 5px;
-  border: 1px solid var(--accent-signal-hi);
-  background: var(--accent-signal);
-  color: var(--accent-key-fg);
+  border-radius: 2px;
+  border: 2px solid var(--retro-ink);
+  background: var(--retro-orange);
+  color: var(--retro-ink);
   font-family: var(--font-ui);
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--retro-ink);
   transition:
-    background-color 140ms ease,
-    transform 120ms ease,
-    opacity 140ms ease;
+    background-color 120ms ease,
+    transform 100ms ease,
+    opacity 120ms ease;
 }
 
 .due-btn-complete:hover:not(:disabled) {
-  background: var(--accent-signal-hi);
-  transform: translateY(-0.5px);
+  background: var(--retro-orange-hi);
+  transform: translate(-1px, -1px);
+}
+
+.due-btn-complete:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--retro-ink);
 }
 
 .due-btn-complete:disabled {
@@ -1548,24 +1621,32 @@
 .due-btn-snooze {
   flex-shrink: 0;
   padding: 6px 10px;
-  border-radius: 5px;
-  border: 1px solid var(--shell-border);
-  background: var(--shell-inner-hi);
-  color: var(--menu-fg);
+  border-radius: 2px;
+  border: 2px solid var(--retro-ink);
+  background: var(--retro-cream);
+  color: var(--retro-ink);
   font-family: var(--font-ui);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--retro-ink);
   transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    opacity 140ms ease;
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 100ms ease,
+    opacity 120ms ease;
 }
 
 .due-btn-snooze:hover:not(:disabled) {
-  background: var(--shell-lo);
-  color: var(--accent-key-fg);
+  background: var(--retro-teal);
+  color: var(--retro-ink);
+  transform: translate(-1px, -1px);
+}
+
+.due-btn-snooze:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--retro-ink);
 }
 
 .due-btn-snooze:disabled {

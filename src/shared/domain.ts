@@ -12,11 +12,126 @@ export type SoundPackId = "typewriter" | "music" | "drop" | "marimba";
 /** 热敏小票纸张底色 */
 export type PaperThemeId = "warm" | "pure" | "mint";
 
-/** 用户可自定义的召唤圆形邮箱双击修饰键（双击 Ctrl 固定召唤灵动岛+打字机） */
+/** 用户可自定义的召唤圆形邮箱双击修饰键（兼容历史枚举，新版本支持全自定义组合键/双击键） */
 export type MailboxHotkeyMod = "Alt" | "Shift";
+
+export const DEFAULT_CAPTURE_HOTKEY = "DoubleCtrl";
+export const DISABLED_HOTKEY = "Disabled";
+export const DOUBLE_TAP_HOTKEYS = ["DoubleCtrl", "DoubleAlt", "DoubleShift"] as const;
+export type DoubleTapHotkey = (typeof DOUBLE_TAP_HOTKEYS)[number];
+
+const VALID_ACCEL_MODIFIERS = new Set([
+  "CommandOrControl",
+  "CmdOrCtrl",
+  "Control",
+  "Ctrl",
+  "Command",
+  "Cmd",
+  "Alt",
+  "Option",
+  "Shift",
+  "Super",
+  "Meta",
+]);
+
+const VALID_ACCEL_MAIN_KEY_RE =
+  /^(?:[A-Z0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Space|Tab|Enter|Return|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Up|Down|Left|Right|Plus|Minus|num[0-9]|[`\-=\[\]\\;',./])$/i;
+
+export function isDoubleTapHotkey(raw: string): raw is DoubleTapHotkey {
+  return (DOUBLE_TAP_HOTKEYS as readonly string[]).includes(raw);
+}
+
+/**
+ * 校验自定义全局快捷键字符串（支持 DoubleCtrl/DoubleAlt/DoubleShift、Disabled 或带修饰键的 Electron Accelerator）。
+ */
+export function isValidCustomHotkey(raw: unknown, allowDisabled = false): raw is string {
+  if (typeof raw !== "string") {
+    return false;
+  }
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.length > 64) {
+    return false;
+  }
+  if (isDoubleTapHotkey(trimmed)) {
+    return true;
+  }
+  if (allowDisabled && trimmed === DISABLED_HOTKEY) {
+    return true;
+  }
+  const parts = trimmed.split("+").map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2) {
+    return false;
+  }
+  const mainKey = parts[parts.length - 1] ?? "";
+  const modifiers = parts.slice(0, -1);
+  if (!VALID_ACCEL_MAIN_KEY_RE.test(mainKey)) {
+    return false;
+  }
+  const seen = new Set<string>();
+  for (const mod of modifiers) {
+    if (!VALID_ACCEL_MODIFIERS.has(mod) || seen.has(mod)) {
+      return false;
+    }
+    seen.add(mod);
+  }
+  return true;
+}
+
+export function resolveEffectiveCaptureHotkey(
+  settings: Pick<AppSettings, "captureHotkey">
+): string {
+  if (settings.captureHotkey && isValidCustomHotkey(settings.captureHotkey, false)) {
+    return settings.captureHotkey;
+  }
+  return DEFAULT_CAPTURE_HOTKEY;
+}
+
+export function resolveEffectiveMailboxHotkey(
+  settings: Pick<AppSettings, "mailboxHotkey" | "mailboxCustomHotkey">
+): string {
+  if (
+    settings.mailboxCustomHotkey &&
+    isValidCustomHotkey(settings.mailboxCustomHotkey, true)
+  ) {
+    return settings.mailboxCustomHotkey;
+  }
+  return settings.mailboxHotkey === "Shift" ? "DoubleShift" : "DoubleAlt";
+}
+
+export function formatHotkeyLabel(hotkey: string): string {
+  switch (hotkey) {
+    case "DoubleCtrl":
+      return "双击 Ctrl";
+    case "DoubleAlt":
+      return "双击 Alt";
+    case "DoubleShift":
+      return "双击 Shift";
+    case DISABLED_HOTKEY:
+      return "已关闭";
+    default:
+      return hotkey
+        .split("+")
+        .map((part) => {
+          const p = part.trim();
+          if (p === "CommandOrControl" || p === "CmdOrCtrl" || p === "Control") {
+            return "Ctrl";
+          }
+          if (p === "Command" || p === "Cmd") {
+            return "Cmd";
+          }
+          return p.length === 1 ? p.toUpperCase() : p;
+        })
+        .join(" + ");
+  }
+}
 
 /** 连续长卷左侧物理分类书签 Tab */
 export type RollTabId = "pending" | "doing" | "done" | "all";
+
+/** Obsidian 本地 Markdown 单向镜像同步模式 */
+export const OBSIDIAN_SYNC_MODES = ["daily", "note"] as const;
+export type ObsidianSyncMode = (typeof OBSIDIAN_SYNC_MODES)[number];
+export const DEFAULT_OBSIDIAN_DAILY_HEADING = "## 🧾 桌面小票";
 
 export const CURRENT_SCHEMA_VERSION = 1 as const;
 export const MAX_BRAND_TEXT_LENGTH = 32;
@@ -77,16 +192,27 @@ export interface MailboxDockAnchor {
   normY: number; // 默认 0.08
 }
 
+/** Obsidian 本地单向同步配置 */
+export interface ObsidianSyncConfig {
+  enabled: boolean;
+  vaultDir: string;
+  mode: ObsidianSyncMode;
+  dailyHeading: string;
+}
+
 /** 全局应用设置 */
 export interface AppSettings {
   theme: ThemeId; // 默认 "mint"
   volume: number; // 主音量 [0..1]，默认 0.65
   muted: boolean; // 静音开关（默认 false，与托盘「🔇 静音模式」双向同步）
   soundPack: SoundPackId; // 默认 "typewriter"
-  mailboxHotkey: MailboxHotkeyMod; // 默认 "Alt"（双击 Alt）
+  mailboxHotkey: MailboxHotkeyMod; // 默认 "Alt"（双击 Alt，向后兼容字段）
+  captureHotkey?: string; // 唤出打字机快捷键（默认 "DoubleCtrl"，支持双击修饰键或自定义组合键）
+  mailboxCustomHotkey?: string; // 召唤邮箱自定义快捷键（空字符串表示沿用 mailboxHotkey；支持 "Disabled" 关闭）
   openAtLogin: boolean; // 开机静默自启，默认 false
   receiptFormat: ReceiptFormatConfig; // 其中 brandText 写入 Store 时强制消毒裁剪为 <= 32 字符
   mailboxDock: MailboxDockAnchor;
+  obsidianSync?: ObsidianSyncConfig; // Obsidian 本地 Markdown 单向镜像同步（默认关闭，向下兼容旧快照）
 }
 
 /** 未投递打字草稿状态（保障按 Esc 收起或 3秒悬停点击“撤回修改”100% 无损恢复） */

@@ -1,7 +1,7 @@
 // src/renderer/mailbox/robot-face.ts
 import type { TodoTicket } from "../../shared/domain";
 
-export type RobotMood = "happy" | "angry" | "sad" | "joy";
+export type RobotMood = "happy" | "laugh" | "angry" | "sad" | "cry" | "joy";
 
 export interface RobotFaceState {
   readonly mood: RobotMood;
@@ -13,6 +13,8 @@ export interface ResolveRobotFaceInput {
   readonly tickets: readonly TodoTicket[];
   readonly now?: number;
   readonly recentCelebrateUntil?: number;
+  readonly recentCryUntil?: number;
+  readonly expressionTick?: number;
 }
 
 const DEFAULT_SUMMARY_MAX_CHARS = 18;
@@ -80,9 +82,41 @@ function isTicketOverdue(ticket: TodoTicket, now: number): boolean {
   return ticket.dueNotified === true || (ticket.dueAt !== null && ticket.dueAt <= now);
 }
 
+const IDLE_EXPRESSION_CYCLE: readonly RobotMood[] = [
+  "happy",
+  "laugh",
+  "sad",
+  "cry",
+  "joy",
+];
+
+const OVERLOAD_EXPRESSION_CYCLE: readonly RobotMood[] = [
+  "sad",
+  "cry",
+  "sad",
+  "angry",
+];
+
+function resolveCycledMood(
+  baseMood: RobotMood,
+  cycle: readonly RobotMood[],
+  expressionTick?: number
+): RobotMood {
+  if (
+    typeof expressionTick !== "number" ||
+    !Number.isFinite(expressionTick) ||
+    expressionTick <= 0
+  ) {
+    return baseMood;
+  }
+  const idx = Math.floor(expressionTick) % cycle.length;
+  return cycle[idx] ?? baseMood;
+}
+
 /**
  * 纯逻辑表情与跑马灯状态机：
- * 优先级：angry（到期催办） > joy（刚完成庆祝 / 今日清空） > sad（堆积>=5 / 空态） > happy（正常 1~4 条）
+ * 优先级：angry（到期催办） > joy（刚完成庆祝 / 今日清空） > cry（刚撕票大哭） > sad/cry（堆积>=5 / 空态） > happy（正常 1~4 条）
+ * 当传入 expressionTick > 0 时，常态下会在多种表情（微笑 / 大笑 / 难过 / 大哭 / 开心）间周期轮播，不再固定单一表情。
  */
 export function resolveRobotFaceState(
   input: ResolveRobotFaceInput
@@ -108,21 +142,18 @@ export function resolveRobotFaceState(
     };
   }
 
-  // 优先级 2：joy（乐 · 撒花庆祝 / 今日清空）
+  // 优先级 2：joy（乐 · 撒花庆祝 / 今日清空）与 cry（刚撕票大哭）
   const isCelebrating =
     typeof input.recentCelebrateUntil === "number" &&
     Number.isFinite(input.recentCelebrateUntil) &&
     input.recentCelebrateUntil > now;
+  const isCrying =
+    typeof input.recentCryUntil === "number" &&
+    Number.isFinite(input.recentCryUntil) &&
+    input.recentCryUntil > now;
   const allCleared = doneTickets.length > 0 && activeTickets.length === 0;
 
-  if (isCelebrating || allCleared) {
-    if (allCleared) {
-      return {
-        mood: "joy",
-        marqueeText: "✨ 今日全部清空 · 太棒啦!",
-        ariaLabel: "机器人邮箱 · 开心庆祝：今日待办已全部清空",
-      };
-    }
+  if (isCelebrating) {
     return {
       mood: "joy",
       marqueeText: "🎉 搞定一条 · 继续加油!",
@@ -130,24 +161,43 @@ export function resolveRobotFaceState(
     };
   }
 
-  // 优先级 3：sad（哀 · 堆积委屈 / 空闲瞌睡）
-  if (activeTickets.length >= OVERLOAD_THRESHOLD) {
+  if (isCrying) {
     return {
-      mood: "sad",
+      mood: "cry",
+      marqueeText: "😭 呜呜…撕掉了一张小票",
+      ariaLabel: "机器人邮箱 · 委屈大哭：刚刚删除了一条待办",
+    };
+  }
+
+  if (allCleared) {
+    const mood = resolveCycledMood("joy", ["joy", "laugh", "happy"], input.expressionTick);
+    return {
+      mood,
+      marqueeText: "✨ 今日全部清空 · 太棒啦!",
+      ariaLabel: "机器人邮箱 · 开心庆祝：今日待办已全部清空",
+    };
+  }
+
+  // 优先级 3：sad / cry（哀 · 堆积委屈 / 空闲轮播）
+  if (activeTickets.length >= OVERLOAD_THRESHOLD) {
+    const mood = resolveCycledMood("sad", OVERLOAD_EXPRESSION_CYCLE, input.expressionTick);
+    return {
+      mood,
       marqueeText: `💧 待办堆了 ${activeTickets.length} 条 · 先挑一条做吧…`,
       ariaLabel: `机器人邮箱 · 委屈提醒：待办堆积 ${activeTickets.length} 条`,
     };
   }
 
   if (tickets.length === 0) {
+    const mood = resolveCycledMood("sad", IDLE_EXPRESSION_CYCLE, input.expressionTick);
     return {
-      mood: "sad",
+      mood,
       marqueeText: "💤 空空如也 · 双击 Ctrl 记一笔~",
       ariaLabel: "机器人邮箱 · 瞌睡待机：暂无待办事项",
     };
   }
 
-  // 优先级 4：happy（喜 · 元气微笑，1~4 条未完成待办）
+  // 优先级 4：happy（喜 · 元气微笑，1~4 条未完成待办，周期轮播 笑/大笑/难过/哭/开心）
   const latestActive = [...activeTickets].sort((a, b) => {
     if (b.createdAt !== a.createdAt) {
       return b.createdAt - a.createdAt;
@@ -155,8 +205,9 @@ export function resolveRobotFaceState(
     return b.updatedAt - a.updatedAt;
   })[0]!;
   const summary = extractTicketSummary(latestActive.markdownText);
+  const mood = resolveCycledMood("happy", IDLE_EXPRESSION_CYCLE, input.expressionTick);
   return {
-    mood: "happy",
+    mood,
     marqueeText: `▶ 待办 ${activeTickets.length} 条 · ${summary}`,
     ariaLabel: `机器人邮箱 · 元气待机：待办 ${activeTickets.length} 条`,
   };

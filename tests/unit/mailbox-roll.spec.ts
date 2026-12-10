@@ -664,7 +664,8 @@ describe("P1-T05: 58px 圆形邮箱召唤与 44ms/34px 步进式齿孔相连连�
       expect(toggledIds).toEqual(["t3"]);
 
       const menuItems = seg3.findByClass("seg-menu-item");
-      expect(menuItems).toHaveLength(3);
+      expect(menuItems).toHaveLength(4);
+      expect(menuItems[3]?.textContent).toContain("撕掉此节");
       menuItems[2]?.click(); // done
       expect(selectedEvents).toEqual([{ id: "t3", status: "done" }]);
 

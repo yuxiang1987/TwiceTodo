@@ -42,10 +42,10 @@
 - **`verify-native-hook.mjs` 结果**：`exit 0` — `[verify-native-hook] OK (win32): build\win\drt-hook.exe (10570533 bytes, magic=0x4D5A)`
 - **NSIS 独立安装包（`perMachine: false`, `oneClick: false`）**：
   - 路径：`release\Desk Receipt Todo Setup 0.1.0.exe`
-  - 最新构建 SHA-256（含三段式复古 CRT 电脑剪影 + 图灵机纸带翼灵动岛）：`0F5353C8EE019E72E50B438415CB36621551520109E768EBE4D817CA6210BCF4`
+  - 最新构建 SHA-256（90s Retro Pixel OS + `P7-T01` Obsidian 本地单向同步）：`3E0A8D56512D752483A65589A64575BB84C68DF7AD1EC419BAB2AEE014F677D9`
 - **Portable 便携包**：
   - 路径：`release\Desk Receipt Todo 0.1.0.exe`
-  - 最新构建 SHA-256（含三段式复古 CRT 电脑剪影 + 图灵机纸带翼灵动岛）：`6E49E9ED4878E80D5D61A38B1FD851F9EF00C317EF6371A647DB8F29B16E3502`
+  - 最新构建 SHA-256（90s Retro Pixel OS + `P7-T01` Obsidian 本地单向同步）：`8B074D371EC02261C6EF6B14A1CC9C8D11D6435521E442916BCBBC4E042AE855`
 - **内置 `resources/drt-hook.exe` 真实二进制校验**：
   - 路径：`release\win-unpacked\resources\drt-hook.exe`（与 `build\win\drt-hook.exe` 逐字节一致）
   - 大小：`10,571,096 B`（自包含裁剪单文件，含 Win32 `AttachThreadInput + SetForegroundWindow` 前台聚焦指令）
@@ -115,7 +115,8 @@
 | `BUG-P5-009` | **`P0`**（已热修，待复测） | 到期提醒卡「完成盖章/收起」无法点击 | 实机截图反馈 | 到期提醒卡弹出后，底部「✓ 完成(盖章揉团)」与「收起」按钮均无法点击（点击穿透到后方浏览器） | `.due-card.spit-due-card` 520ms 缩放动画导致 `t=0ms` 采样的 `HitGuard` AABB 停留在 `scale(0.55)`；已在 `hit-guard.ts` 监听 `animationend`/`transitionend` 自动刷新热区并在 `mailbox/index.ts` 增加动画结束兜底刷新（`desktop-lead` PASS） | `P5-T04`（重打包复测） |
 | `BUG-P5-010` | **`P1`**（已热修，待复测） | 展开历史长卷被到期浮卡遮挡 + 单快捷键改造 | 实机截图反馈 | 有到期浮卡时点击圆形邮箱展开历史长卷，到期浮卡压住长卷首节与左侧分类书签；另用户要求去掉 `双击 Alt` 仅留 `双击 Ctrl` 全唤出 | 1) `mailbox/index.ts` `openRoll()` 自动收起非揉团中的到期浮卡并发送 `staging:dismiss`；2) `hotkey-bridge.ts`/`index.ts` 启用 `enableMailboxHotkey: false` 屏蔽 `双击 Alt`，`toggleInputSession()` 同步唤出/按需隐身圆形邮箱并置位 `store.setMailboxVisible(true)`（`desktop-lead` 复审 PASS，290/290 单测全绿） | `P5-T04`（重打包复测） |
 | `BUG-P5-011` | **`P1`**（已热修，待复测） | 设置中心去黑框 + 2 Tab 极简布局 + 自定义存储路径 | 实机截图与产品优化反馈 | 1) 设置弹窗外围露出 `720×580` 半透明黑框；2) 需按「通用设置 / 小票版式」分 2 Tab；3) 通用设置需增加自定义数据存储路径 | 1) `settings.css` 移除 `.settings-backdrop` 深色底与模糊；2) 落地 `⚙️ 通用设置` / `🧾 小票版式` 2 Tab 双栏布局（4 主题全 Token 适配）；3) 新增 `storage-config.ts`、`store.ts` `switchStateFile` 与 4 项白名单 `storage:*` IPC 支持原生选目录安全迁移/加载/打开/恢复默认（`frontend-lead` + `desktop-lead` 双签 PASS，295/295 单测全绿） | `P5-T04`（重打包复测） |
-| `OPT-P5-012` | **`P1`**（已落地，待真机体验） | 复古 CRT 电脑邮箱 + 图灵机读写头灵动岛（方案 B） | 用户拍板参考 Kimi CRT/图灵机风替换主视觉 | 邮箱升级为 1984 复古两段式 CRT 电脑（青色扫描线喜怒哀乐表情屏 + 跑马灯 + 软盘吸票槽），灵动岛升级为图灵机读写头终端（四角定位方块 + 扫描线屏 + 底部读写小三角） | `tokens.css` 4 主题补齐 11 组 CRT/图灵机语义 Token（零硬编码 hex）；`mailbox` 升级为 `88×86px` 两段式 `.crt-monitor` + `.crt-base`（保留 4 态表情/跑马灯与 0px 连续长卷）；`island` 升级为 `.turing-corner` + `.turing-pointer`（严守 `328×48px` / `302px` 槽 / 吐纸三归零）（`frontend-lead` PASS，23 文件 / 305 用例全绿） | `P5-T04`（冻结复核） |
+| `OPT-P5-012` | **`P1`**（已落地，待真机体验） | **90s Retro Pixel OS 全套视觉从零重设计**（已先打 Git 快照 `4417edb` / `v0.1.0-pre-retro-redesign`） | 用户拍板采用 90s Retro Web 唯一视觉语言与单一 5 色板 | 彻底抛弃旧版拟物金属渐变、圆键帽与 4 套主题，全软件统一为唯一 90s 像素 5 色板（`#1e1b3a` / `#6352ab` / `#f6f0d6` / `#e3dcc2` / `#34b8a8` / `#f58434`）与硬切像素投影 | 1) `tokens.css` 收口唯一 90s 5 色像素板（WCAG AA 达标）；2) 灵动岛重做为 Win95 复古紫 `TODO.EXE` 像素条；3) 打字机重做为 90s 米灰方形像素机械键盘（青绿 `Tab` + 暖橘 `投递`）；4) 邮箱重做为三段式米灰像素电脑（青绿屏喜怒哀乐 + 跑马灯 + 软盘口 + 复古紫像素长卷）；5) 设置中心重做为 Win95 像素大窗并隐藏旧多主题选择（`frontend-lead` PASS，23 文件 / 297 用例全绿） | `P5-T04`（冻结复核） |
+| `OPT-P5-013` | **`P2`**（已记录，待后续迭代） | 历史长卷状态菜单「撕掉此节」排版、文案与揉纸动效 | 真机截图反馈（`2026-12-11`） | 1) 状态下拉菜单中「✕ 撕掉此节」因菜单宽度不足折成两行；2) 操作名称需改为「废弃」（如 `✕ 废弃`）；3) 废弃删除时需补充揉纸团动画特效 | `src/renderer/mailbox/mailbox.css`（`.seg-status-menu` `min-width` + `white-space: nowrap`）、`src/renderer/common/receipt-view.ts`（文案改为 `✕ 废弃`）、`src/renderer/mailbox/index.ts` & `src/renderer/common/paper-fx.ts`（接入废弃揉纸团特效） | 后续迭代（暂不执行） |
 
 ---
 

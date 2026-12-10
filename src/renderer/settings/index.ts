@@ -1,13 +1,23 @@
 // src/renderer/settings/index.ts
 import {
+  DEFAULT_CAPTURE_HOTKEY,
+  DEFAULT_OBSIDIAN_DAILY_HEADING,
+  DISABLED_HOTKEY,
+  formatHotkeyLabel,
+  isValidCustomHotkey,
   MAILBOX_HOTKEY_MODS,
   MAX_BRAND_TEXT_LENGTH,
+  OBSIDIAN_SYNC_MODES,
   PAPER_THEME_IDS,
+  resolveEffectiveCaptureHotkey,
+  resolveEffectiveMailboxHotkey,
   SOUND_PACK_IDS,
   THEME_IDS,
   type AppSettings,
   type AppStateSnapshot,
   type MailboxHotkeyMod,
+  type ObsidianSyncConfig,
+  type ObsidianSyncMode,
   type PaperThemeId,
   type SoundPackId,
   type ThemeId,
@@ -40,6 +50,7 @@ const THEME_SET = new Set<string>(THEME_IDS);
 const SOUND_PACK_SET = new Set<string>(SOUND_PACK_IDS);
 const PAPER_THEME_SET = new Set<string>(PAPER_THEME_IDS);
 const MAILBOX_HOTKEY_SET = new Set<string>(MAILBOX_HOTKEY_MODS);
+const OBSIDIAN_MODE_SET = new Set<string>(OBSIDIAN_SYNC_MODES);
 
 export interface SettingsControllerOptions {
   readonly bridge?: ReceiptBridge;
@@ -76,11 +87,25 @@ function isMailboxHotkeyMod(value: string | undefined): value is MailboxHotkeyMo
   return typeof value === "string" && MAILBOX_HOTKEY_SET.has(value);
 }
 
+function isObsidianSyncMode(value: string | undefined): value is ObsidianSyncMode {
+  return typeof value === "string" && OBSIDIAN_MODE_SET.has(value);
+}
+
+function getDefaultObsidianSync(): ObsidianSyncConfig {
+  return {
+    enabled: false,
+    vaultDir: "",
+    mode: "daily",
+    dailyHeading: DEFAULT_OBSIDIAN_DAILY_HEADING,
+  };
+}
+
 function cloneSettings(settings: AppSettings): AppSettings {
   return {
     ...settings,
     receiptFormat: { ...settings.receiptFormat },
     mailboxDock: { ...settings.mailboxDock },
+    obsidianSync: { ...(settings.obsidianSync ?? getDefaultObsidianSync()) },
   };
 }
 
@@ -261,10 +286,30 @@ export function createSettingsController(
   const btnOpenStorageDir = doc.getElementById("btnOpenStorageDir") as HTMLButtonElement | null;
   const btnPickStorageDir = doc.getElementById("btnPickStorageDir") as HTMLButtonElement | null;
   const btnResetStorageDir = doc.getElementById("btnResetStorageDir") as HTMLButtonElement | null;
+  const chkObsidianEnabled = doc.getElementById("chkObsidianEnabled") as HTMLInputElement | null;
+  const selObsidianMode = doc.getElementById("selObsidianMode") as HTMLSelectElement | null;
+  const obsidianPathDisplay = doc.getElementById("obsidianPathDisplay");
+  const obsidianSyncHint = doc.getElementById("obsidianSyncHint");
+  const btnPickObsidianDir = doc.getElementById("btnPickObsidianDir") as HTMLButtonElement | null;
+  const btnSyncObsidianNow = doc.getElementById("btnSyncObsidianNow") as HTMLButtonElement | null;
+  const btnOpenObsidianDir = doc.getElementById("btnOpenObsidianDir") as HTMLButtonElement | null;
   const hotkeyDegradeBanner = doc.getElementById("hotkeyDegradeBanner");
   const hotkeyBannerText = doc.getElementById("hotkeyBannerText");
   const btnOpenAccessibility = doc.getElementById("btnOpenAccessibility");
   const btnRetryHotkey = doc.getElementById("btnRetryHotkey");
+  const btnRecordCaptureHotkey = doc.getElementById("btnRecordCaptureHotkey") as HTMLButtonElement | null;
+  const btnResetCaptureHotkey = doc.getElementById("btnResetCaptureHotkey") as HTMLButtonElement | null;
+  const btnRecordMailboxHotkey = doc.getElementById("btnRecordMailboxHotkey") as HTMLButtonElement | null;
+  const btnDisableMailboxHotkey = doc.getElementById("btnDisableMailboxHotkey") as HTMLButtonElement | null;
+  const btnResetMailboxHotkey = doc.getElementById("btnResetMailboxHotkey") as HTMLButtonElement | null;
+  const hotkeyRecordHint = doc.getElementById("hotkeyRecordHint");
+
+  type HotkeyRecordSlot = "capture" | "mailbox";
+  let recordingSlot: HotkeyRecordSlot | null = null;
+  let lastTapMod: "Ctrl" | "Alt" | "Shift" | null = null;
+  let lastTapAt = 0;
+  let hotkeyHintMessage: string | null = null;
+  let hotkeyHintIsError = false;
 
   const cleanups: Array<() => void> = [];
   let unsubBroadcast: (() => void) | null = null;
@@ -273,6 +318,7 @@ export function createSettingsController(
   let brandTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingBrandText: string | null = null;
   let inFlightBrandFlush: Promise<void> | null = null;
+  let obsidianStatusOverride: string | null = null;
   let initialized = false;
   let disposed = false;
 
@@ -427,8 +473,35 @@ export function createSettingsController(
     if (selMailboxKey) {
       selMailboxKey.value = settings.mailboxHotkey;
     }
+    syncHotkeyRecorderDom(settings);
     if (chkOpenAtLogin) {
       chkOpenAtLogin.checked = settings.openAtLogin;
+    }
+
+    const obs = settings.obsidianSync ?? getDefaultObsidianSync();
+    const hasObsidianDir = obs.vaultDir.trim().length > 0;
+    if (chkObsidianEnabled) {
+      chkObsidianEnabled.checked = obs.enabled;
+    }
+    if (selObsidianMode) {
+      selObsidianMode.value = obs.mode;
+    }
+    if (obsidianPathDisplay) {
+      obsidianPathDisplay.textContent = hasObsidianDir
+        ? obs.vaultDir
+        : "未选择 Vault 同步目录";
+      obsidianPathDisplay.setAttribute("title", hasObsidianDir ? obs.vaultDir : "");
+    }
+    if (btnSyncObsidianNow) {
+      btnSyncObsidianNow.disabled = !hasObsidianDir;
+    }
+    if (btnOpenObsidianDir) {
+      btnOpenObsidianDir.disabled = !hasObsidianDir;
+    }
+    if (obsidianSyncHint) {
+      obsidianSyncHint.textContent =
+        obsidianStatusOverride ??
+        (hasObsidianDir ? (obs.enabled ? "自动同步已开启" : "已绑定目录") : "未绑定目录");
     }
 
     if (previewBox) {
@@ -544,6 +617,150 @@ export function createSettingsController(
     bridge?.send("settings:close", undefined);
   }
 
+  function syncHotkeyRecorderDom(settings: AppSettings | null = currentSettings): void {
+    const captureHotkey = settings
+      ? resolveEffectiveCaptureHotkey(settings)
+      : DEFAULT_CAPTURE_HOTKEY;
+    const mailboxHotkey = settings
+      ? resolveEffectiveMailboxHotkey(settings)
+      : "DoubleAlt";
+
+    if (btnRecordCaptureHotkey) {
+      const isRec = recordingSlot === "capture";
+      btnRecordCaptureHotkey.classList.toggle("recording", isRec);
+      btnRecordCaptureHotkey.textContent = isRec
+        ? "请按键 (Esc取消)…"
+        : formatHotkeyLabel(captureHotkey);
+    }
+    if (btnRecordMailboxHotkey) {
+      const isRec = recordingSlot === "mailbox";
+      btnRecordMailboxHotkey.classList.toggle("recording", isRec);
+      btnRecordMailboxHotkey.classList.toggle(
+        "disabled-state",
+        !isRec && mailboxHotkey === DISABLED_HOTKEY
+      );
+      btnRecordMailboxHotkey.textContent = isRec
+        ? "请按键 (Esc取消)…"
+        : formatHotkeyLabel(mailboxHotkey);
+    }
+    if (hotkeyRecordHint) {
+      hotkeyRecordHint.classList.toggle("error", hotkeyHintIsError);
+      if (hotkeyHintMessage) {
+        hotkeyRecordHint.textContent = hotkeyHintMessage;
+      } else if (recordingSlot !== null) {
+        hotkeyRecordHint.textContent =
+          "正在录制：按下组合键（如 Ctrl+Shift+T）或连续双击 Ctrl / Alt / Shift，按 Esc 取消";
+      } else {
+        hotkeyRecordHint.textContent =
+          "点击按钮录制：支持组合键（如 Ctrl+Shift+T）或双击 Ctrl/Alt/Shift";
+      }
+    }
+  }
+
+  function stopHotkeyRecording(message: string | null = null, isError = false): void {
+    recordingSlot = null;
+    lastTapMod = null;
+    lastTapAt = 0;
+    hotkeyHintMessage = message;
+    hotkeyHintIsError = isError;
+    syncHotkeyRecorderDom();
+  }
+
+  function mapEventKeyToAccelKey(event: KeyboardEvent): string | null {
+    const code = event.code || "";
+    if (/^Key([A-Z])$/.test(code)) {
+      return code.slice(3);
+    }
+    if (/^Digit([0-9])$/.test(code)) {
+      return code.slice(5);
+    }
+    if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code)) {
+      return code;
+    }
+    if (code === "Space") return "Space";
+    if (code === "Tab") return "Tab";
+    if (code === "Enter") return "Enter";
+    if (code === "Backspace") return "Backspace";
+    if (code === "Delete") return "Delete";
+    if (code === "Insert") return "Insert";
+    if (code === "Home") return "Home";
+    if (code === "End") return "End";
+    if (code === "PageUp") return "PageUp";
+    if (code === "PageDown") return "PageDown";
+    if (code === "ArrowUp") return "Up";
+    if (code === "ArrowDown") return "Down";
+    if (code === "ArrowLeft") return "Left";
+    if (code === "ArrowRight") return "Right";
+    if (code === "Backquote") return "`";
+    if (code === "Minus") return "-";
+    if (code === "Equal") return "=";
+    if (code === "BracketLeft") return "[";
+    if (code === "BracketRight") return "]";
+    if (code === "Backslash") return "\\";
+    if (code === "Semicolon") return ";";
+    if (code === "Quote") return "'";
+    if (code === "Comma") return ",";
+    if (code === "Period") return ".";
+    if (code === "Slash") return "/";
+
+    const k = event.key || "";
+    if (/^[a-zA-Z0-9]$/.test(k)) {
+      return k.toUpperCase();
+    }
+    return null;
+  }
+
+  function commitRecordedHotkey(slot: HotkeyRecordSlot, hotkey: string): void {
+    const allowDisabled = slot === "mailbox";
+    if (!isValidCustomHotkey(hotkey, allowDisabled)) {
+      stopHotkeyRecording("⚠️ 快捷键格式不受支持，请重试", true);
+      return;
+    }
+    const base = currentSettings;
+    const otherHotkey =
+      slot === "capture"
+        ? base
+          ? resolveEffectiveMailboxHotkey(base)
+          : "DoubleAlt"
+        : base
+          ? resolveEffectiveCaptureHotkey(base)
+          : DEFAULT_CAPTURE_HOTKEY;
+
+    if (hotkey !== DISABLED_HOTKEY && hotkey === otherHotkey) {
+      stopHotkeyRecording("⚠️ 与另一个快捷键冲突，请换一个按键", true);
+      return;
+    }
+
+    if (slot === "capture") {
+      applyOptimisticUpdate(
+        (draft) => {
+          draft.captureHotkey = hotkey;
+        },
+        { captureHotkey: hotkey }
+      );
+    } else {
+      const legacyMod: MailboxHotkeyMod | undefined =
+        hotkey === "DoubleAlt"
+          ? "Alt"
+          : hotkey === "DoubleShift"
+            ? "Shift"
+            : undefined;
+      applyOptimisticUpdate(
+        (draft) => {
+          draft.mailboxCustomHotkey = hotkey;
+          if (legacyMod) {
+            draft.mailboxHotkey = legacyMod;
+          }
+        },
+        legacyMod
+          ? { mailboxCustomHotkey: hotkey, mailboxHotkey: legacyMod }
+          : { mailboxCustomHotkey: hotkey }
+      );
+    }
+
+    stopHotkeyRecording(`✓ 已保存：${formatHotkeyLabel(hotkey)}`, false);
+  }
+
   function bindEvents(): void {
     listen(backdrop, "click", (event) => {
       if (event.target === backdrop) {
@@ -573,6 +790,64 @@ export function createSettingsController(
     listen(tabReceipt, "keydown", handleTabKeyDown);
 
     listen(win, "keydown", (event) => {
+      if (recordingSlot !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (event.key === "Escape") {
+          stopHotkeyRecording("已取消录制", false);
+          return;
+        }
+
+        const isPureMod =
+          event.key === "Control" ||
+          event.key === "Alt" ||
+          event.key === "Shift" ||
+          event.key === "Meta";
+
+        if (isPureMod) {
+          if (event.repeat) {
+            return;
+          }
+          const modName: "Ctrl" | "Alt" | "Shift" | null =
+            event.key === "Control"
+              ? "Ctrl"
+              : event.key === "Alt"
+                ? "Alt"
+                : event.key === "Shift"
+                  ? "Shift"
+                  : null;
+          if (!modName) {
+            return;
+          }
+          const now = Date.now();
+          if (lastTapMod === modName && now - lastTapAt <= 500) {
+            commitRecordedHotkey(recordingSlot, `Double${modName}`);
+          } else {
+            lastTapMod = modName;
+            lastTapAt = now;
+          }
+          return;
+        }
+
+        // 组合键：至少包含一个修饰键 + 非修饰主键
+        lastTapMod = null;
+        lastTapAt = 0;
+        const mods: string[] = [];
+        if (event.ctrlKey || event.metaKey) mods.push("CommandOrControl");
+        if (event.altKey) mods.push("Alt");
+        if (event.shiftKey) mods.push("Shift");
+        const mainKey = mapEventKeyToAccelKey(event);
+        if (mods.length === 0 || !mainKey) {
+          hotkeyHintMessage = "⚠️ 组合键需包含 Ctrl / Alt / Shift 修饰键，或双击修饰键";
+          hotkeyHintIsError = true;
+          syncHotkeyRecorderDom();
+          return;
+        }
+        commitRecordedHotkey(recordingSlot, `${mods.join("+")}+${mainKey}`);
+        return;
+      }
+
       if (event.key === "Alt") {
         event.preventDefault();
         return;
@@ -581,6 +856,44 @@ export function createSettingsController(
         event.preventDefault();
         void close();
       }
+    });
+
+    listen(btnRecordCaptureHotkey, "click", () => {
+      if (recordingSlot === "capture") {
+        stopHotkeyRecording(null, false);
+        return;
+      }
+      recordingSlot = "capture";
+      lastTapMod = null;
+      lastTapAt = 0;
+      hotkeyHintMessage = null;
+      hotkeyHintIsError = false;
+      syncHotkeyRecorderDom();
+    });
+
+    listen(btnResetCaptureHotkey, "click", () => {
+      commitRecordedHotkey("capture", DEFAULT_CAPTURE_HOTKEY);
+    });
+
+    listen(btnRecordMailboxHotkey, "click", () => {
+      if (recordingSlot === "mailbox") {
+        stopHotkeyRecording(null, false);
+        return;
+      }
+      recordingSlot = "mailbox";
+      lastTapMod = null;
+      lastTapAt = 0;
+      hotkeyHintMessage = null;
+      hotkeyHintIsError = false;
+      syncHotkeyRecorderDom();
+    });
+
+    listen(btnDisableMailboxHotkey, "click", () => {
+      commitRecordedHotkey("mailbox", DISABLED_HOTKEY);
+    });
+
+    listen(btnResetMailboxHotkey, "click", () => {
+      commitRecordedHotkey("mailbox", "DoubleAlt");
     });
 
     listen(themeGrid, "click", (event) => {
@@ -894,6 +1207,119 @@ export function createSettingsController(
           // 静默兜底
         }
       })();
+    });
+
+    listen(chkObsidianEnabled, "change", () => {
+      if (!chkObsidianEnabled) {
+        return;
+      }
+      const enabled = chkObsidianEnabled.checked;
+      obsidianStatusOverride = null;
+      applyOptimisticUpdate(
+        (draft) => {
+          draft.obsidianSync = {
+            ...(draft.obsidianSync ?? getDefaultObsidianSync()),
+            enabled,
+          };
+        },
+        { obsidianSync: { enabled } }
+      );
+    });
+
+    listen(selObsidianMode, "change", () => {
+      if (!selObsidianMode) {
+        return;
+      }
+      const mode = selObsidianMode.value;
+      if (!isObsidianSyncMode(mode)) {
+        return;
+      }
+      obsidianStatusOverride = null;
+      applyOptimisticUpdate(
+        (draft) => {
+          draft.obsidianSync = {
+            ...(draft.obsidianSync ?? getDefaultObsidianSync()),
+            mode,
+          };
+        },
+        { obsidianSync: { mode } }
+      );
+    });
+
+    listen(btnPickObsidianDir, "click", () => {
+      if (!bridge) {
+        return;
+      }
+      void (async () => {
+        await flushPendingBrandUpdate();
+        try {
+          const res = await bridge.invoke("obsidian:pick-dir", undefined);
+          if (disposed) {
+            return;
+          }
+          if (res.ok && res.vaultDir.length > 0) {
+            obsidianStatusOverride = "已绑定目录，点立即同步可导出历史待办";
+            if (currentSettings) {
+              const next = cloneSettings(currentSettings);
+              next.obsidianSync = {
+                ...(next.obsidianSync ?? getDefaultObsidianSync()),
+                vaultDir: res.vaultDir,
+                enabled: true,
+              };
+              currentSettings = next;
+              syncControlsFromSettings(next, inpBrand !== null && doc.activeElement === inpBrand);
+            } else if (obsidianSyncHint) {
+              obsidianSyncHint.textContent = obsidianStatusOverride;
+            }
+          } else if (!res.canceled && obsidianSyncHint) {
+            obsidianStatusOverride = "目录不可写，请重新选择";
+            obsidianSyncHint.textContent = obsidianStatusOverride;
+          }
+        } catch {
+          // 静默兜底
+        }
+      })();
+    });
+
+    listen(btnSyncObsidianNow, "click", () => {
+      if (!bridge) {
+        return;
+      }
+      void (async () => {
+        if (btnSyncObsidianNow) {
+          btnSyncObsidianNow.disabled = true;
+        }
+        try {
+          const res = await bridge.invoke("obsidian:sync-now", undefined);
+          if (disposed) {
+            return;
+          }
+          obsidianStatusOverride = res.ok
+            ? `已同步 ${res.syncedCount} 张小票`
+            : `同步失败：${res.error ?? "请检查目录权限"}`;
+          if (obsidianSyncHint) {
+            obsidianSyncHint.textContent = obsidianStatusOverride;
+          }
+        } catch {
+          if (!disposed && obsidianSyncHint) {
+            obsidianStatusOverride = "同步失败：未知错误";
+            obsidianSyncHint.textContent = obsidianStatusOverride;
+          }
+        } finally {
+          if (!disposed && btnSyncObsidianNow) {
+            const hasDir =
+              (currentSettings?.obsidianSync?.vaultDir ?? "").trim().length > 0;
+            btnSyncObsidianNow.disabled = !hasDir;
+          }
+        }
+      })();
+    });
+
+    listen(btnOpenObsidianDir, "click", () => {
+      if (!bridge) {
+        return;
+      }
+      void bridge.invoke("obsidian:open-dir", undefined).catch(() => undefined);
     });
 
     listen(btnOpenAccessibility, "click", () => {

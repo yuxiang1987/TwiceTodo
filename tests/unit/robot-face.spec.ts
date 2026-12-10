@@ -188,4 +188,25 @@ describe("robot-face 纯逻辑表情与跑马灯引擎", () => {
       expect(extractTicketSummary("   \n---\n```\n")).toBe("未命名待办");
     });
   });
+
+  describe("6. 丰富表情轮播（笑/大笑/难过/大哭/开心）与撕票大哭触发", () => {
+    it("常态下随 expressionTick 周期切换多种表情而非固定单一表情", () => {
+      const tickets = [makeTicket({ id: "t1", status: "pending", markdownText: "写代码" })];
+      const moods = [1, 2, 3, 4, 5].map(
+        (tick) => resolveRobotFaceState({ tickets, now: NOW, expressionTick: tick }).mood
+      );
+      expect(new Set(moods)).toEqual(new Set(["happy", "laugh", "sad", "cry", "joy"]));
+    });
+
+    it("刚撕掉小票（recentCryUntil > now）立即切换为 cry 大哭表情", () => {
+      const tickets = [makeTicket({ id: "t1", status: "pending", markdownText: "写代码" })];
+      const state = resolveRobotFaceState({
+        tickets,
+        now: NOW,
+        recentCryUntil: NOW + 2000,
+      });
+      expect(state.mood).toBe("cry");
+      expect(state.marqueeText).toContain("撕掉了一张小票");
+    });
+  });
 });

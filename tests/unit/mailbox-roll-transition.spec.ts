@@ -1153,39 +1153,39 @@ describe("P2-T02: 连续长卷 48px 物理分类书签 Tab 与原地盖红章状
         /:root,\s*:root\[data-paper="warm"\]\s*\{[\s\S]*?\}/
       )?.[0];
       expect(warmBlock).toBeTruthy();
-      expect(warmBlock).toContain("--paper-bg: #f4ebd9;");
-      expect(warmBlock).toContain("--tab-bg: #d8ceb9;");
-      expect(warmBlock).toContain("--tab-hover-bg: #e7decb;");
-      expect(warmBlock).toContain("--tab-fg: #4f483d;");
-      expect(warmBlock).toContain("--paper-stamp: #c92a2a;");
+      expect(warmBlock).toContain("--paper-bg: var(--retro-cream-card);");
+      expect(warmBlock).toContain("--tab-bg: var(--retro-beige);");
+      expect(warmBlock).toContain("--tab-hover-bg: var(--retro-cream-card);");
+      expect(warmBlock).toContain("--tab-fg: var(--retro-ink);");
+      expect(warmBlock).toContain("--paper-stamp: var(--retro-red);");
 
       const pureBlock = tokensCss.match(
         /:root\[data-paper="pure"\]\s*\{[\s\S]*?\}/
       )?.[0];
       expect(pureBlock).toBeTruthy();
       expect(pureBlock).toContain("--paper-bg: #ffffff;");
-      expect(pureBlock).toContain("--paper-ink: #1a1c1f;");
-      expect(pureBlock).toContain("--tab-bg: #e3e6ea;");
-      expect(pureBlock).toContain("--tab-hover-bg: #f1f3f5;");
-      expect(pureBlock).toContain("--tab-fg: #454b52;");
+      expect(pureBlock).toContain("--paper-ink: var(--retro-ink);");
+      expect(pureBlock).toContain("--tab-bg: var(--retro-cream);");
+      expect(pureBlock).toContain("--tab-hover-bg: #ffffff;");
+      expect(pureBlock).toContain("--tab-fg: var(--retro-ink);");
 
       const mintBlock = tokensCss.match(
         /:root\[data-paper="mint"\]\s*\{[\s\S]*?\}/
       )?.[0];
       expect(mintBlock).toBeTruthy();
-      expect(mintBlock).toContain("--paper-bg: #ebf3ed;");
-      expect(mintBlock).toContain("--paper-ink: #1b241e;");
-      expect(mintBlock).toContain("--tab-bg: #d1dfd5;");
-      expect(mintBlock).toContain("--tab-hover-bg: #dfebe2;");
-      expect(mintBlock).toContain("--tab-fg: #3f4e44;");
+      expect(mintBlock).toContain("--paper-bg: #e8fbf7;");
+      expect(mintBlock).toContain("--paper-ink: var(--retro-ink);");
+      expect(mintBlock).toContain("--tab-bg: #cef3ec;");
+      expect(mintBlock).toContain("--tab-hover-bg: #e8fbf7;");
+      expect(mintBlock).toContain("--tab-fg: var(--retro-ink);");
 
-      // P2-T05 已正式引入 4 套外壳主题（mint / braun / obsidian / chomp）
+      // 兼容旧 data-theme 属性全部统一映射到 90s Retro Pixel OS 5 色板
       expect(tokensCss).toContain('data-theme="braun"');
       expect(tokensCss).toContain('data-theme="obsidian"');
       expect(tokensCss).toContain('data-theme="chomp"');
     });
 
-    it("mailbox.css 严格满足书签凸出融合、红章砸落 -14deg 与 #c92a2a、298px 闭环及 .mb-roll-scroll 禁用 flex: 1", () => {
+    it("mailbox.css 严格满足书签凸出融合、红章砸落 -14deg、298px 闭环及 .mb-roll-scroll 禁用 flex: 1", () => {
       const mailboxCss = readFileSync(mailboxCssPath, "utf8");
       const tokensCss = readFileSync(tokensCssPath, "utf8");
 
@@ -1193,16 +1193,16 @@ describe("P2-T02: 连续长卷 48px 物理分类书签 Tab 与原地盖红章状
         /\.paper-tab-btn\.active\s*\{[\s\S]*?\}/
       )?.[0];
       expect(activeTabBlock).toBeTruthy();
-      expect(activeTabBlock).toContain("background: var(--paper-bg);");
+      expect(activeTabBlock).toContain("background: var(--retro-purple);");
       expect(activeTabBlock).toContain("transform: translateX(-3px);");
-      expect(activeTabBlock).toContain("3px 0 0 var(--paper-bg)");
+      expect(activeTabBlock).toContain("-3px 3px 0 var(--retro-ink)");
 
       const alignLeftActiveBlock = mailboxCss.match(
         /\.mailbox-anchor\.align-left\s+\.paper-tab-btn\.active\s*\{[\s\S]*?\}/
       )?.[0];
       expect(alignLeftActiveBlock).toBeTruthy();
       expect(alignLeftActiveBlock).toContain("transform: translateX(3px);");
-      expect(alignLeftActiveBlock).toContain("-3px 0 0 var(--paper-bg)");
+      expect(alignLeftActiveBlock).toContain("3px 3px 0 var(--retro-ink)");
 
       const stampBlock = mailboxCss.match(
         /\.roll-seg\s+\.done-stamp\s*\{[\s\S]*?\}/
@@ -1210,7 +1210,7 @@ describe("P2-T02: 连续长卷 48px 物理分类书签 Tab 与原地盖红章状
       expect(stampBlock).toBeTruthy();
       expect(stampBlock).toContain("color: var(--paper-stamp);");
       expect(stampBlock).toContain("border-color: var(--paper-stamp);");
-      expect(tokensCss).toContain("--paper-stamp: #c92a2a;");
+      expect(tokensCss).toContain("--paper-stamp: var(--retro-red);");
 
       const stampingBlock = mailboxCss.match(
         /\.done-stamp\.stamping\s*\{[\s\S]*?\}/

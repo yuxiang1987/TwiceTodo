@@ -4,6 +4,7 @@ import type {
   AppStateSnapshot,
   DraftState,
   MailboxDockAnchor,
+  ObsidianSyncConfig,
   RollTabId,
   TodoStatus,
   TodoTicket,
@@ -64,6 +65,18 @@ export interface StorageSwitchResult {
   readonly info: StoragePathInfo;
 }
 
+export interface ObsidianSyncResult {
+  readonly ok: boolean;
+  readonly syncedCount: number;
+  readonly error?: string;
+}
+
+export interface ObsidianPickDirResult {
+  readonly ok: boolean;
+  readonly canceled?: boolean;
+  readonly vaultDir: string;
+}
+
 /** 1. Renderer -> Main (ipcRenderer.invoke / ipcMain.handle) */
 export interface IpcInvokeMap {
   "store:get-snapshot": {
@@ -104,8 +117,12 @@ export interface IpcInvokeMap {
   };
   "settings:update": {
     req: {
-      patch: Partial<Omit<AppSettings, "receiptFormat" | "mailboxDock">> & {
+      patch: Partial<Omit<AppSettings, "receiptFormat" | "mailboxDock" | "obsidianSync">> & {
         receiptFormat?: Partial<AppSettings["receiptFormat"]>;
+        obsidianSync?: Partial<Pick<ObsidianSyncConfig, "enabled" | "mode" | "dailyHeading">> & {
+          /** 仅允许清空为 ""；严禁渲染进程写入任意磁盘路径 */
+          vaultDir?: "";
+        };
       };
     };
     res: AppSettings;
@@ -143,6 +160,18 @@ export interface IpcInvokeMap {
     res: StorageSwitchResult;
   };
   "storage:open-dir": {
+    req: undefined;
+    res: { ok: boolean };
+  };
+  "obsidian:pick-dir": {
+    req: undefined;
+    res: ObsidianPickDirResult;
+  };
+  "obsidian:sync-now": {
+    req: undefined;
+    res: ObsidianSyncResult;
+  };
+  "obsidian:open-dir": {
     req: undefined;
     res: { ok: boolean };
   };

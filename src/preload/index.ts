@@ -20,6 +20,9 @@ export const ALLOWED_INVOKE = new Set<keyof IpcInvokeMap>([
   "storage:pick-dir",
   "storage:reset-dir",
   "storage:open-dir",
+  "obsidian:pick-dir",
+  "obsidian:sync-now",
+  "obsidian:open-dir",
 ]);
 
 export const ALLOWED_SEND = new Set<keyof IpcSendMap>([
