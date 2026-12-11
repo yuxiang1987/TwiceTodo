@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="Desk Receipt Todo 灵动小票待办 — 90s 复古像素风桌面灵感与待办软件，平时 100% 隐身桌面，敲击即吐热敏小票，支持 Markdown、机械打字声、像素电脑长卷与 Obsidian 同步">
+  <img src="./assets/readme/hero.svg" width="100%" alt="双击待办（TwiceTodo）— 不用打开软件，双击 Ctrl 即刻记待办。平时 100% 隐身桌面，敲击即吐热敏小票，支持 Markdown、机械打字声、连续长卷与 Obsidian 同步">
 </p>
 
 <p align="center">
-  <a href="https://github.com/yuxiang1987/todolist/releases/tag/v0.1.0-beta.1">
+  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v0.1.0-beta.1">
     <img src="https://img.shields.io/badge/Release-v0.1.0--beta.1-f58434?style=for-the-badge" alt="Release v0.1.0-beta.1">
   </a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-6352ab?style=for-the-badge" alt="Platform Windows 10/11 x64">
@@ -12,11 +12,11 @@
 </p>
 
 <p align="center">
-  <strong>一款平时 100% 隐身桌面、召之即来、敲击即吐纸、撕票即归档的 90s 复古像素风桌面待办与灵感捕捉工具。</strong>
+  <strong>不用打开软件，双击 Ctrl 即刻记待办——平时 100% 隐身桌面、敲击即吐纸、撕票即归档的桌面待办与灵感捕捉工具。</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/yuxiang1987/todolist/releases/tag/v0.1.0-beta.1">⬇️ 下载 Windows 测试版 (v0.1.0-beta.1)</a> ·
+  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v0.1.0-beta.1">⬇️ 下载 Windows 测试版 (v0.1.0-beta.1)</a> ·
   <a href="#核心交互工作流">✨ 核心体验</a> ·
   <a href="#obsidian-自动分区同步">📝 Obsidian 同步</a> ·
   <a href="#本地开发与构建">🛠️ 本地构建</a>
@@ -28,7 +28,7 @@
 
 传统待办软件容易走向两个极端：要么是厚重的项目管理看板，打断编码、写作与思考心流；要么是常驻桌面的半透明便签贴，长期遮挡视野并制造视觉焦虑。
 
-**灵动小票待办（Desk Receipt Todo）** 把 **机械打字机的触觉声学反馈**、**热敏小票机的步进吐纸仪式感** 与 **90s 复古像素桌面电脑邮箱** 融合为一套**平时完全隐身、不拦截底层点击**的桌面微交互系统。
+**双击待办（TwiceTodo）** 把 **不用切窗口的双击瞬呼体验**、**机械打字机的触觉声学反馈** 与 **热敏小票步进吐纸与连续长卷** 融合为一套**平时完全隐身、不拦截底层点击**的桌面微交互系统。
 
 ---
 
@@ -87,7 +87,7 @@
 
 ## 安装与下载（v0.1.0-beta.1）
 
-前往 **[Releases 页面](https://github.com/yuxiang1987/todolist/releases/tag/v0.1.0-beta.1)** 下载适用于 **Windows 10 / 11 (x64)** 的安装包：
+前往 **[Releases 页面](https://github.com/yuxiang1987/TwiceTodo/releases/tag/v0.1.0-beta.1)** 下载适用于 **Windows 10 / 11 (x64)** 的安装包：
 
 | 发布包 | 适用系统 | 说明 |
 | :--- | :--- | :--- |
@@ -119,7 +119,7 @@
 # 1. 安装依赖
 npm install
 
-# 2. 运行类型检查与全量单元测试（303 项用例）
+# 2. 运行类型检查与全量单元测试（311 项用例）
 npm run typecheck
 npm test
 
@@ -138,7 +138,7 @@ npm run dist:win
 当前 `v0.1.0-beta.1` 为首个公开测试版，以下体验优化已记录在后续迭代计划中：
 
 - 历史长卷状态菜单中的删除操作将更名为 `✕ 废弃`，优化单行排版并补充废弃时的揉纸团动画效果。
-- 补充 macOS（Apple Silicon / Intel）原生打包与正式应用图标资源。
+- 补充 macOS（Apple Silicon / Intel）原生打包与多主题视觉扩展。
 
 ---
 

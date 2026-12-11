@@ -3,7 +3,7 @@
   "project": {
     "name": "灵动小票待办（Desk Receipt Todo）",
     "version": "1.0.0-plan",
-    "updatedAt": "2026-12-10T17:15:32.134Z",
+    "updatedAt": "2026-12-11T00:42:31.675Z",
     "currentPhaseId": "P5",
     "references": {
       "charter": "AGENTS.md",
@@ -181,7 +181,7 @@
       "category": "pm_added",
       "dayRange": "未来规划",
       "durationDays": 4,
-      "status": "pending",
+      "status": "in_progress",
       "acceptedAt": null,
       "gateLeads": [
         "design-lead",
@@ -1546,7 +1546,7 @@
         "P5-T01"
       ],
       "critical": false,
-      "status": "pending",
+      "status": "done",
       "deliverables": [
         "build/icons/icon.ico",
         "build/icons/icon.icns",
@@ -1555,8 +1555,17 @@
         "package.json"
       ],
       "dod": "品牌名与图标规范定稿；重新打包 Windows/macOS 安装包时不再出现 default Electron icon 或 author is missed 警告，桌面快捷方式、任务栏与托盘图标清晰一致。",
-      "completedAt": null,
-      "signOff": null
+      "completedAt": "2026-12-11T00:42:31.675Z",
+      "signOff": {
+        "verdict": "PASS",
+        "by": [
+          "design-lead",
+          "qa-release-lead"
+        ],
+        "note": "定稿品牌识别规范（docs/BRAND_IDENTITY.md，保持 appId com.deskreceipttodo.app 与 userData 零断联），由 Nano Banana 统一生图并通过 scripts/convert-brand-icons.py 确定性产出 icon-1024/512.png、7尺寸合法 icon.ico（00000100）、多分辨率合法 icon.icns（icns+icp4..ic10）、1200x630 og-share.png 与纯黑透明 32x32 assets/trayTemplate.png；补齐 package.json author 与 electron-builder.yml 图标/extraResources 且保留 !build/** 白名单，实测 electron-builder --win --x64 --dir 0条 author/icon 警告（彻底闭环 BUG-P5-002/003）；typecheck/build/vitest（25文件 311用例）100% 绿灯，design-lead 与 qa-release-lead（Gemini 4 Carbon）双签 PASS。",
+        "reviewedAt": "2026-12-11T00:42:31.674Z"
+      },
+      "startedAt": "2026-12-11T00:34:46.369Z"
     },
     {
       "id": "P8-T02",
@@ -1993,6 +2002,18 @@
       "action": "PLAN_UPDATED",
       "actor": "chief-coordinator",
       "detail": "新增未来规划阶段 P8（品牌视觉与独立官网期），登记 P8-T01（产品正式命名与全套应用图标设计）与 P8-T02（独立产品官网设计与开发部署）两项任务。"
+    },
+    {
+      "timestamp": "2026-12-11T00:34:46.369Z",
+      "action": "START_TASK",
+      "actor": "Pod 01 x Pod 05",
+      "detail": "启动任务 P8-T01（产品正式命名与全套应用图标设计（.ico / .icns / 托盘图标））。"
+    },
+    {
+      "timestamp": "2026-12-11T00:42:31.675Z",
+      "action": "ACCEPT_TASK",
+      "actor": "design-lead, qa-release-lead",
+      "detail": "任务 P8-T01 评审结论 [PASS]：定稿品牌识别规范（docs/BRAND_IDENTITY.md，保持 appId com.deskreceipttodo.app 与 userData 零断联），由 Nano Banana 统一生图并通过 scripts/convert-brand-icons.py 确定性产出 icon-1024/512.png、7尺寸合法 icon.ico（00000100）、多分辨率合法 icon.icns（icns+icp4..ic10）、1200x630 og-share.png 与纯黑透明 32x32 assets/trayTemplate.png；补齐 package.json author 与 electron-builder.yml 图标/extraResources 且保留 !build/** 白名单，实测 electron-builder --win --x64 --dir 0条 author/icon 警告（彻底闭环 BUG-P5-002/003）；typecheck/build/vitest（25文件 311用例）100% 绿灯，design-lead 与 qa-release-lead（Gemini 4 Carbon）双签 PASS。"
     }
   ]
 }

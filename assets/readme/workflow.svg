@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg"
      width="1200" height="260" viewBox="0 0 1200 260"
      role="img" aria-labelledby="wf-title wf-desc">
-  <title id="wf-title">Desk Receipt Todo 核心交互工作流</title>
+  <title id="wf-title">双击待办（TwiceTodo）核心交互工作流</title>
   <desc id="wf-desc">四步核心工作流：01 快捷键唤起灵动岛与打字机，02 中英文联动吐出 Markdown 热敏小票，03 撕票投递至像素电脑邮箱，04 连续长卷归档并分区同步至 Obsidian。</desc>
 
   <rect x="4" y="4" width="1192" height="252" rx="14" fill="#f6f0d6" stroke="#1e1b3a" stroke-width="3.5"/>

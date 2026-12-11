@@ -17,6 +17,7 @@ files:
   - "!**/*.wav"
   - "!**/*.ogg"
 win:
+  icon: build/icons/icon.ico
   target:
     - target: nsis
       arch:
@@ -27,11 +28,16 @@ win:
   extraResources:
     - from: build/win/drt-hook.exe
       to: drt-hook.exe
+    - from: assets/trayTemplate.png
+      to: assets/trayTemplate.png
 nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+  installerIcon: build/icons/icon.ico
+  uninstallerIcon: build/icons/icon.ico
 mac:
+  icon: build/icons/icon.icns
   category: public.app-category.productivity
   target:
     - target: dmg
@@ -42,3 +48,5 @@ mac:
   extraResources:
     - from: build/mac/drt-hook
       to: drt-hook
+    - from: assets/trayTemplate.png
+      to: assets/trayTemplate.png

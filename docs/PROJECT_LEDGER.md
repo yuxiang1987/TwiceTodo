@@ -2,10 +2,10 @@
 
 - **机器可读唯一数据源（SSOT）**：[project-ledger.json](./project-ledger.json)
 - **台账管理技能与 CLI**：[.agents/skills/project-ledger/SKILL.md](../.agents/skills/project-ledger/SKILL.md)（通过 `ledger.mjs` 自动同步生成本文件，请勿手动改写状态错位）
-- **最近更新时间**：`2026-12-10T17:15:32.134Z`
+- **最近更新时间**：`2026-12-11T00:42:31.675Z`
 - **当前所处阶段**：**`P5`**
-- **全周期总进度**：`[███████████████████░░░░░] 31/40 (77.5%)`（含立项架构基线）
-- **研发编码进度（P0~P6）**：`[██████████████████░░░░░░] 27/36 (75.0%)`
+- **全周期总进度**：`[███████████████████░░░░░] 32/40 (80.0%)`（含立项架构基线）
+- **研发编码进度（P0~P6）**：`[███████████████████░░░░░] 28/36 (77.8%)`
 - **下一推荐执行任务**：**`P5-T03` · 真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta）**（当前正在进行中的活跃任务）
 
 ---
@@ -23,7 +23,7 @@
 | **P5** | 跨平台打包工程化与真机挂机内测期 | ★ PM风控新增 | Day 22–25 | `2/4` | **📍 当前所处** | `desktop-lead`, `qa-release-lead` |
 | **P6** | 验收期（红线终审与 v1.0 签字交付） | 必含核心阶段 | Day 26–28 | `0/3` | **⏳ 待启动** | `chief-coordinator`, `design-lead`, `frontend-lead`, `desktop-lead`, `data-lead`, `qa-release-lead` |
 | **P7** | 生态出口扩展期（v1.1 Connectors） | ★ PM风控新增 | v1.1 增量 | `1/3` | **📍 当前所处** | `desktop-lead`, `frontend-lead`, `data-lead` |
-| **P8** | 品牌视觉与独立官网期（Brand Identity & Official Website） | ★ PM风控新增 | 未来规划 | `0/2` | **⏳ 待启动** | `design-lead`, `frontend-lead`, `qa-release-lead` |
+| **P8** | 品牌视觉与独立官网期（Brand Identity & Official Website） | ★ PM风控新增 | 未来规划 | `1/2` | **📍 当前所处** | `design-lead`, `frontend-lead`, `qa-release-lead` |
 
 ---
 
@@ -121,18 +121,20 @@
 | **`P7-T02`** | 导出历史待办为 90s 复古像素小票卡片（单票存图/复制 + 今日结账单） | 并行 | `P7-T01` | Pod 01 × Pod 02 | `frontend-lead`, `design-lead` | ⬜ 待开始 | - |
 | **`P7-T03`** | 飞书自定义机器人 Webhook 轻量推送（小票推送 + 到期提醒推手机） | 并行 | `P7-T01` | Pod 03 × Pod 04 | `desktop-lead`, `data-lead` | ⬜ 待开始 | - |
 
-### P8 · 品牌视觉与独立官网期（Brand Identity & Official Website）（⏳ 待启动 · `0/2`）
+### P8 · 品牌视觉与独立官网期（Brand Identity & Official Website）（📍 当前所处 · `1/2`）
 > **阶段准出红线**：正式图标打入双端安装包零默认图标告警；独立官网正式上线可访问、支持多端适配与最新 Release 下载，经 design-lead 与 frontend-lead 签发 [PASS]。
 
 | 任务 ID | 任务名称 | 关键路径 | 前置依赖 | 主责组 | 收口 Lead | 当前状态 | 验收记录 |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- |
-| **`P8-T01`** | 产品正式命名与全套应用图标设计（.ico / .icns / 托盘图标） | 并行 | `P5-T01` | Pod 01 × Pod 05 | `design-lead`, `qa-release-lead` | ⬜ 待开始 | - |
+| **`P8-T01`** | 产品正式命名与全套应用图标设计（.ico / .icns / 托盘图标） | 并行 | `P5-T01` | Pod 01 × Pod 05 | `design-lead`, `qa-release-lead` | ✅ 已完成 | `[PASS]` 定稿品牌识别规范（docs/BRAND_IDENTITY.md，保持 appId com.deskreceipttodo.app 与 userData 零断联），由 Nano Banana 统一生图并通过 scripts/convert-brand-icons.py 确定性产出 icon-1024/512.png、7尺寸合法 icon.ico（00000100）、多分辨率合法 icon.icns（icns+icp4..ic10）、1200x630 og-share.png 与纯黑透明 32x32 assets/trayTemplate.png；补齐 package.json author 与 electron-builder.yml 图标/extraResources 且保留 !build/** 白名单，实测 electron-builder --win --x64 --dir 0条 author/icon 警告（彻底闭环 BUG-P5-002/003）；typecheck/build/vitest（25文件 311用例）100% 绿灯，design-lead 与 qa-release-lead（Gemini 4 Carbon）双签 PASS。 |
 | **`P8-T02`** | 独立产品官网设计与开发部署 | 并行 | `P8-T01` | Pod 01 × Pod 02 | `design-lead`, `frontend-lead` | ⬜ 待开始 | - |
 
 ---
 
 ## 三、最近台账变更审计日志（Audit Trail）
 
+- `2026-12-11T00:42:31.675Z` **[ACCEPT_TASK]** (`design-lead, qa-release-lead`): 任务 P8-T01 评审结论 [PASS]：定稿品牌识别规范（docs/BRAND_IDENTITY.md，保持 appId com.deskreceipttodo.app 与 userData 零断联），由 Nano Banana 统一生图并通过 scripts/convert-brand-icons.py 确定性产出 icon-1024/512.png、7尺寸合法 icon.ico（00000100）、多分辨率合法 icon.icns（icns+icp4..ic10）、1200x630 og-share.png 与纯黑透明 32x32 assets/trayTemplate.png；补齐 package.json author 与 electron-builder.yml 图标/extraResources 且保留 !build/** 白名单，实测 electron-builder --win --x64 --dir 0条 author/icon 警告（彻底闭环 BUG-P5-002/003）；typecheck/build/vitest（25文件 311用例）100% 绿灯，design-lead 与 qa-release-lead（Gemini 4 Carbon）双签 PASS。
+- `2026-12-11T00:34:46.369Z` **[START_TASK]** (`Pod 01 x Pod 05`): 启动任务 P8-T01（产品正式命名与全套应用图标设计（.ico / .icns / 托盘图标））。
 - `2026-12-11T01:15:00+08:00` **[PLAN_UPDATED]** (`chief-coordinator`): 新增未来规划阶段 P8（品牌视觉与独立官网期），登记 P8-T01（产品正式命名与全套应用图标设计）与 P8-T02（独立产品官网设计与开发部署）两项任务。
 - `2026-12-10T15:39:17.442Z` **[ACCEPT_TASK]** (`desktop-lead, frontend-lead`): 任务 P7-T01 评审结论 [PASS]：完成 Obsidian 本地 Markdown 单向镜像同步（每日日记锚点无损更新 / 独立卡片 Dataview YAML）、三重安全防线阻断渲染进程任意路径注入、投递/改状态/打钩非阻塞自动同步与 90s 通用设置卡片；typecheck/build(80.7ms)/vitest(24 文件 301 用例) 100% 绿灯，desktop-lead 与 frontend-lead 双签 PASS。
 - `2026-12-10T15:27:09.518Z` **[START_TASK]** (`chief-coordinator`): 启动任务 P7-T01（Obsidian 本地 Markdown 单向镜像同步（每日日记追加 / 独立卡片））。
@@ -146,5 +148,3 @@
 - `2026-12-10T08:21:13.312Z` **[ACCEPT_TASK]** (`frontend-lead, design-lead`): 任务 P4-T03 评审结论 [PASS]：WebGL2 显存/槽位解绑与 WEBGL_lose_context 即时回收+rAF AbortSignal 取消、SoundEngine 空闲自动 suspend 与静音零功耗、200+ 长卷 DocumentFragment 批量挂载与 contain: layout style + .roll-seg.menu-open 层叠抬升、island/mailbox/fx 待机零定时器与 rAF 收口全部落地；typecheck/build/vitest (20/20 files, 242/242 tests) 全绿，design-lead REWORK 复审与 frontend-lead 复核均 PASS
 - `2026-12-10T08:19:38.998Z` **[REWORK_TASK]** (`design-lead`): 任务 P4-T03 评审结论 [REWORK]：BLOCKING: .roll-seg contain: layout style 创建独立层叠上下文导致短小票 .seg-status-menu 被后续兄弟节点遮挡，需按方案 A 为展开态 .roll-seg 抬升 z-index: 30 后复审
 - `2026-12-10T08:11:54.967Z` **[START_TASK]** (`chief-coordinator`): 启动任务 P4-T03（WebGL2 资源即时回收、百条长卷 60fps 滚动与待机零功耗优化）。
-- `2026-12-10T07:51:26.752Z` **[ACCEPT_TASK]** (`frontend-lead`): 任务 P4-T02 评审结论 [PASS]：E-02~E-05 加固闭环完成：灵动岛 65vh 上限+平滑滚底+IME 锚点视口夹紧+submitGen 防竞态；长卷步进 overflow 状态机+任意节/末节 .menu-open 92px 净空与滚动微调；多卡并发防提前隐身；高频连击/隐藏/beforeunload 零僵尸定时器。typecheck/build/19 files 233 tests 全绿。
-- `2026-12-10T07:45:19.657Z` **[START_TASK]** (`chief-coordinator`): 启动任务 P4-T02（高频极端连击防竞态与超长票面/末节菜单防裁切加固）。
