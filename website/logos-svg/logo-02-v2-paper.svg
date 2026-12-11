@@ -1,0 +1,14 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <title>TwiceTodo Logo 02 v2 — Thermal Paper (Dark/Hero)</title>
+  <g>
+    <!-- Cream thermal receipt body with crisp dark ink outline -->
+    <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#fffbe9" stroke="#1e1b3a" stroke-width="3.5" stroke-linejoin="round"/>
+    <!-- Double-tap twin bars -->
+    <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#1e1b3a"/>
+    <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#6352ab" opacity="0.55"/>
+    <!-- Brand teal checkmark -->
+    <path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Signal orange activation dot -->
+    <circle cx="83" cy="20" r="5.5" fill="#f58434" stroke="#1e1b3a" stroke-width="2.5"/>
+  </g>
+</svg>

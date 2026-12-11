@@ -9,6 +9,8 @@ export const ALLOWED_INVOKE = new Set<keyof IpcInvokeMap>([
   "ticket:toggle-task-line",
   "ticket:delete",
   "ticket:undo-staging",
+  "ticket:begin-edit",
+  "ticket:update",
   "draft:save",
   "settings:update",
   "mailbox:save-dock",
@@ -40,6 +42,8 @@ export const ALLOWED_SEND = new Set<keyof IpcSendMap>([
   "settings:open",
   "settings:close",
   "fx:flight-done",
+  "tray-menu:action",
+  "tray-menu:close",
 ]);
 
 export const ALLOWED_EVENTS = new Set<keyof IpcEventMap>([
@@ -51,6 +55,7 @@ export const ALLOWED_EVENTS = new Set<keyof IpcEventMap>([
   "ticket:due-alert",
   "fx:play-flight",
   "hotkey:status-changed",
+  "tray-menu:data",
 ]);
 
 export interface MinimalIpcRenderer {

@@ -1,0 +1,14 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <title>TwiceTodo Logo 02 v2 — Brand Color (Primary)</title>
+  <g>
+    <!-- Solid deep-ink serrated receipt body -->
+    <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#1e1b3a"/>
+    <!-- Double-tap twin bars (Twice: solid cream + subtle second pulse) -->
+    <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#fffbe9"/>
+    <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#fffbe9" opacity="0.45"/>
+    <!-- Brand teal checkmark (Todo completion) -->
+    <path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Signal orange activation dot (Dynamic Island LED) -->
+    <circle cx="83" cy="20" r="5.5" fill="#f58434"/>
+  </g>
+</svg>

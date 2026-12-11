@@ -1,7 +1,7 @@
 // src/renderer/mailbox/robot-face.ts
 import type { TodoTicket } from "../../shared/domain";
 
-export type RobotMood = "happy" | "laugh" | "angry" | "sad" | "cry" | "joy";
+export type RobotMood = "happy" | "laugh" | "angry" | "sad" | "cry" | "joy" | "chew" | "yuck";
 
 export interface RobotFaceState {
   readonly mood: RobotMood;
@@ -14,6 +14,8 @@ export interface ResolveRobotFaceInput {
   readonly now?: number;
   readonly recentCelebrateUntil?: number;
   readonly recentCryUntil?: number;
+  readonly recentChewUntil?: number;
+  readonly recentYuckUntil?: number;
   readonly expressionTick?: number;
 }
 
@@ -142,6 +144,31 @@ export function resolveRobotFaceState(
     };
   }
 
+  // 优先级 1.5：chew（嚼纸团）/ yuck（吃完废纸团觉得难吃）
+  const isChewing =
+    typeof input.recentChewUntil === "number" &&
+    Number.isFinite(input.recentChewUntil) &&
+    input.recentChewUntil > now;
+  if (isChewing) {
+    return {
+      mood: "chew",
+      marqueeText: "🍖 嚼嚼嚼…吞下废纸团",
+      ariaLabel: "机器人邮箱 · 正在咀嚼废纸团",
+    };
+  }
+
+  const isYucking =
+    typeof input.recentYuckUntil === "number" &&
+    Number.isFinite(input.recentYuckUntil) &&
+    input.recentYuckUntil > now;
+  if (isYucking) {
+    return {
+      mood: "yuck",
+      marqueeText: "🤢 呸呸呸…废纸好难吃!",
+      ariaLabel: "机器人邮箱 · 嫌弃难吃：刚吃下废纸团",
+    };
+  }
+
   // 优先级 2：joy（乐 · 撒花庆祝 / 今日清空）与 cry（刚撕票大哭）
   const isCelebrating =
     typeof input.recentCelebrateUntil === "number" &&
@@ -192,7 +219,7 @@ export function resolveRobotFaceState(
     const mood = resolveCycledMood("sad", IDLE_EXPRESSION_CYCLE, input.expressionTick);
     return {
       mood,
-      marqueeText: "💤 空空如也 · 双击 Ctrl 记一笔~",
+      marqueeText: "💤 空空如也 · 双击 Alt 记一笔~",
       ariaLabel: "机器人邮箱 · 瞌睡待机：暂无待办事项",
     };
   }

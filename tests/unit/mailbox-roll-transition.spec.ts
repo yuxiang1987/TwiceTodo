@@ -830,7 +830,7 @@ describe("P2-T02: 连续长卷 48px 物理分类书签 Tab 与原地盖红章状
       expect(harness.sentMessages.length).toBe(sentCountBeforeSameTab);
       expect(harness.rollStage.style.height).toBe("auto");
 
-      // 切换到 doing Tab：归零 scrollTop、发 mailbox:set-roll-tab、重置高度 0px 并按 44ms/34px 重新步进
+      // 切换到 doing Tab：归零 scrollTop、发 mailbox:set-roll-tab，直接即时切换（不重播缓慢下拉与步进音效）
       harness.hitRefreshSpy.mockClear();
       harness.tabButtons.doing.dispatchClick();
 
@@ -842,24 +842,10 @@ describe("P2-T02: 连续长卷 48px 物理分类书签 Tab 与原地盖红章状
             (msg.payload as { tab: string }).tab === "doing"
         )
       ).toBe(true);
-      expect(harness.rollStage.style.height).toBe("0px");
-      expect(harness.rollMover.style.transform).toBe("translateY(-136px)");
-
-      // 第 1 步（44ms -> 34px）
-      vi.advanceTimersByTime(ROLL_STEP_INTERVAL_MS);
-      expect(harness.rollStage.style.height).toBe(`${ROLL_STEP_SIZE_PX}px`);
-      expect(harness.rollMover.style.transform).toBe(
-        `translateY(-${136 - ROLL_STEP_SIZE_PX}px)`
-      );
-
-      // 走完剩余 3 步 -> 到位 auto 且调用 hitGuard.refreshRects()
-      const refreshBeforeComplete = harness.hitRefreshSpy.mock.calls.length;
-      vi.advanceTimersByTime(ROLL_STEP_INTERVAL_MS * 3);
       expect(harness.rollStage.style.height).toBe("auto");
+      expect(harness.rollStage.style.overflow).toBe("visible");
       expect(harness.rollMover.style.transform).toBe("translateY(0px)");
-      expect(harness.hitRefreshSpy.mock.calls.length).toBeGreaterThan(
-        refreshBeforeComplete
-      );
+      expect(harness.hitRefreshSpy.mock.calls.length).toBeGreaterThan(0);
     });
 
     it("pending/due/doing Tab 切 done 触发 520ms 原地盖红章过渡，期间广播不冲掉红章，连点幂等，520ms 后精确提交；all Tab 或非 done 流转立即提交", async () => {

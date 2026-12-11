@@ -139,7 +139,7 @@ describe("robot-face 纯逻辑表情与跑马灯引擎", () => {
     it("总待办为 0 条时返回 sad（空闲瞌睡）", () => {
       const state = resolveRobotFaceState({ tickets: [], now: NOW });
       expect(state.mood).toBe("sad");
-      expect(state.marqueeText).toBe("💤 空空如也 · 双击 Ctrl 记一笔~");
+      expect(state.marqueeText).toBe("💤 空空如也 · 双击 Alt 记一笔~");
     });
   });
 

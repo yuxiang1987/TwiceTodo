@@ -1,6 +1,7 @@
 // src/renderer/settings/index.ts
 import {
   DEFAULT_CAPTURE_HOTKEY,
+  DEFAULT_MAILBOX_HOTKEY,
   DEFAULT_OBSIDIAN_DAILY_HEADING,
   DISABLED_HOTKEY,
   formatHotkeyLabel,
@@ -19,6 +20,7 @@ import {
   type ObsidianSyncConfig,
   type ObsidianSyncMode,
   type PaperThemeId,
+  type ReceiptCustomField,
   type SoundPackId,
   type ThemeId,
 } from "../../shared/domain";
@@ -189,6 +191,19 @@ export function renderPreviewTicket(box: HTMLElement, settings: AppSettings): vo
 
   parts.push(`<div class="rcp-body">${renderReceiptMarkdown(PREVIEW_SAMPLE_MD)}</div>`);
 
+  const enabledCustomFields = (fmt.customFields ?? []).filter(
+    (f) => f.enabled && (f.label.trim().length > 0 || f.value.trim().length > 0)
+  );
+  if (enabledCustomFields.length > 0) {
+    const cfHtml = enabledCustomFields
+      .map((f) => {
+        const text = f.label && f.value ? `${f.label}: ${f.value}` : f.label || f.value;
+        return `<span>${escapeHtml(text)}</span>`;
+      })
+      .join("");
+    parts.push(`<div class="rcp-custom-fields">${cfHtml}</div>`);
+  }
+
   if (fmt.showBarcode) {
     parts.push(buildBarcodeHtml(PREVIEW_SERIAL));
   }
@@ -275,10 +290,15 @@ export function createSettingsController(
   const chkBrand = doc.getElementById("chkBrand") as HTMLInputElement | null;
   const inpBrand = doc.getElementById("inpBrand") as HTMLInputElement | null;
   const chkBarcode = doc.getElementById("chkBarcode") as HTMLInputElement | null;
+  const inpCustomFieldLabel = doc.getElementById("inpCustomFieldLabel") as HTMLInputElement | null;
+  const inpCustomFieldValue = doc.getElementById("inpCustomFieldValue") as HTMLInputElement | null;
+  const btnAddCustomField = doc.getElementById("btnAddCustomField") as HTMLButtonElement | null;
+  const customFieldsList = doc.getElementById("customFieldsList");
   const selPaperTheme = doc.getElementById("selPaperTheme") as HTMLSelectElement | null;
   const chkTorn = doc.getElementById("chkTorn") as HTMLInputElement | null;
   const selMailboxKey = doc.getElementById("selMailboxKey") as HTMLSelectElement | null;
   const chkOpenAtLogin = doc.getElementById("chkOpenAtLogin") as HTMLInputElement | null;
+  const chkHideTypewriter = doc.getElementById("chkHideTypewriter") as HTMLInputElement | null;
   const previewBox = doc.getElementById("fmtPreviewBox");
   const btnTriggerDemoDue = doc.getElementById("btnTriggerDemoDue");
   const storagePathDisplay = doc.getElementById("storagePathDisplay");
@@ -306,7 +326,7 @@ export function createSettingsController(
 
   type HotkeyRecordSlot = "capture" | "mailbox";
   let recordingSlot: HotkeyRecordSlot | null = null;
-  let lastTapMod: "Ctrl" | "Alt" | "Shift" | null = null;
+  let lastTapKey: string | null = null;
   let lastTapAt = 0;
   let hotkeyHintMessage: string | null = null;
   let hotkeyHintIsError = false;
@@ -470,12 +490,16 @@ export function createSettingsController(
     if (chkTorn) {
       chkTorn.checked = fmt.tornEdge;
     }
+    renderCustomFieldsDom(fmt.customFields ?? []);
     if (selMailboxKey) {
       selMailboxKey.value = settings.mailboxHotkey;
     }
     syncHotkeyRecorderDom(settings);
     if (chkOpenAtLogin) {
       chkOpenAtLogin.checked = settings.openAtLogin;
+    }
+    if (chkHideTypewriter) {
+      chkHideTypewriter.checked = Boolean(settings.hideTypewriter);
     }
 
     const obs = settings.obsidianSync ?? getDefaultObsidianSync();
@@ -617,13 +641,94 @@ export function createSettingsController(
     bridge?.send("settings:close", undefined);
   }
 
+  function renderCustomFieldsDom(fields: readonly ReceiptCustomField[]): void {
+    if (!customFieldsList) {
+      return;
+    }
+    customFieldsList.innerHTML = "";
+    for (const field of fields) {
+      const row = doc.createElement("div");
+      row.className = "cf-item";
+
+      const chk = doc.createElement("input");
+      chk.type = "checkbox";
+      chk.className = "fmt-check";
+      chk.checked = field.enabled;
+      chk.addEventListener("change", () => {
+        const current = currentSettings?.receiptFormat.customFields ?? [];
+        const next = current.map((item) =>
+          item.id === field.id ? { ...item, enabled: chk.checked } : item
+        );
+        applyOptimisticUpdate(
+          (draft) => {
+            draft.receiptFormat.customFields = next;
+          },
+          { receiptFormat: { customFields: next } }
+        );
+      });
+
+      const textSpan = doc.createElement("span");
+      textSpan.className = "cf-item-text";
+      textSpan.textContent =
+        field.label && field.value ? `${field.label}: ${field.value}` : field.label || field.value;
+
+      const delBtn = doc.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "cf-item-del";
+      delBtn.textContent = "✕";
+      delBtn.title = "删除此字段";
+      delBtn.addEventListener("click", () => {
+        const current = currentSettings?.receiptFormat.customFields ?? [];
+        const next = current.filter((item) => item.id !== field.id);
+        applyOptimisticUpdate(
+          (draft) => {
+            draft.receiptFormat.customFields = next;
+          },
+          { receiptFormat: { customFields: next } }
+        );
+      });
+
+      row.append(chk, textSpan, delBtn);
+      customFieldsList.appendChild(row);
+    }
+  }
+
+  function addCustomFieldFromInputs(): void {
+    const label = (inpCustomFieldLabel?.value ?? "").trim().slice(0, 16);
+    const value = (inpCustomFieldValue?.value ?? "").trim().slice(0, 32);
+    if (label.length === 0 && value.length === 0) {
+      return;
+    }
+    const current = currentSettings?.receiptFormat.customFields ?? [];
+    if (current.length >= 5) {
+      return;
+    }
+    const next: ReceiptCustomField[] = [
+      ...current,
+      {
+        id: `cf-${Date.now().toString(36)}`,
+        label,
+        value,
+        enabled: true,
+      },
+    ];
+    if (inpCustomFieldLabel) inpCustomFieldLabel.value = "";
+    if (inpCustomFieldValue) inpCustomFieldValue.value = "";
+    applyOptimisticUpdate(
+      (draft) => {
+        draft.receiptFormat.customFields = next;
+      },
+      { receiptFormat: { customFields: next } }
+    );
+  }
+
   function syncHotkeyRecorderDom(settings: AppSettings | null = currentSettings): void {
     const captureHotkey = settings
       ? resolveEffectiveCaptureHotkey(settings)
       : DEFAULT_CAPTURE_HOTKEY;
     const mailboxHotkey = settings
       ? resolveEffectiveMailboxHotkey(settings)
-      : "DoubleAlt";
+      : DEFAULT_MAILBOX_HOTKEY;
 
     if (btnRecordCaptureHotkey) {
       const isRec = recordingSlot === "capture";
@@ -649,21 +754,48 @@ export function createSettingsController(
         hotkeyRecordHint.textContent = hotkeyHintMessage;
       } else if (recordingSlot !== null) {
         hotkeyRecordHint.textContent =
-          "正在录制：按下组合键（如 Ctrl+Shift+T）或连续双击 Ctrl / Alt / Shift，按 Esc 取消";
+          "正在录制：请连续双击任意按键（如 Alt / Ctrl / Shift / 字母 / 数字 / Tab，按 Esc 取消）";
       } else {
         hotkeyRecordHint.textContent =
-          "点击按钮录制：支持组合键（如 Ctrl+Shift+T）或双击 Ctrl/Alt/Shift";
+          "点击按钮录制：请连续双击任意按键（如 Alt / Ctrl / Shift / 字母 / 数字 / Tab）";
       }
     }
   }
 
   function stopHotkeyRecording(message: string | null = null, isError = false): void {
     recordingSlot = null;
-    lastTapMod = null;
+    lastTapKey = null;
     lastTapAt = 0;
     hotkeyHintMessage = message;
     hotkeyHintIsError = isError;
     syncHotkeyRecorderDom();
+  }
+
+  function normalizeRecordableDoubleTapKey(event: KeyboardEvent): string | null {
+    if (event.key === "Control" || event.code === "ControlLeft" || event.code === "ControlRight") {
+      return "Ctrl";
+    }
+    if (event.key === "Alt" || event.code === "AltLeft" || event.code === "AltRight") {
+      return "Alt";
+    }
+    if (event.key === "Shift" || event.code === "ShiftLeft" || event.code === "ShiftRight") {
+      return "Shift";
+    }
+    if (event.key === "Meta" || event.code === "MetaLeft" || event.code === "MetaRight") {
+      return "Meta";
+    }
+    // 普通键若同时按着修饰键，忽略组合键以免误录
+    if (event.ctrlKey || event.altKey || event.metaKey) {
+      return null;
+    }
+    const code = event.code || "";
+    if (/^Key[A-Z]$/.test(code) || /^Digit[0-9]$/.test(code)) {
+      return code;
+    }
+    if (code === "Tab" || code === "Space" || code === "Enter" || code === "Backspace") {
+      return code;
+    }
+    return null;
   }
 
   function mapEventKeyToAccelKey(event: KeyboardEvent): string | null {
@@ -721,7 +853,7 @@ export function createSettingsController(
       slot === "capture"
         ? base
           ? resolveEffectiveMailboxHotkey(base)
-          : "DoubleAlt"
+          : DEFAULT_MAILBOX_HOTKEY
         : base
           ? resolveEffectiveCaptureHotkey(base)
           : DEFAULT_CAPTURE_HOTKEY;
@@ -799,52 +931,27 @@ export function createSettingsController(
           return;
         }
 
-        const isPureMod =
-          event.key === "Control" ||
-          event.key === "Alt" ||
-          event.key === "Shift" ||
-          event.key === "Meta";
+        if (event.repeat) {
+          return;
+        }
 
-        if (isPureMod) {
-          if (event.repeat) {
-            return;
-          }
-          const modName: "Ctrl" | "Alt" | "Shift" | null =
-            event.key === "Control"
-              ? "Ctrl"
-              : event.key === "Alt"
-                ? "Alt"
-                : event.key === "Shift"
-                  ? "Shift"
-                  : null;
-          if (!modName) {
-            return;
-          }
+        const tapKey = normalizeRecordableDoubleTapKey(event);
+        if (tapKey) {
           const now = Date.now();
-          if (lastTapMod === modName && now - lastTapAt <= 500) {
-            commitRecordedHotkey(recordingSlot, `Double${modName}`);
+          if (lastTapKey === tapKey && now - lastTapAt <= 500) {
+            commitRecordedHotkey(recordingSlot, `Double${tapKey}`);
           } else {
-            lastTapMod = modName;
+            lastTapKey = tapKey;
             lastTapAt = now;
           }
           return;
         }
 
-        // 组合键：至少包含一个修饰键 + 非修饰主键
-        lastTapMod = null;
+        lastTapKey = null;
         lastTapAt = 0;
-        const mods: string[] = [];
-        if (event.ctrlKey || event.metaKey) mods.push("CommandOrControl");
-        if (event.altKey) mods.push("Alt");
-        if (event.shiftKey) mods.push("Shift");
-        const mainKey = mapEventKeyToAccelKey(event);
-        if (mods.length === 0 || !mainKey) {
-          hotkeyHintMessage = "⚠️ 组合键需包含 Ctrl / Alt / Shift 修饰键，或双击修饰键";
-          hotkeyHintIsError = true;
-          syncHotkeyRecorderDom();
-          return;
-        }
-        commitRecordedHotkey(recordingSlot, `${mods.join("+")}+${mainKey}`);
+        hotkeyHintMessage = "⚠️ 请连续双击支持的按键（Alt / Ctrl / Shift / 字母 / 数字 / Tab，按 Esc 取消）";
+        hotkeyHintIsError = true;
+        syncHotkeyRecorderDom();
         return;
       }
 
@@ -864,7 +971,7 @@ export function createSettingsController(
         return;
       }
       recordingSlot = "capture";
-      lastTapMod = null;
+      lastTapKey = null;
       lastTapAt = 0;
       hotkeyHintMessage = null;
       hotkeyHintIsError = false;
@@ -881,7 +988,7 @@ export function createSettingsController(
         return;
       }
       recordingSlot = "mailbox";
-      lastTapMod = null;
+      lastTapKey = null;
       lastTapAt = 0;
       hotkeyHintMessage = null;
       hotkeyHintIsError = false;
@@ -893,7 +1000,7 @@ export function createSettingsController(
     });
 
     listen(btnResetMailboxHotkey, "click", () => {
-      commitRecordedHotkey("mailbox", "DoubleAlt");
+      commitRecordedHotkey("mailbox", DEFAULT_MAILBOX_HOTKEY);
     });
 
     listen(themeGrid, "click", (event) => {
@@ -1105,6 +1212,17 @@ export function createSettingsController(
       );
     });
 
+    listen(btnAddCustomField, "click", () => {
+      addCustomFieldFromInputs();
+    });
+
+    listen(inpCustomFieldValue, "keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addCustomFieldFromInputs();
+      }
+    });
+
     listen(selMailboxKey, "change", () => {
       if (!selMailboxKey) {
         return;
@@ -1131,6 +1249,19 @@ export function createSettingsController(
           draft.openAtLogin = openAtLogin;
         },
         { openAtLogin }
+      );
+    });
+
+    listen(chkHideTypewriter, "change", () => {
+      if (!chkHideTypewriter) {
+        return;
+      }
+      const hideTypewriter = chkHideTypewriter.checked;
+      applyOptimisticUpdate(
+        (draft) => {
+          draft.hideTypewriter = hideTypewriter;
+        },
+        { hideTypewriter }
       );
     });
 

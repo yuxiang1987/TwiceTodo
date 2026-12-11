@@ -1,0 +1,152 @@
+/* ============================================================================
+ * TwiceTodo · 自定义系统托盘右键菜单（与 90s Retro Pixel 视觉体系完全统一）
+ * ============================================================================ */
+
+html,
+body {
+  background: transparent;
+  overflow: hidden;
+  padding: 4px 8px 8px 4px;
+}
+
+.tray-menu-shell {
+  width: 100%;
+  background: var(--retro-cream-card);
+  color: var(--retro-ink);
+  border: 2px solid var(--retro-ink);
+  border-radius: 4px;
+  box-shadow: var(--pixel-shadow-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.tray-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  background: var(--retro-purple);
+  color: var(--retro-cream-card);
+  border-bottom: 2px solid var(--retro-ink);
+  font-family: var(--font-mono);
+}
+
+.tray-menu-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.tray-menu-logo {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.tray-menu-badge {
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1.5px solid var(--retro-ink);
+  background: var(--retro-orange);
+  color: var(--retro-ink);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.tray-menu-badge.empty {
+  background: var(--retro-beige);
+  color: var(--retro-ink);
+}
+
+.tray-menu-list {
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  gap: 2px;
+  background: var(--retro-cream-card);
+}
+
+.tray-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1.5px dashed var(--retro-beige-lo);
+}
+
+.tray-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1.5px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--retro-ink);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 90ms ease, border-color 90ms ease, color 90ms ease;
+}
+
+.tray-menu-item:hover:not(:disabled) {
+  background: var(--retro-beige-hi);
+  border-color: var(--retro-ink);
+}
+
+.tray-menu-item:active:not(:disabled) {
+  background: var(--retro-beige);
+}
+
+.tray-menu-item:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tray-menu-item.danger {
+  color: var(--retro-red);
+}
+
+.tray-menu-item.danger:hover:not(:disabled) {
+  background: var(--retro-red);
+  color: var(--retro-cream-card);
+  border-color: var(--retro-ink);
+}
+
+.tray-menu-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tray-menu-check {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  border: 1.5px solid var(--retro-ink);
+  background: var(--retro-cream);
+  color: var(--retro-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tray-menu-check.checked {
+  background: var(--retro-teal);
+  color: var(--retro-ink);
+}

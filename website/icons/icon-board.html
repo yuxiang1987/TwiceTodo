@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TwiceTodo 产品图标 · 三方向对比板</title>
+<style>
+  :root {
+    --bg: #f3efe4;
+    --card: #fffdf7;
+    --ink: #1e1b3a;
+    --muted: #595478;
+    --line: #d6ceb6;
+    --orange: #f58434;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 40px 28px 64px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+  .sub { font-size: 15px; color: var(--muted); margin-bottom: 32px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .card {
+    background: var(--card);
+    border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .tag {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--orange);
+  }
+  h2 { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .hero-icon {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border: 1.5px solid var(--line);
+    background: #1e1b3a;
+  }
+  .sizes {
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    padding: 14px 16px;
+    background: #ece6d4;
+    border: 1px solid var(--line);
+  }
+  .sz-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, monospace;
+  }
+  .sz-dock { width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .sz-win { width: 32px; height: 32px; border-radius: 4px; }
+  .sz-mini { width: 20px; height: 20px; border-radius: 3px; }
+  p { font-size: 14px; color: var(--muted); }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>TwiceTodo（双击待办）产品图标 · 三方向方案对比</h1>
+  <p class="sub">三款均为 1024×1024 满铺方形源图（无预裁圆角/投影，直接适配 Windows .ico 与 macOS .icns）。下方附 macOS Dock（64px）与任务栏小尺寸（32px / 20px）实测预览。</p>
+  <div class="grid">
+    <article class="card">
+      <div>
+        <span class="tag">OPTION 01 · 90s 复古像素风</span>
+        <h2>复古像素热敏票机</h2>
+      </div>
+      <img class="hero-icon" src="./icon-option-1-pixel-printer.png" alt="方案 1：90s 复古像素热敏票机">
+      <div class="sizes">
+        <div class="sz-item"><img class="sz-dock" src="./icon-option-1-pixel-printer.png" alt=""><span>Dock 64px</span></div>
+        <div class="sz-item"><img class="sz-win" src="./icon-option-1-pixel-printer.png" alt=""><span>32px</span></div>
+        <div class="sz-item"><img class="sz-mini" src="./icon-option-1-pixel-printer.png" alt=""><span>20px</span></div>
+      </div>
+      <p>100% 忠实软件 90s 像素 OS 5 色板（Win95 紫 + 米灰机身 + 奶油小票 + 青绿打钩 + 暖橘 LED），记忆点最强、最契合 90s 像素主题。</p>
+    </article>
+
+    <article class="card">
+      <div>
+        <span class="tag">OPTION 02 · 现代工业拟物风</span>
+        <h2>机械键帽 × 锯齿小票</h2>
+      </div>
+      <img class="hero-icon" src="./icon-option-2-industrial-keycap.png" alt="方案 2：现代工业机械键帽与小票">
+      <div class="sizes">
+        <div class="sz-item"><img class="sz-dock" src="./icon-option-2-industrial-keycap.png" alt=""><span>Dock 64px</span></div>
+        <div class="sz-item"><img class="sz-win" src="./icon-option-2-industrial-keycap.png" alt=""><span>32px</span></div>
+        <div class="sz-item"><img class="sz-mini" src="./icon-option-2-industrial-keycap.png" alt=""><span>20px</span></div>
+      </div>
+      <p>Braun / Teenage Engineering 工业质感：哑光深墨紫底 + 立体机械键帽（双杠隐喻双击）吐出奶油热敏纸，在桌面任务栏像高端专业效率工具。</p>
+    </article>
+
+    <article class="card">
+      <div>
+        <span class="tag">OPTION 03 · 极简几何符号风</span>
+        <h2>双叠热敏票极简符号</h2>
+      </div>
+      <img class="hero-icon" src="./icon-option-3-minimal-geometric.png" alt="方案 3：极简几何双叠小票">
+      <div class="sizes">
+        <div class="sz-item"><img class="sz-dock" src="./icon-option-3-minimal-geometric.png" alt=""><span>Dock 64px</span></div>
+        <div class="sz-item"><img class="sz-win" src="./icon-option-3-minimal-geometric.png" alt=""><span>32px</span></div>
+        <div class="sz-item"><img class="sz-mini" src="./icon-option-3-minimal-geometric.png" alt=""><span>20px</span></div>
+      </div>
+      <p>瑞士极简纯色几何：两张错位叠放的锯齿小票直接隐喻「Twice（双击）」，20px 极小尺寸下轮廓依然锐利，完全不锁死未来多皮肤主题。</p>
+    </article>
+  </div>
+</div>
+</body>
+</html>

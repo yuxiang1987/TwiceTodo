@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="mint" data-paper="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>TwiceTodo · Tray Menu</title>
+  <link rel="stylesheet" href="../common/tokens.css">
+  <link rel="stylesheet" href="./tray-menu.css">
+</head>
+<body data-window="tray-menu">
+  <main class="tray-menu-shell" role="menu" aria-label="TwiceTodo 快捷菜单">
+    <header class="tray-menu-header">
+      <div class="tray-menu-brand">
+        <span class="tray-menu-logo" aria-hidden="true">🧾</span>
+        <span class="tray-menu-title">TwiceTodo</span>
+      </div>
+      <span class="tray-menu-badge" id="trayPendingBadge">待办 0</span>
+    </header>
+    <div class="tray-menu-list" id="trayMenuList"></div>
+  </main>
+  <script src="./index.js" defer></script>
+</body>
+</html>

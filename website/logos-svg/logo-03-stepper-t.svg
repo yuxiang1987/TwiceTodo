@@ -1,0 +1,12 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <title>TwiceTodo Logo 03 — Stepper T-Mark</title>
+  <g>
+    <!-- Double-tap twin top bars (Dynamic Island slot + Twice rhythm) -->
+    <rect x="20" y="21" width="60" height="8" rx="4" fill="currentColor"/>
+    <rect x="20" y="34" width="60" height="8" rx="4" fill="currentColor" opacity="0.38"/>
+    <!-- Stepped thermal feed stem forming abstract T -->
+    <rect x="44" y="48" width="12" height="32" rx="4" fill="currentColor"/>
+    <!-- Asymmetric completion anchor dot -->
+    <circle cx="71" cy="74" r="6" fill="currentColor"/>
+  </g>
+</svg>

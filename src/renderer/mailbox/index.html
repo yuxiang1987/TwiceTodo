@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
-  <title>Desk Receipt Todo · Mailbox</title>
+  <title>Twice Todo · Mailbox</title>
   <link rel="stylesheet" href="../common/tokens.css">
   <link rel="stylesheet" href="./mailbox.css">
 </head>
@@ -17,7 +17,7 @@
         data-mood="sad"
         role="button"
         tabindex="0"
-        title="点击吐出/卷回连续长卷小票 · 按住可拖动 · 双击 Ctrl 唤出"
+        title="点击吐出/卷回连续长卷小票 · 按住可拖动 · 双击 Alt 唤出"
         aria-label="90s 复古像素电脑邮箱 · 瞌睡待机：暂无待办事项"
       >
         <!-- 第一段：74×54px 90s 复古米灰 CRT 像素显示器 + 左侧深米灰背壳 -->
@@ -143,12 +143,50 @@
                     <rect x="34" y="20" width="3" height="3" class="eye-sad" />
                   </g>
                 </g>
+
+                <!-- 嚼 · 吃废纸团嘴巴咀嚼动作 (chew) -->
+                <g class="face-mood face-chew">
+                  <rect x="10" y="4" width="8" height="8" class="eye-happy" />
+                  <rect x="12" y="6" width="2" height="2" class="eye-shine" />
+                  <rect x="38" y="4" width="8" height="8" class="eye-happy" />
+                  <rect x="40" y="6" width="2" height="2" class="eye-shine" />
+                  <rect x="4" y="13" width="5" height="3" class="robot-blush-px" />
+                  <rect x="47" y="13" width="5" height="3" class="robot-blush-px" />
+                  <g class="robot-chew-mouth">
+                    <rect x="17" y="14" width="22" height="9" class="eye-happy" />
+                    <rect x="20" y="15" width="16" height="2" class="eye-shine" />
+                    <rect x="21" y="19" width="14" height="3" class="robot-blush-px" />
+                  </g>
+                </g>
+
+                <!-- 嫌弃难吃 · > < 挤眼 + 波浪难吃嘴 + 吐舌头 (yuck) -->
+                <g class="face-mood face-yuck">
+                  <!-- 左眼 > -->
+                  <rect x="10" y="5" width="4" height="2" class="eye-sad" />
+                  <rect x="14" y="7" width="4" height="2" class="eye-sad" />
+                  <rect x="10" y="9" width="4" height="2" class="eye-sad" />
+                  <!-- 右眼 < -->
+                  <rect x="42" y="5" width="4" height="2" class="eye-sad" />
+                  <rect x="38" y="7" width="4" height="2" class="eye-sad" />
+                  <rect x="42" y="9" width="4" height="2" class="eye-sad" />
+                  <!-- 冷汗滴 -->
+                  <rect x="48" y="3" width="3" height="5" class="tear-px" />
+                  <!-- 波浪难吃嘴 -->
+                  <rect x="14" y="16" width="5" height="3" class="eye-sad" />
+                  <rect x="19" y="14" width="6" height="3" class="eye-sad" />
+                  <rect x="25" y="16" width="6" height="3" class="eye-sad" />
+                  <rect x="31" y="14" width="6" height="3" class="eye-sad" />
+                  <rect x="37" y="16" width="5" height="3" class="eye-sad" />
+                  <!-- 难吃小吐舌 -->
+                  <rect x="25" y="19" width="6" height="4" class="robot-blush-px" />
+                  <rect x="27" y="20" width="2" height="2" class="eye-shine" />
+                </g>
               </svg>
             </div>
             <div class="robot-marquee">
               <div class="robot-marquee-track">
-                <span id="robotMarqueeA" class="robot-marquee-item">💤 空空如也 · 双击 Ctrl 记一笔~</span>
-                <span id="robotMarqueeB" class="robot-marquee-item" aria-hidden="true">💤 空空如也 · 双击 Ctrl 记一笔~</span>
+                <span id="robotMarqueeA" class="robot-marquee-item">💤 空空如也 · 双击 Alt 记一笔~</span>
+                <span id="robotMarqueeB" class="robot-marquee-item" aria-hidden="true">💤 空空如也 · 双击 Alt 记一笔~</span>
               </div>
             </div>
           </div>

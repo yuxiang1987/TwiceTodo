@@ -18,6 +18,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_BRAND_TEXT,
   DEFAULT_CAPTURE_HOTKEY,
+  DEFAULT_MAILBOX_HOTKEY,
   DEFAULT_OBSIDIAN_DAILY_HEADING,
   DEFAULT_VOLUME,
   isValidCustomHotkey,
@@ -39,6 +40,7 @@ import {
   type ObsidianSyncMode,
   type PaperThemeId,
   type PersistedStoreSchemaV1,
+  type ReceiptCustomField,
   type ReceiptFormatConfig,
   type RollTabId,
   type SoundPackId,
@@ -234,8 +236,9 @@ export function createDefaultSettings(): AppSettings {
     soundPack: "typewriter",
     mailboxHotkey: "Alt",
     captureHotkey: DEFAULT_CAPTURE_HOTKEY,
-    mailboxCustomHotkey: "",
+    mailboxCustomHotkey: DEFAULT_MAILBOX_HOTKEY,
     openAtLogin: false,
+    hideTypewriter: false,
     receiptFormat: createDefaultReceiptFormat(),
     mailboxDock: createDefaultMailboxDock(),
     obsidianSync: createDefaultObsidianSync(),
@@ -265,8 +268,50 @@ export function createDefaultStoreData(now = Date.now()): PersistedStoreSchemaV1
   };
 }
 
+function sanitizeCustomFields(
+  raw: unknown,
+  fallback: ReceiptCustomField[] = []
+): ReceiptCustomField[] {
+  if (!Array.isArray(raw)) {
+    return fallback.map((f) => ({ ...f }));
+  }
+  const result: ReceiptCustomField[] = [];
+  for (let i = 0; i < raw.length && result.length < 5; i += 1) {
+    const item = raw[i];
+    if (!isPlainObject(item)) {
+      continue;
+    }
+    const label =
+      typeof item.label === "string"
+        ? item.label.replace(/[\r\n]/g, " ").trim().slice(0, 16)
+        : "";
+    const value =
+      typeof item.value === "string"
+        ? item.value.replace(/[\r\n]/g, " ").trim().slice(0, 32)
+        : "";
+    if (label.length === 0 && value.length === 0) {
+      continue;
+    }
+    const id =
+      typeof item.id === "string" && item.id.trim().length > 0
+        ? item.id.trim().slice(0, 32)
+        : `cf-${i + 1}`;
+    result.push({
+      id,
+      label,
+      value,
+      enabled: typeof item.enabled === "boolean" ? item.enabled : true,
+    });
+  }
+  return result;
+}
+
 function sanitizeReceiptFormat(raw: unknown, base: ReceiptFormatConfig): ReceiptFormatConfig {
   const obj = isPlainObject(raw) ? raw : {};
+  const customFields =
+    "customFields" in obj
+      ? sanitizeCustomFields(obj.customFields, [])
+      : sanitizeCustomFields(base.customFields, []);
   return {
     showCreatedAt: typeof obj.showCreatedAt === "boolean" ? obj.showCreatedAt : base.showCreatedAt,
     showStatus: typeof obj.showStatus === "boolean" ? obj.showStatus : base.showStatus,
@@ -279,6 +324,7 @@ function sanitizeReceiptFormat(raw: unknown, base: ReceiptFormatConfig): Receipt
       ? obj.paperTheme
       : base.paperTheme,
     tornEdge: typeof obj.tornEdge === "boolean" ? obj.tornEdge : base.tornEdge,
+    ...(customFields.length > 0 ? { customFields } : {}),
   };
 }
 
@@ -344,6 +390,8 @@ function sanitizeSettings(raw: unknown, base = createDefaultSettings()): AppSett
           ? obj.mailboxCustomHotkey.trim()
           : (base.mailboxCustomHotkey ?? ""),
     openAtLogin: "openAtLogin" in obj ? Boolean(obj.openAtLogin) : base.openAtLogin,
+    hideTypewriter:
+      "hideTypewriter" in obj ? Boolean(obj.hideTypewriter) : Boolean(base.hideTypewriter),
     receiptFormat: sanitizeReceiptFormat(obj.receiptFormat, base.receiptFormat),
     mailboxDock: sanitizeMailboxDock(obj.mailboxDock, base.mailboxDock),
     obsidianSync: sanitizeObsidianSync(obj.obsidianSync, baseObsidian),
@@ -513,6 +561,7 @@ export class ReceiptStore {
   private writingPromise: Promise<void> | null = null;
   private dirtyPending = false;
   private draftDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private stashedDraftBeforeEdit: DraftState | null = null;
   private draftDirty = false;
   private tmpSeq = 0;
   private lastCorruptBackupPath: string | null = null;
@@ -665,6 +714,77 @@ export class ReceiptStore {
     this.notify();
 
     return { ok: true, ticket: cloneTicket(ticket) };
+  }
+
+  public beginEditTicket(
+    req: IpcInvokeMap["ticket:begin-edit"]["req"]
+  ): IpcInvokeMap["ticket:begin-edit"]["res"] {
+    const ticket = this.data.tickets.find((item) => item.id === req.ticketId);
+    if (!ticket) {
+      return { ok: false };
+    }
+    const now = this.now();
+    if (!this.data.draft.editingTicketId) {
+      this.stashedDraftBeforeEdit = { ...this.data.draft };
+    }
+    this.data.draft = {
+      markdownText: ticket.markdownText,
+      dueOffsetMs: null,
+      dueAt: ticket.dueAt,
+      dueLabel: ticket.dueLabel,
+      restoredFromTicketId: ticket.id,
+      editingTicketId: ticket.id,
+      reuseSerial: ticket.serial,
+      previewSerial: ticket.serial,
+      updatedAt: now,
+    };
+    this.notify();
+    return { ok: true, ticket: cloneTicket(ticket) };
+  }
+
+  public updateTicketContent(
+    req: IpcInvokeMap["ticket:update"]["req"]
+  ): IpcInvokeMap["ticket:update"]["res"] {
+    const cleaned = req.markdownText.trim();
+    if (cleaned.length === 0) {
+      return { ok: false, reason: "EMPTY_TEXT" };
+    }
+    const ticket = this.data.tickets.find((item) => item.id === req.ticketId);
+    if (!ticket) {
+      return { ok: false, reason: "NOT_FOUND" };
+    }
+    const now = this.now();
+    ticket.markdownText = cleaned;
+    ticket.dueAt = typeof req.dueAt === "number" && Number.isFinite(req.dueAt) ? req.dueAt : null;
+    ticket.dueLabel = typeof req.dueLabel === "string" ? req.dueLabel.trim() : "";
+    ticket.updatedAt = now;
+    if (ticket.status !== "done") {
+      if (ticket.dueAt === null || ticket.dueAt > now) {
+        ticket.dueNotified = false;
+        if (ticket.status === "due") {
+          ticket.status = "pending";
+        }
+      }
+    }
+    this.restoreStashedDraftAfterEdit(now);
+    this.schedulePersist();
+    this.notify();
+    return { ok: true, ticket: cloneTicket(ticket) };
+  }
+
+  private restoreStashedDraftAfterEdit(now: number): void {
+    const nextPreview = formatSerial(this.data.serialCounter + 1);
+    if (this.stashedDraftBeforeEdit) {
+      this.data.draft = {
+        ...this.stashedDraftBeforeEdit,
+        editingTicketId: null,
+        previewSerial: this.stashedDraftBeforeEdit.reuseSerial ?? nextPreview,
+        updatedAt: now,
+      };
+      this.stashedDraftBeforeEdit = null;
+    } else {
+      this.data.draft = createEmptyDraft(nextPreview, now);
+    }
   }
 
   public updateTicketStatus(
@@ -932,7 +1052,9 @@ export class ReceiptStore {
     next.previewSerial = next.reuseSerial ?? formatSerial(this.data.serialCounter + 1);
     this.data.draft = next;
 
-    this.scheduleDraftPersist();
+    if (!next.editingTicketId) {
+      this.scheduleDraftPersist();
+    }
     this.notify();
 
     return { ok: true };
@@ -945,7 +1067,9 @@ export class ReceiptStore {
     const now = this.now();
     this.ui.sessionOpen = false;
 
-    if (preserveDraft) {
+    if (this.data.draft.editingTicketId) {
+      this.restoreStashedDraftAfterEdit(now);
+    } else if (preserveDraft) {
       if (finalDraft) {
         const reuseSerial = this.data.draft.reuseSerial;
         this.data.draft = {

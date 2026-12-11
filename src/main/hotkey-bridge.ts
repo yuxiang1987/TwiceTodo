@@ -11,7 +11,9 @@ import {
 } from "electron";
 import {
   DEFAULT_CAPTURE_HOTKEY,
+  DEFAULT_MAILBOX_HOTKEY,
   DISABLED_HOTKEY,
+  extractDoubleTapKey,
   isDoubleTapHotkey,
   isValidCustomHotkey,
   type MailboxHotkeyMod,
@@ -24,7 +26,7 @@ import type {
 import {
   ModifierDoubleTapDetector,
   type DoubleTapFsmOptions,
-  type ModifierGroup,
+  type DoubleTapKey,
   type RawKeySignal,
 } from "./hotkey-fsm";
 
@@ -269,7 +271,7 @@ export class HotkeyBridge {
     | ((status: HotkeyBridgeStatus, snapshot: HotkeyStatusSnapshot) => void)
     | undefined;
 
-  private readonly fsm: ModifierDoubleTapDetector;
+  private readonly fsm: ModifierDoubleTapDetector<DoubleTapKey>;
   private readonly registeredShortcuts: string[] = [];
   private readonly registeredCustomShortcuts: string[] = [];
 
@@ -312,7 +314,7 @@ export class HotkeyBridge {
     this.onAccessibilityRequired = options.onAccessibilityRequired;
     this.onStatusChange = options.onStatusChange;
 
-    const fsmOpts: DoubleTapFsmOptions = {
+    const fsmOpts: DoubleTapFsmOptions<DoubleTapKey> = {
       onTrigger: (mod) => this.handleDoubleTap(mod),
     };
     if (options.fsmOptions?.maxGapMs !== undefined) {
@@ -321,7 +323,8 @@ export class HotkeyBridge {
     if (options.fsmOptions?.maxHoldMs !== undefined) {
       fsmOpts.maxHoldMs = options.fsmOptions.maxHoldMs;
     }
-    this.fsm = new ModifierDoubleTapDetector(fsmOpts);
+    this.fsm = new ModifierDoubleTapDetector<DoubleTapKey>(fsmOpts);
+    this.syncAllowedDoubleTapKeys();
   }
 
   public getStatus(): HotkeyBridgeStatus {
@@ -354,6 +357,7 @@ export class HotkeyBridge {
 
   public setMailboxHotkey(mod: MailboxHotkeyMod): void {
     this.mailboxHotkey = mod;
+    this.syncAllowedDoubleTapKeys();
     if (this.started) {
       this.syncCustomShortcuts();
     }
@@ -368,6 +372,7 @@ export class HotkeyBridge {
       return;
     }
     this.captureHotkey = hotkey.trim();
+    this.syncAllowedDoubleTapKeys();
     if (this.started) {
       this.syncCustomShortcuts();
     }
@@ -380,7 +385,7 @@ export class HotkeyBridge {
     ) {
       return this.mailboxCustomHotkey;
     }
-    return this.mailboxHotkey === "Shift" ? "DoubleShift" : "DoubleAlt";
+    return DEFAULT_MAILBOX_HOTKEY;
   }
 
   public setMailboxCustomHotkey(hotkey: string): void {
@@ -391,6 +396,7 @@ export class HotkeyBridge {
     } else {
       return;
     }
+    this.syncAllowedDoubleTapKeys();
     if (this.started) {
       this.syncCustomShortcuts();
     }
@@ -511,7 +517,22 @@ export class HotkeyBridge {
     this.stop();
   }
 
-  private handleDoubleTap(mod: ModifierGroup): void {
+  private syncAllowedDoubleTapKeys(): void {
+    const keys = new Set<DoubleTapKey>();
+    const captureKey = extractDoubleTapKey(this.captureHotkey);
+    if (captureKey) {
+      keys.add(captureKey);
+    }
+    if (this.enableMailboxHotkey) {
+      const mailboxKey = extractDoubleTapKey(this.getEffectiveMailboxHotkey());
+      if (mailboxKey) {
+        keys.add(mailboxKey);
+      }
+    }
+    this.fsm.setAllowedKeys(keys);
+  }
+
+  private handleDoubleTap(mod: DoubleTapKey): void {
     const doubleKey = `Double${mod}`;
     if (this.captureHotkey === doubleKey) {
       this.onToggleInput();

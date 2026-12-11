@@ -529,7 +529,7 @@ function createMockBridge(
           enabled: false,
           vaultDir: "",
           mode: "daily" as const,
-          dailyHeading: "## 🧾 桌面小票",
+          dailyHeading: "## 🧾 双击待办",
         };
         snapshot = {
           ...snapshot,
@@ -820,7 +820,7 @@ describe("Settings Center Renderer & MainAppController (P2-T06)", () => {
         "chkSerial",
         "chkBrand",
         "inpBrand",
-        "chkBarcode",
+        "btnAddCustomField",
         "selPaperTheme",
         "chkTorn",
         "selMailboxKey",

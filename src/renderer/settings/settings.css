@@ -22,13 +22,13 @@
   background: var(--retro-cream);
   color: var(--retro-ink);
   border: 2px solid var(--retro-ink);
-  box-shadow: 6px 6px 0 var(--retro-ink);
+  box-shadow: var(--pixel-shadow-md);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-/* 顶部经典 Win95 / Netscape 复古紫纯平标题栏（无渐变） */
+/* 顶部经典 Win95 / Netscape 复古紫纯平标题栏（支持原生拖拽移动） */
 .panel-top-band {
   flex: 0 0 auto;
   padding: 10px 14px;
@@ -39,6 +39,8 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--retro-cream);
+  -webkit-app-region: drag;
+  cursor: move;
 }
 
 .panel-top-band h3 {
@@ -52,12 +54,13 @@
   color: var(--retro-cream);
 }
 
-/* 右侧经典 Win95 三联像素小方格：[ _ ][ □ ] 装饰 + [ × ] 关闭实心按钮 */
+/* 右侧关闭实心按钮（仅保留可点击关闭钮，去除无效装饰钮） */
 .win95-controls {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   flex-shrink: 0;
+  -webkit-app-region: no-drag;
 }
 
 .win95-btn {
@@ -76,23 +79,19 @@
   justify-content: center;
   box-shadow: 2px 2px 0 var(--retro-ink);
   user-select: none;
-}
-
-.win95-deco {
-  pointer-events: none;
-  opacity: 0.92;
+  -webkit-app-region: no-drag;
 }
 
 .close-btn {
   cursor: pointer;
-  background: var(--retro-orange);
+  background: var(--retro-cream-card);
   color: var(--retro-ink);
   font-size: 14px;
   transition: transform 0.1s ease, background-color 0.12s ease, box-shadow 0.1s ease;
 }
 
 .close-btn:hover {
-  background: var(--retro-orange-hi);
+  background: var(--retro-orange);
   transform: translate(-1px, -1px);
   box-shadow: 3px 3px 0 var(--retro-ink);
 }
@@ -185,52 +184,52 @@
   display: none;
 }
 
-/* 顶部 2 Tab 90s 复古像素标签页 */
+/* 顶部 2 Tab 轻复古分段标签页（视觉降噪：统一收束至主紫强调色） */
 .settings-tabs {
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
   padding: 10px 16px;
-  background: var(--retro-beige);
-  border-bottom: 2px solid var(--retro-ink);
+  background: var(--retro-beige-hi);
+  border-bottom: 1.5px solid var(--retro-beige-lo);
 }
 
 .settings-tab-btn {
   padding: 7px 12px;
   border-radius: 3px;
-  border: 2px solid var(--retro-ink);
-  background: var(--retro-cream);
+  border: 1.5px solid var(--retro-beige-lo);
+  background: var(--retro-cream-card);
   color: var(--retro-ink);
   font-family: var(--font-ui);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.3px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  box-shadow: 2px 2px 0 var(--retro-ink);
+  box-shadow: none;
   transition:
     background-color 0.12s ease,
     color 0.12s ease,
+    border-color 0.12s ease,
     box-shadow 0.12s ease,
     transform 0.1s ease;
 }
 
 .settings-tab-btn:hover {
-  background: var(--retro-cream-card);
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--retro-ink);
+  background: var(--retro-cream);
+  border-color: var(--retro-ink);
 }
 
 .settings-tab-btn.active {
-  background: var(--retro-teal);
+  background: var(--retro-purple);
   border-color: var(--retro-ink);
-  color: var(--retro-ink);
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--retro-ink);
+  color: var(--retro-cream-card);
+  font-weight: 800;
+  box-shadow: 2px 2px 0 var(--retro-ink);
 }
 
 .settings-tab-btn:active {
@@ -291,13 +290,13 @@
   min-width: 0;
 }
 
-/* 90s 像素硬朗卡片（奶油米白底 + 2px 粗黑框 + 3px 3px 硬投影 + 迷你标题条） */
+/* 降噪像素卡片（弱化次级边框与投影对比度，拉开留白） */
 .set-card {
   background: var(--retro-cream-card);
-  border: 2px solid var(--retro-ink);
-  border-radius: 3px;
-  padding: 11px 13px;
-  box-shadow: 3px 3px 0 var(--retro-ink);
+  border: 1.5px solid var(--retro-beige-lo);
+  border-radius: 4px;
+  padding: 12px 14px;
+  box-shadow: 2px 2px 0 var(--retro-beige-lo);
 }
 
 .set-card[hidden] {
@@ -308,12 +307,12 @@
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 800;
-  color: var(--retro-cream);
-  background: var(--retro-purple);
-  margin: -11px -13px 10px;
-  padding: 6px 11px;
-  border-bottom: 2px solid var(--retro-ink);
-  letter-spacing: 0.4px;
+  color: var(--retro-ink);
+  background: var(--retro-beige-hi);
+  margin: -12px -14px 10px;
+  padding: 7px 12px;
+  border-bottom: 1.5px solid var(--retro-beige-lo);
+  letter-spacing: 0.3px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -325,8 +324,8 @@
   font-size: 11px;
   font-weight: 800;
   color: var(--modal-accent-fg);
-  background: var(--retro-cream);
-  border: 1.5px solid var(--retro-ink);
+  background: var(--retro-cream-card);
+  border: 1px solid var(--retro-beige-lo);
   border-radius: 2px;
   padding: 1px 6px;
   line-height: 1.2;
@@ -354,7 +353,7 @@
 .sound-chip {
   padding: 6px 8px;
   border-radius: 3px;
-  border: 2px solid var(--retro-ink);
+  border: 1.5px solid var(--retro-beige-lo);
   background: var(--retro-cream);
   color: var(--retro-ink);
   font-family: var(--font-ui);
@@ -362,23 +361,23 @@
   font-weight: 700;
   cursor: pointer;
   text-align: left;
-  box-shadow: 2px 2px 0 var(--retro-ink);
+  box-shadow: none;
   transition:
     background-color 0.12s ease,
     color 0.12s ease,
+    border-color 0.12s ease,
     transform 0.1s ease,
     box-shadow 0.1s ease;
 }
 
 .sound-chip:hover {
-  background: var(--retro-beige);
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--retro-ink);
+  background: var(--retro-beige-hi);
+  border-color: var(--retro-ink);
 }
 
 .sound-chip.active {
-  background: var(--retro-teal);
-  color: var(--retro-ink);
+  background: var(--retro-purple);
+  color: var(--retro-cream-card);
   border-color: var(--retro-ink);
   box-shadow: 2px 2px 0 var(--retro-ink);
 }
@@ -530,7 +529,7 @@
 .shortcut-toggle-row {
   margin-top: 4px;
   padding-top: 8px;
-  border-top: 1.5px dashed var(--retro-ink);
+  border-top: 1px dashed var(--retro-beige-lo);
 }
 
 .demo-card {
@@ -556,12 +555,12 @@
 
 .storage-hint {
   font-size: 10px;
-  font-weight: 800;
-  color: var(--retro-ink);
-  background: var(--retro-teal);
-  border: 1.5px solid var(--retro-ink);
+  font-weight: 700;
+  color: var(--modal-muted);
+  background: var(--retro-cream-card);
+  border: 1px solid var(--retro-beige-lo);
   border-radius: 2px;
-  padding: 1px 5px;
+  padding: 1px 6px;
   text-align: right;
   white-space: nowrap;
   overflow: hidden;
@@ -572,7 +571,7 @@
 .storage-path-box {
   padding: 6px 8px;
   border-radius: 2px;
-  border: 2px solid var(--retro-ink);
+  border: 1.5px solid var(--retro-beige-lo);
   background: var(--retro-cream);
   color: var(--retro-ink);
   font-family: var(--font-mono);
@@ -593,28 +592,29 @@
 .storage-btn {
   padding: 5px 4px;
   border-radius: 3px;
-  border: 2px solid var(--retro-ink);
-  background: var(--retro-beige);
+  border: 1.5px solid var(--retro-beige-lo);
+  background: var(--retro-cream);
   color: var(--retro-ink);
   font-family: var(--font-ui);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   text-align: center;
-  box-shadow: 2px 2px 0 var(--retro-ink);
+  box-shadow: 1px 1px 0 var(--retro-beige-lo);
   transition:
     background-color 0.12s ease,
     color 0.12s ease,
+    border-color 0.12s ease,
     transform 0.1s ease,
     box-shadow 0.1s ease;
 }
 
 .storage-btn:hover:not(:disabled) {
-  background: var(--retro-teal);
+  background: var(--retro-beige);
+  border-color: var(--retro-ink);
   color: var(--retro-ink);
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--retro-ink);
+  box-shadow: 2px 2px 0 var(--retro-ink);
 }
 
 .storage-btn:active:not(:disabled) {
@@ -666,7 +666,7 @@ label.fmt-row {
 }
 
 .fmt-row + .fmt-row {
-  border-top: 1px dashed var(--modal-border);
+  border-top: 1px dashed var(--retro-beige-lo);
 }
 
 .fmt-check {
@@ -768,6 +768,94 @@ label.fmt-row {
   border-radius: 3px;
 }
 
+/* 自定义字段编辑区与预览样式 */
+.custom-fields-box {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1.5px dashed rgba(30, 27, 58, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cf-header {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--retro-ink);
+}
+
+.cf-add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.cf-input-label,
+.cf-input-value {
+  width: 100% !important;
+  min-width: 0;
+  font-size: 11px !important;
+  padding: 5px 7px !important;
+}
+
+.cf-add-btn {
+  padding: 5px 9px !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--retro-teal) !important;
+  color: var(--retro-ink) !important;
+}
+
+.cf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cf-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: var(--retro-beige-hi);
+  border: 1.5px solid var(--retro-ink);
+  font-size: 11px;
+}
+
+.cf-item-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--retro-ink);
+  font-family: var(--font-mono);
+}
+
+.cf-item-del {
+  border: 1.5px solid var(--retro-ink);
+  background: var(--retro-cream);
+  color: var(--retro-red);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  cursor: pointer;
+}
+
+.rcp-custom-fields {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(30, 27, 58, 0.3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--retro-purple-lo);
+}
+
 .rcp-brand {
   text-align: center;
   font-size: 11px;
@@ -848,14 +936,14 @@ label.fmt-row {
   width: 100%;
   padding: 9px 12px;
   border-radius: 3px;
-  border: 2px solid var(--retro-ink);
-  background: var(--retro-orange);
+  border: 1.5px solid var(--retro-ink);
+  background: var(--retro-beige-hi);
   color: var(--retro-ink);
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 3px 3px 0 var(--retro-ink);
+  box-shadow: 2px 2px 0 var(--retro-ink);
   transition:
     background-color 0.12s ease,
     color 0.12s ease,

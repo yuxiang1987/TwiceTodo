@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0">
+<title>TwiceTodo（双击待办）· 产品介绍与操作演示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #131126;
+    --bg-panel: #1b1834;
+    --paper: #fffbe9;
+    --cream: #f6f0d6;
+    --beige: #e3dcc2;
+    --ink: #1e1b3a;
+    --purple: #6352ab;
+    --purple-hi: #7765c4;
+    --teal: #34b8a8;
+    --orange: #f58434;
+    --red: #d93b3b;
+    --muted: #b6b0d4;
+    --font-display: "Archivo", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    --font-body: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    --font-mono: "JetBrains Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--paper);
+    font-family: var(--font-body);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 68% 36%, rgba(99, 82, 171, 0.24) 0%, rgba(19, 17, 38, 0) 58%),
+      radial-gradient(circle at 22% 78%, rgba(52, 184, 168, 0.09) 0%, rgba(19, 17, 38, 0) 46%),
+      #131126;
+    transform-origin: center center;
+  }
+
+  /* 微妙点阵桌面纹理 */
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(246, 240, 214, 0.08) 1.5px, transparent 1.5px);
+    background-size: 32px 32px;
+    pointer-events: none;
+  }
+
+  /* 场景容器 */
+  .scene {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  /* ================= 通用背景编码桌面（S1-S3 共享，保持连续世界感） ================= */
+  .mock-desktop {
+    position: absolute;
+    left: 110px;
+    right: 110px;
+    top: 96px;
+    bottom: 96px;
+    background: #0d0b1c;
+    border: 2px solid rgba(246, 240, 214, 0.16);
+    border-radius: 16px;
+    box-shadow: 0 36px 90px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+  }
+  .desk-topbar {
+    height: 48px;
+    background: #17142e;
+    border-bottom: 1px solid rgba(246, 240, 214, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    color: #8f88b5;
+  }
+  .desk-dots { display: flex; gap: 10px; }
+  .desk-dots i {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: rgba(246, 240, 214, 0.2);
+    display: block;
+  }
+  .desk-code-cols {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    height: calc(100% - 48px);
+    opacity: 0.18;
+    font-family: var(--font-mono);
+    font-size: 18px;
+    line-height: 2.1;
+  }
+  .desk-sidebar {
+    border-right: 1px solid rgba(246, 240, 214, 0.1);
+    padding: 28px 24px;
+    color: #8c86b5;
+  }
+  .desk-editor {
+    padding: 28px 40px;
+    color: #b6b0d4;
+  }
+  .kw { color: #7765c4; }
+  .fn { color: #34b8a8; }
+  .str { color: #f58434; }
+
+  /* ================= S1：平时 100% 隐身 + 双击 Alt ================= */
+  .s1-copy {
+    position: absolute;
+    left: 170px;
+    top: 230px;
+    max-width: 920px;
+  }
+  .eyebrow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--teal);
+    background: rgba(52, 184, 168, 0.12);
+    border: 1.5px solid rgba(52, 184, 168, 0.45);
+    padding: 8px 18px;
+    border-radius: 6px;
+    margin-bottom: 24px;
+  }
+  .big-title {
+    font-family: var(--font-display);
+    font-size: 76px;
+    font-weight: 900;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    color: var(--paper);
+    margin-bottom: 22px;
+  }
+  .big-sub {
+    font-size: 30px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* 立体 Ctrl 键帽与双击波纹 */
+  .ctrl-dock {
+    position: absolute;
+    left: 50%;
+    bottom: 165px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .ctrl-key-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ctrl-ring {
+    position: absolute;
+    width: 180px;
+    height: 112px;
+    border: 4px solid var(--orange);
+    border-radius: 18px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ctrl-key {
+    width: 176px;
+    height: 106px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 4px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 0 12px 0 #8d846c, 0 18px 40px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 36px;
+    font-weight: 700;
+  }
+  .ctrl-badge {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 800;
+    color: #1e1b3a;
+    background: #ff9a52;
+    padding: 12px 26px;
+    border-radius: 10px;
+    border: 3px solid #fffbe9;
+    box-shadow: 0 10px 30px rgba(245, 132, 52, 0.35);
+    opacity: 0;
+  }
+
+  /* ================= S2 & S3：灵动岛吐纸 + 撕票入像素邮箱 ================= */
+  .s2-left {
+    position: absolute;
+    left: 170px;
+    top: 290px;
+    width: 680px;
+  }
+  .s2-left h2 {
+    font-family: var(--font-display);
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 1.18;
+    margin-bottom: 22px;
+  }
+  .s2-left p {
+    font-size: 27px;
+    color: var(--muted);
+    line-height: 1.65;
+    margin-bottom: 28px;
+  }
+  .feature-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 6px;
+    background: rgba(246, 240, 214, 0.08);
+    border: 1.5px solid rgba(246, 240, 214, 0.25);
+    color: var(--paper);
+  }
+  .chip.hot {
+    background: rgba(245, 132, 52, 0.16);
+    border-color: var(--orange);
+    color: #ffae70;
+  }
+
+  /* 顶部居中偏右的灵动岛 + 热敏小票 */
+  .island-rig {
+    position: absolute;
+    left: 960px;
+    top: 144px;
+    width: 640px;
+  }
+  .island-bar {
+    background: var(--purple);
+    border: 4px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 16px 26px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--paper);
+    position: relative;
+    z-index: 4;
+  }
+  .island-slot-lip {
+    height: 12px;
+    background: var(--ink);
+    margin: 0 24px;
+    position: relative;
+    z-index: 3;
+  }
+  .receipt-clip {
+    margin: 0 28px;
+    overflow: hidden;
+    position: relative;
+    z-index: 2;
+  }
+  .thermal-card {
+    background: var(--paper);
+    color: var(--ink);
+    border-left: 4px solid var(--ink);
+    border-right: 4px solid var(--ink);
+    padding: 28px 34px 36px;
+    position: relative;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.45);
+    will-change: transform, opacity;
+  }
+  .thermal-card::after {
+    content: "";
+    position: absolute;
+    left: -4px; right: -4px; bottom: -16px;
+    height: 16px;
+    background:
+      linear-gradient(135deg, var(--paper) 33.33%, transparent 33.33%) 0 0 / 24px 16px repeat-x,
+      linear-gradient(225deg, var(--paper) 33.33%, transparent 33.33%) 0 0 / 24px 16px repeat-x;
+    filter: drop-shadow(0 4px 0 var(--ink));
+  }
+  .rc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: #5b557a;
+    border-bottom: 2px dashed #c5bda0;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+  }
+  .due-pill {
+    background: var(--orange);
+    color: var(--ink);
+    padding: 4px 12px;
+    border: 2px solid var(--ink);
+    font-size: 17px;
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  .rc-h {
+    font-size: 32px;
+    font-weight: 900;
+    margin-bottom: 18px;
+    min-height: 44px;
+  }
+  .rc-caret {
+    display: inline-block;
+    width: 4px;
+    height: 30px;
+    background: var(--orange);
+    vertical-align: middle;
+    margin-left: 4px;
+  }
+  .rc-task {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 24px;
+    font-weight: 500;
+    margin-bottom: 14px;
+    min-height: 36px;
+  }
+  .rc-box {
+    width: 26px;
+    height: 26px;
+    border: 3px solid var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .rc-box.checked {
+    background: var(--teal);
+    color: var(--ink);
+  }
+  .rc-done-txt {
+    text-decoration: line-through;
+    color: #6b658a;
+  }
+
+  /* 底部按键提示条（S2/S3 联动） */
+  .key-callout {
+    position: absolute;
+    left: 960px;
+    bottom: 136px;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+  .kcap {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 700;
+    background: var(--paper);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    box-shadow: 0 6px 0 #8d846c;
+    padding: 12px 22px;
+    border-radius: 8px;
+  }
+  .kcap.pressed {
+    background: var(--orange);
+    transform: translateY(5px);
+    box-shadow: 0 1px 0 #8d846c;
+  }
+
+  /* 右上角 90s 像素电脑邮箱（S3 浮现接票） */
+  .mailbox-rig {
+    position: absolute;
+    right: 160px;
+    top: 170px;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    opacity: 0;
+  }
+  .undo-toast {
+    background: var(--paper);
+    color: var(--ink);
+    border: 4px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 18px 24px;
+    width: 340px;
+  }
+  .undo-toast strong { display: block; font-size: 22px; margin-bottom: 6px; }
+  .undo-toast span { font-size: 18px; color: #5b557a; }
+  .undo-bar {
+    height: 6px;
+    background: var(--beige);
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .undo-fill {
+    height: 100%;
+    background: var(--orange);
+    width: 100%;
+  }
+  .pixel-pc {
+    width: 196px;
+    background: var(--beige);
+    border: 4px solid var(--ink);
+    box-shadow: 8px 8px 0 var(--ink);
+    padding: 16px;
+    position: relative;
+  }
+  .pc-badge {
+    position: absolute;
+    top: -18px;
+    right: -18px;
+    width: 48px;
+    height: 48px;
+    background: var(--orange);
+    color: var(--ink);
+    border: 4px solid var(--ink);
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pc-crt {
+    background: var(--teal);
+    border: 4px solid var(--ink);
+    padding: 24px 10px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .pc-slot {
+    height: 10px;
+    background: var(--ink);
+    margin: 0 12px;
+  }
+
+  /* ================= S4：连续热敏长卷 + 盖红章 + Obsidian 同步 ================= */
+  .s4-header {
+    position: absolute;
+    left: 140px;
+    right: 140px;
+    top: 76px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .s4-header h2 {
+    font-family: var(--font-display);
+    font-size: 56px;
+    font-weight: 900;
+    line-height: 1.15;
+  }
+  .s4-header p {
+    font-size: 24px;
+    color: var(--muted);
+  }
+  .s4-split {
+    position: absolute;
+    left: 140px;
+    right: 140px;
+    top: 224px;
+    bottom: 92px;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 56px;
+    align-items: start;
+  }
+  .roll-wrap {
+    display: grid;
+    grid-template-columns: 148px 1fr;
+    align-items: start;
+  }
+  .bm-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 28px;
+  }
+  .bm-item {
+    background: var(--beige);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-right: none;
+    padding: 14px 16px;
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .bm-item.on { background: var(--paper); transform: translateX(3px); }
+  .bm-dot { width: 12px; height: 12px; border: 2px solid var(--ink); }
+
+  .roll-sheet {
+    background: var(--paper);
+    color: var(--ink);
+    border: 4px solid var(--ink);
+    box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.45);
+    position: relative;
+  }
+  .roll-seg {
+    padding: 28px 32px;
+    border-bottom: 3px dashed #c5bda0;
+    position: relative;
+  }
+  .roll-seg:last-child { border-bottom: none; }
+  .stamp-red {
+    position: absolute;
+    top: 24px;
+    right: 28px;
+    border: 5px solid var(--red);
+    color: var(--red);
+    font-size: 32px;
+    font-weight: 900;
+    padding: 6px 20px;
+    background: rgba(255, 251, 233, 0.92);
+    transform: rotate(-11deg) scale(2.2);
+    opacity: 0;
+  }
+
+  /* 右侧 Obsidian 面板 */
+  .obs-panel {
+    background: #191630;
+    border: 3px solid rgba(246, 240, 214, 0.28);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+  }
+  .obs-head {
+    background: #252145;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--paper);
+    border-bottom: 1px solid rgba(246, 240, 214, 0.14);
+  }
+  .obs-sync-dot {
+    color: var(--teal);
+    font-weight: 700;
+  }
+  .obs-pre {
+    padding: 28px 30px;
+    font-family: var(--font-mono);
+    font-size: 21px;
+    line-height: 1.85;
+    color: var(--cream);
+  }
+  .obs-hl {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    transition: background 0.2s;
+  }
+
+  /* ================= S5：品牌定版（Logo 02 v2） ================= */
+  .s5-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 28px;
+  }
+  .brand-lockup-final {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+  }
+  .final-word {
+    font-family: var(--font-display);
+    font-size: 96px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    color: var(--paper);
+    line-height: 1;
+  }
+  .final-cn {
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--orange);
+    margin-top: 8px;
+    text-align: left;
+  }
+  .final-slogan {
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--cream);
+    letter-spacing: 0.02em;
+  }
+  .final-meta {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    color: var(--muted);
+    background: rgba(246, 240, 214, 0.08);
+    border: 1.5px solid rgba(246, 240, 214, 0.22);
+    padding: 12px 28px;
+    border-radius: 999px;
+  }
+
+  /* 规范水印 */
+  .watermark {
+    position: absolute;
+    right: 36px;
+    bottom: 26px;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    color: rgba(246, 240, 214, 0.36);
+    z-index: 90;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="grid-bg"></div>
+
+  <!-- 连续背景编码桌面（S1-S3 共享） -->
+  <div class="mock-desktop" id="mock-desktop">
+    <div class="desk-topbar">
+      <div class="desk-dots"><i></i><i></i><i></i></div>
+      <span>workspace — TwiceTodo Demo</span>
+      <span id="desk-state-label">待机 · 100% 零遮挡穿透</span>
+    </div>
+    <div class="desk-code-cols">
+      <div class="desk-sidebar">
+        src/<br>
+        &nbsp;&nbsp;main/<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;hotkey-bridge.ts<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;obsidian-sync.ts<br>
+        &nbsp;&nbsp;renderer/<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;receipt.ts<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;webaudio.ts
+      </div>
+      <div class="desk-editor">
+        <span class="kw">export async function</span> <span class="fn">syncTicketToVault</span>(ticket) {<br>
+        &nbsp;&nbsp;<span class="kw">const</span> anchor = <span class="str">`&lt;!-- drt:start:${ticket.id} --&gt;`</span>;<br>
+        &nbsp;&nbsp;<span class="kw">await</span> <span class="fn">atomicWriteFile</span>(dailyNotePath, merged);<br>
+        &nbsp;&nbsp;<span class="kw">return</span> { synced: <span class="str">true</span>, nonDestructive: <span class="str">true</span> };<br>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 1: 平时隐身 + 双击 Alt -->
+  <section class="scene" id="scene-1">
+    <div class="s1-copy" id="s1-copy">
+      <div class="eyebrow-pill">ZERO-CLUTTER DESKTOP TODO</div>
+      <h1 class="big-title">不用打开软件，<br>平时 100% 隐身桌面。</h1>
+      <p class="big-sub">不挡编辑器、不拦你一次点击。灵感闪现的瞬间，只需连按两下 Alt。</p>
+    </div>
+    <div class="ctrl-dock" id="ctrl-dock">
+      <div class="ctrl-key-wrap">
+        <div class="ctrl-ring" id="ctrl-ring-1"></div>
+        <div class="ctrl-ring" id="ctrl-ring-2"></div>
+        <div class="ctrl-key" id="ctrl-key">Alt</div>
+      </div>
+      <div class="ctrl-badge" id="ctrl-badge">×2 双击瞬呼</div>
+    </div>
+  </section>
+
+  <!-- Scene 2 & 3: 灵动岛吐纸 + 撕票入箱 -->
+  <section class="scene" id="scene-23">
+    <div class="s2-left" id="s2-copy">
+      <div class="eyebrow-pill" id="s2-pill">STEP 01 · 敲击即吐热敏小票</div>
+      <h2 id="s2-h2">敲下第一个字，<br>热敏小票才往下吐出。</h2>
+      <p id="s2-p">中英文敲击全联动，内置 WebAudio 4 套实时机械键音。原生支持 Markdown 与可点击打钩的子任务。</p>
+      <div class="feature-chips" id="s2-chips">
+        <span class="chip">打字机 / 八音盒 / 水滴 / 马林巴</span>
+        <span class="chip hot" id="chip-tab">Tab 一键设提醒</span>
+      </div>
+    </div>
+
+    <div class="island-rig" id="island-rig">
+      <div class="island-bar">
+        <span>✦ IDEA &amp; TODO LAB ✦</span>
+        <span>Ctrl + Enter 撕票</span>
+      </div>
+      <div class="island-slot-lip"></div>
+      <div class="receipt-clip">
+        <div class="thermal-card" id="thermal-card">
+          <div class="rc-top">
+            <span>NO.008 · 14:05</span>
+            <span class="due-pill" id="due-pill">⏰ 18:00 到期提醒</span>
+          </div>
+          <div class="rc-h"><span id="typed-h"></span><span class="rc-caret" id="rc-caret"></span></div>
+          <div class="rc-task" id="task-row-1" style="opacity:0;">
+            <span class="rc-box checked">✓</span>
+            <span class="rc-done-txt" id="typed-t1"></span>
+          </div>
+          <div class="rc-task" id="task-row-2" style="opacity:0;">
+            <span class="rc-box"></span>
+            <span id="typed-t2"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="key-callout" id="key-callout">
+      <div class="kcap" id="kcap-tab">Tab 设提醒</div>
+      <div class="kcap" id="kcap-tear">Ctrl + Enter 撕票投递</div>
+    </div>
+
+    <!-- 右上角像素电脑邮箱 + 3 秒撤回悬停卡 -->
+    <div class="mailbox-rig" id="mailbox-rig">
+      <div class="undo-toast" id="undo-toast">
+        <strong>NO.008 已撕票入箱</strong>
+        <span>悬停 3 秒 · 支持随时撤回修改</span>
+        <div class="undo-bar"><div class="undo-fill" id="undo-fill"></div></div>
+      </div>
+      <div class="pixel-pc" id="pixel-pc">
+        <div class="pc-badge" id="pc-badge">1</div>
+        <div class="pc-crt" id="pc-crt">( ^ ‿ ^ )</div>
+        <div class="pc-slot"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scene 4: 连续热敏长卷 + 盖红章 + Obsidian 同步 -->
+  <section class="scene" id="scene-4">
+    <div class="s4-header">
+      <div>
+        <h2>连续长卷归档 × Obsidian 自动同步</h2>
+        <p>零传统侧边抽屉 · 齿孔小票一卷到底 · 纯本地原子落盘绝不破坏原有日记</p>
+      </div>
+    </div>
+    <div class="s4-split">
+      <div class="roll-wrap" id="roll-wrap">
+        <div class="bm-col">
+          <div class="bm-item"><i class="bm-dot" style="background:var(--orange)"></i>待办</div>
+          <div class="bm-item"><i class="bm-dot" style="background:var(--purple)"></i>进行中</div>
+          <div class="bm-item on"><i class="bm-dot" style="background:var(--teal)"></i>已完成</div>
+        </div>
+        <div class="roll-sheet">
+          <div class="roll-seg">
+            <div class="stamp-red" id="stamp-red">已完成</div>
+            <div style="font-family:var(--font-mono);font-size:17px;color:#5b557a;margin-bottom:10px;">NO.008 · ⏰ 18:00</div>
+            <div style="font-size:28px;font-weight:900;margin-bottom:14px;">发布 TwiceTodo 官网与宣传片</div>
+            <div class="rc-task"><span class="rc-box checked">✓</span><span class="rc-done-txt">定稿品牌 Logo 02 v2</span></div>
+            <div class="rc-task"><span class="rc-box" id="s4-box-2"></span><span id="s4-txt-2">导出 1080p 产品演示视频</span></div>
+          </div>
+          <div class="roll-seg" style="opacity:0.78;">
+            <div style="font-family:var(--font-mono);font-size:16px;color:#5b557a;margin-bottom:8px;">NO.009 · 14:20</div>
+            <div style="font-size:24px;font-weight:700;">整理下周 macOS 打包排期</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="obs-panel" id="obs-panel">
+        <div class="obs-head">
+          <span>Obsidian Vault / 2026-12-11.md</span>
+          <span class="obs-sync-dot" id="obs-sync-dot">● 实时镜像同步</span>
+        </div>
+<pre class="obs-pre"><span style="color:#ff9a52;font-weight:700;">## 🧾 双击待办</span>
+
+<span style="color:#34b8a8;font-weight:700;" id="obs-sec-title">### ⏳ 进行中</span>
+<span style="color:#857eb0;">&lt;!-- drt:start:ticket-008 --&gt;</span>
+- [<span id="obs-root-chk"> </span>] **NO.008** · `14:05` · ⏰ 18:00
+  发布 TwiceTodo 官网与宣传片
+  - [x] 定稿品牌 Logo 02 v2
+  <span class="obs-hl" id="obs-line-2">- [ ] 导出 1080p 产品演示视频</span>
+<span style="color:#857eb0;">&lt;!-- drt:end:ticket-008 --&gt;</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Scene 5: 品牌定版（Logo 02 v2 奶油热敏纸面版） -->
+  <section class="scene" id="scene-5">
+    <div class="s5-center" id="s5-center">
+      <div class="brand-lockup-final">
+        <svg width="164" height="164" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#fffbe9" stroke="#1e1b3a" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#1e1b3a"/>
+          <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#6352ab" opacity="0.55"/>
+          <path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="83" cy="20" r="5.5" fill="#f58434" stroke="#1e1b3a" stroke-width="2.5"/>
+        </svg>
+        <div>
+          <div class="final-word">TwiceTodo</div>
+          <div class="final-cn">双击待办</div>
+        </div>
+      </div>
+      <div class="final-slogan">不用打开软件，双击 Alt 即刻记待办。</div>
+      <div class="final-meta">Windows 10 / 11 (x64) · v0.1.0-beta.1 · 本地离线 + Obsidian 同步</div>
+    </div>
+  </section>
+
+  <div class="watermark">Created by Huashu-Design</div>
+</div>
+
+<script>
+  const DURATION = 24.0;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+  const easeOutBack = (t) => {
+    const x = clamp(t);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+  const prog = (t, start, end) => clamp((t - start) / (end - start));
+
+  const titleStr = "发布 TwiceTodo 官网与宣传片";
+  const task1Str = "定稿品牌 Logo 02 v2";
+  const task2Str = "导出 1080p 产品演示视频";
+
+  function seekTo(t) {
+    const stage = document.getElementById("stage");
+    const mockDesktop = document.getElementById("mock-desktop");
+    const deskLabel = document.getElementById("desk-state-label");
+    const s1 = document.getElementById("scene-1");
+    const s23 = document.getElementById("scene-23");
+    const s4 = document.getElementById("scene-4");
+    const s5 = document.getElementById("scene-5");
+
+    // 背景编码桌面在 S1-S3 持续存在，S4/S5 渐隐
+    const deskOp = t < 14.3 ? 1 : 1 - easeOut(prog(t, 14.3, 14.9));
+    mockDesktop.style.opacity = deskOp;
+    deskLabel.textContent = t < 4.2 ? "待机 · 100% 零遮挡穿透" : (t < 11.2 ? "双击 Alt 已唤醒灵动岛" : "已归档 · 自动退场隐身");
+
+    // 轻微镜头推近 (S1 3.0s -> 4.2s)
+    const camScale = t < 3.0 ? 1 : (t < 4.2 ? lerp(1, 1.03, easeOut(prog(t, 3.0, 4.2))) : (t < 4.8 ? lerp(1.03, 1, easeOut(prog(t, 4.2, 4.8))) : 1));
+    stage.style.transform = `scale(${camScale.toFixed(4)})`;
+
+    // ---------- SCENE 1 (0.0 - 4.2s) ----------
+    const s1In = easeOut(prog(t, 0.15, 0.9));
+    const s1Out = 1 - easeOut(prog(t, 3.85, 4.25));
+    s1.style.opacity = t < 4.35 ? (s1In * s1Out) : 0;
+    document.getElementById("s1-copy").style.transform = `translateY(${lerp(28, 0, s1In)}px)`;
+
+    const dockIn = easeOut(prog(t, 2.2, 2.75));
+    const ctrlDock = document.getElementById("ctrl-dock");
+    ctrlDock.style.opacity = dockIn;
+    ctrlDock.style.transform = `translate(-50%, ${lerp(36, 0, dockIn)}px)`;
+
+    // 两次 Ctrl 按下动画 (3.05s 与 3.32s)
+    const tap1 = t >= 3.0 && t <= 3.22 ? Math.sin(prog(t, 3.0, 3.22) * Math.PI) : 0;
+    const tap2 = t >= 3.28 && t <= 3.52 ? Math.sin(prog(t, 3.28, 3.52) * Math.PI) : 0;
+    const press = Math.max(tap1, tap2);
+    const ctrlKey = document.getElementById("ctrl-key");
+    ctrlKey.style.transform = `translateY(${press * 9}px)`;
+    ctrlKey.style.background = press > 0.25 ? "#f58434" : "#fffbe9";
+
+    const r1 = prog(t, 3.05, 3.65);
+    const ring1 = document.getElementById("ctrl-ring-1");
+    ring1.style.opacity = r1 > 0 && r1 < 1 ? (1 - r1) * 0.9 : 0;
+    ring1.style.transform = `scale(${lerp(1, 1.55, easeOut(r1))})`;
+
+    const r2 = prog(t, 3.32, 3.95);
+    const ring2 = document.getElementById("ctrl-ring-2");
+    ring2.style.opacity = r2 > 0 && r2 < 1 ? (1 - r2) * 0.9 : 0;
+    ring2.style.transform = `scale(${lerp(1, 1.75, easeOut(r2))})`;
+
+    const badgeIn = easeOutBack(prog(t, 3.35, 3.65));
+    const ctrlBadge = document.getElementById("ctrl-badge");
+    ctrlBadge.style.opacity = clamp(prog(t, 3.35, 3.55));
+    ctrlBadge.style.transform = `scale(${lerp(0.8, 1, badgeIn)})`;
+
+    // ---------- SCENE 2 & 3 (4.2 - 14.8s) ----------
+    const s2In = easeOut(prog(t, 4.15, 4.65));
+    const s2Out = 1 - easeOut(prog(t, 14.3, 14.85));
+    s23.style.opacity = (t >= 4.1 && t <= 14.9) ? (s2In * s2Out) : 0;
+
+    // 左侧文案在 S3 (10.2s) 切换为撕票归档说明
+    const isS3 = t >= 10.2;
+    document.getElementById("s2-pill").textContent = isS3 ? "STEP 02 · 撕票投递，用完即隐" : "STEP 01 · 敲击即吐热敏小票";
+    document.getElementById("s2-h2").innerHTML = isS3 ? "Ctrl + Enter 撕票，<br>3 秒撤回后自动隐身。" : "敲下第一个字，<br>热敏小票才往下吐出。";
+    document.getElementById("s2-p").textContent = isS3
+      ? "小票伴随撕纸声飞入像素电脑邮箱，旁侧悬停 3 秒支持随时撤回，归档后立即退场还你干净桌面。"
+      : "中英文敲击全联动，内置 WebAudio 4 套实时机械键音。原生支持 Markdown 与可点击打钩的子任务。";
+    document.getElementById("s2-copy").style.transform = `translateY(${lerp(24, 0, s2In)}px)`;
+
+    // 灵动岛从顶部滑出，撕票后（10.85s）立刻向上退场隐身，避免与右上角像素邮箱重叠
+    const islandDrop = easeOut(prog(t, 4.2, 4.75));
+    const islandExit = easeOut(prog(t, 10.85, 11.25));
+    const islandRig = document.getElementById("island-rig");
+    islandRig.style.transform = `translateY(${t < 10.85 ? lerp(-90, 0, islandDrop) : lerp(0, -160, islandExit)}px)`;
+    islandRig.style.opacity = t < 10.85 ? 1 : (1 - islandExit);
+
+    const keyCallout = document.getElementById("key-callout");
+    keyCallout.style.opacity = t < 10.85 ? 1 : (1 - islandExit);
+
+    // 热敏纸从槽口步进吐出 (4.8s -> 5.6s)，并在 10.75s 撕离飞向右上邮箱
+    const feed = easeOut(prog(t, 4.75, 5.55));
+    const tearFly = easeOut(prog(t, 10.75, 11.45));
+    const thermalCard = document.getElementById("thermal-card");
+    if (t < 10.75) {
+      thermalCard.style.transform = `translateY(${lerp(-340, 0, feed)}px)`;
+      thermalCard.style.opacity = clamp(prog(t, 4.75, 5.0));
+    } else {
+      thermalCard.style.transform = `translate(${lerp(0, 340, tearFly)}px, ${lerp(0, -140, tearFly)}px) scale(${lerp(1, 0.32, tearFly)}) rotate(${lerp(0, 12, tearFly)}deg)`;
+      thermalCard.style.opacity = 1 - prog(t, 11.1, 11.45);
+    }
+
+    // 逐字打字机输入
+    const hChars = Math.floor(prog(t, 5.2, 6.6) * titleStr.length);
+    document.getElementById("typed-h").textContent = titleStr.slice(0, hChars);
+    document.getElementById("rc-caret").style.opacity = (t >= 5.1 && t < 8.4 && Math.floor(t * 4) % 2 === 0) ? 1 : 0;
+
+    const r1Show = prog(t, 6.7, 6.9);
+    document.getElementById("task-row-1").style.opacity = r1Show;
+    document.getElementById("typed-t1").textContent = task1Str.slice(0, Math.floor(prog(t, 6.75, 7.55) * task1Str.length));
+
+    const r2Show = prog(t, 7.6, 7.8);
+    document.getElementById("task-row-2").style.opacity = r2Show;
+    document.getElementById("typed-t2").textContent = task2Str.slice(0, Math.floor(prog(t, 7.65, 8.45) * task2Str.length));
+
+    // Tab 提醒点亮 (8.6s)
+    const tabOn = easeOutBack(prog(t, 8.6, 8.95));
+    const duePill = document.getElementById("due-pill");
+    duePill.style.opacity = clamp(prog(t, 8.6, 8.8));
+    duePill.style.transform = `scale(${lerp(0.8, 1, tabOn)})`;
+    document.getElementById("kcap-tab").classList.toggle("pressed", t >= 8.55 && t <= 8.9);
+    document.getElementById("kcap-tear").classList.toggle("pressed", t >= 10.45 && t <= 10.85);
+
+    // 右上像素电脑邮箱入场与 3 秒倒计时条 (11.1s -> 14.4s)
+    const mbIn = easeOut(prog(t, 11.05, 11.55));
+    const mbRig = document.getElementById("mailbox-rig");
+    mbRig.style.opacity = mbIn;
+    mbRig.style.transform = `translateX(${lerp(80, 0, mbIn)}px)`;
+    const undoRemain = 1 - prog(t, 11.55, 14.3);
+    document.getElementById("undo-fill").style.width = `${(undoRemain * 100).toFixed(1)}%`;
+    document.getElementById("pc-crt").textContent = t >= 11.45 ? "( ★ ▽ ★ )" : "( ^ ‿ ^ )";
+    document.getElementById("pc-badge").textContent = t >= 11.45 ? "1" : "0";
+
+    // ---------- SCENE 4 (14.8 - 19.6s) ----------
+    const s4In = easeOut(prog(t, 14.75, 15.35));
+    const s4Out = 1 - easeOut(prog(t, 19.1, 19.6));
+    s4.style.opacity = (t >= 14.7 && t <= 19.65) ? (s4In * s4Out) : 0;
+    document.getElementById("roll-wrap").style.transform = `translateY(${lerp(42, 0, s4In)}px)`;
+    document.getElementById("obs-panel").style.transform = `translateY(${lerp(42, 0, s4In)}px)`;
+
+    // 16.2s 勾选第二项，16.8s 盖红章，17.3s 右侧 Obsidian 同步变绿
+    const checked2 = t >= 16.2;
+    const box2 = document.getElementById("s4-box-2");
+    box2.textContent = checked2 ? "✓" : "";
+    box2.classList.toggle("checked", checked2);
+    document.getElementById("s4-txt-2").classList.toggle("rc-done-txt", checked2);
+
+    const stampP = easeOut(prog(t, 16.75, 17.05));
+    const stampEl = document.getElementById("stamp-red");
+    stampEl.style.opacity = clamp(prog(t, 16.75, 16.92));
+    stampEl.style.transform = `rotate(-11deg) scale(${lerp(2.1, 1, stampP)})`;
+
+    const synced = t >= 17.3;
+    document.getElementById("obs-sec-title").textContent = synced ? "### ✅ 已完成" : "### ⏳ 进行中";
+    document.getElementById("obs-root-chk").textContent = synced ? "x" : " ";
+    const obsL2 = document.getElementById("obs-line-2");
+    obsL2.textContent = synced ? "- [x] 导出 1080p 产品演示视频" : "- [ ] 导出 1080p 产品演示视频";
+    obsL2.style.background = synced ? "rgba(52, 184, 168, 0.24)" : "transparent";
+    obsL2.style.color = synced ? "#4fd1c1" : "#f6f0d6";
+
+    // ---------- SCENE 5 (19.6 - 24.0s) ----------
+    const s5In = easeOut(prog(t, 19.6, 20.35));
+    s5.style.opacity = t >= 19.55 ? s5In : 0;
+    document.getElementById("s5-center").style.transform = `translateY(${lerp(30, 0, s5In)}px) scale(${lerp(0.96, 1, s5In)})`;
+  }
+
+  window.seekTo = seekTo;
+  window.DURATION = DURATION;
+
+  // 首帧同步就绪
+  seekTo(0);
+  window.__ready = true;
+
+  // 普通浏览器打开时自动 60fps 播放（录制态由 CDP 精确驱动 seekTo）
+  if (!window.__recording) {
+    let startTs = null;
+    function tick(ts) {
+      if (window.__recording) return;
+      if (startTs === null) startTs = ts;
+      const elapsed = ((ts - startTs) / 1000) % DURATION;
+      seekTo(elapsed);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+</script>
+</body>
+</html>

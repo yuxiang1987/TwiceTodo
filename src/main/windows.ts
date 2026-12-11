@@ -69,6 +69,7 @@ export interface WindowSpec {
   readonly height: number;
   readonly focusable: boolean;
   readonly acceptFirstMouse: boolean;
+  readonly alwaysOnTop?: boolean;
   readonly alwaysOnTopLevel: AlwaysOnTopLevel;
   readonly permanentClickThrough: boolean;
   readonly initialShowIgnoreMouse: boolean;
@@ -153,6 +154,7 @@ export const WINDOW_SPECS: Readonly<Record<WindowId, WindowSpec>> = Object.freez
     height: 580,
     focusable: true,
     acceptFirstMouse: false,
+    alwaysOnTop: false,
     alwaysOnTopLevel: "pop-up-menu",
     permanentClickThrough: false,
     initialShowIgnoreMouse: false,
@@ -390,7 +392,7 @@ export function buildWindowOptions(
     show: false,
     focusable: spec.focusable,
     acceptFirstMouse: spec.acceptFirstMouse,
-    alwaysOnTop: true,
+    alwaysOnTop: spec.alwaysOnTop !== false,
     webPreferences: {
       ...webPreferences,
       contextIsolation: true,
@@ -615,7 +617,11 @@ export class WindowManager {
     const ctorOptions = buildWindowOptions(spec, bounds, webPreferences);
     const win = this.windowFactory(id, ctorOptions);
 
-    win.setAlwaysOnTop(true, spec.alwaysOnTopLevel);
+    if (spec.alwaysOnTop !== false) {
+      win.setAlwaysOnTop(true, spec.alwaysOnTopLevel);
+    } else {
+      win.setAlwaysOnTop(false);
+    }
     // 统一采用 setBounds（禁用 setPosition）以免疫异构 DPI 缩放漂移
     win.setBounds(bounds);
     // 待机态所有非激活窗口强制全穿透且不转发 mousemove，0 GPU/IPC 开销
@@ -924,7 +930,11 @@ export class WindowManager {
       this.lastMouseIgnore.set(winId, { ignore: false, forward: false });
       try {
         win.show();
-        win.setAlwaysOnTop(true, spec.alwaysOnTopLevel);
+        if (spec.alwaysOnTop !== false) {
+          win.setAlwaysOnTop(true, spec.alwaysOnTopLevel);
+        } else {
+          win.setAlwaysOnTop(false);
+        }
         win.moveTop?.();
       } finally {
         if (spec.initialShowIgnoreMouse && !win.isDestroyed()) {
@@ -1070,24 +1080,38 @@ export class WindowManager {
   }
 
   /**
-   * 在同一个活跃显示器上同步唤起输入双舱（island + typewriter）并下发可见性指令
+   * 在同一个活跃显示器上同步唤起输入双舱（island + typewriter）并下发可见性指令；
+   * 若开启精简录入模式（hideTypewriter: true），则仅唤起顶部灵动岛，隐藏底部打字机键盘。
    */
-  public openInputSession(targetDisplay?: DisplayLike): void {
+  public openInputSession(
+    targetDisplay?: DisplayLike,
+    options?: { hideTypewriter?: boolean }
+  ): void {
     const display = targetDisplay ?? resolveActiveDisplay(this.screenApi);
+    const hideTypewriter = Boolean(options?.hideTypewriter);
     this.islandSessionActive = true;
     this.lastSessionOpenedAt = this.now();
     this.clearIslandBlurTimer();
-    this.showWindow("typewriter", display);
+    if (!hideTypewriter) {
+      this.showWindow("typewriter", display);
+    } else {
+      const tw = this.getWindow("typewriter");
+      if (tw && tw.isVisible()) {
+        this.hideAndDisableMouse("typewriter");
+      }
+    }
     const island = this.showWindow("island", display);
     this.focusIslandForInput(island);
     this.dispatchSessionVisibility("island", {
       open: true,
       focusIme: true,
     });
-    this.dispatchSessionVisibility("typewriter", {
-      open: true,
-      focusIme: false,
-    });
+    if (!hideTypewriter) {
+      this.dispatchSessionVisibility("typewriter", {
+        open: true,
+        focusIme: false,
+      });
+    }
   }
 
   /**

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
-  <title>Desk Receipt Todo · Island</title>
+  <title>TwiceTodo · Island</title>
   <link rel="stylesheet" href="../common/tokens.css">
   <link rel="stylesheet" href="./island.css">
 </head>
@@ -23,7 +23,14 @@
       <div class="island-screen">
         <div class="island-left">
           <span class="island-led-ring" aria-hidden="true">
-            <span class="island-dot"></span>
+            <span class="island-dot" hidden></span>
+            <svg class="island-brand-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#fffbe9" stroke="#1e1b3a" stroke-width="5" stroke-linejoin="round"/>
+              <rect x="31" y="29" width="24" height="5.5" rx="2.75" fill="#1e1b3a"/>
+              <rect x="31" y="38.5" width="15" height="5" rx="2.5" fill="#6352ab" opacity="0.65"/>
+              <path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="83" cy="20" r="6.5" fill="#f58434" stroke="#1e1b3a" stroke-width="3.5"/>
+            </svg>
           </span>
           <span id="islandFace" class="island-face" aria-hidden="true">
             <svg class="island-face-svg" viewBox="0 0 18 14" shape-rendering="crispEdges">
@@ -67,7 +74,7 @@
           <span class="island-eq" id="islandEq" aria-hidden="true">
             <i></i><i></i><i></i>
           </span>
-          <span id="islandStatus" class="island-title">TODO.EXE · 敲字即吐纸</span>
+          <span id="islandStatus" class="island-title">TwiceTodo · 敲字即吐纸</span>
         </div>
         <div class="island-right">
           <span id="islandClock" class="island-clock">--:--</span>

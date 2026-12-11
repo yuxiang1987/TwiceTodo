@@ -454,38 +454,39 @@ describe("HotkeyBridge", () => {
     expect(bridge.getStatus()).toBe("active");
 
     proc.pushLine('{"ev":"ready","platform":"win32","ts":1}');
-    // Double Ctrl -> onToggleInput
-    proc.pushLine('{"ev":"kd","code":"ControlLeft","ts":100}');
-    proc.pushLine('{"ev":"ku","code":"ControlLeft","ts":150}');
-    proc.pushLine('{"ev":"kd","code":"ControlLeft","ts":250}');
-    proc.pushLine('{"ev":"ku","code":"ControlLeft","ts":300}');
+    // Double Alt -> onToggleInput (new default)
+    proc.pushLine('{"ev":"kd","code":"AltLeft","ts":100}');
+    proc.pushLine('{"ev":"ku","code":"AltLeft","ts":150}');
+    proc.pushLine('{"ev":"kd","code":"AltLeft","ts":250}');
+    proc.pushLine('{"ev":"ku","code":"AltLeft","ts":300}');
 
-    // Double Alt -> onToggleMailbox (default)
-    proc.pushLine('{"ev":"kd","code":"AltLeft","ts":1000}');
-    proc.pushLine('{"ev":"ku","code":"AltLeft","ts":1050}');
-    proc.pushLine('{"ev":"kd","code":"AltLeft","ts":1150}');
-    proc.pushLine('{"ev":"ku","code":"AltLeft","ts":1200}');
+    // Mailbox defaults to Disabled; Double Ctrl should not trigger until configured
+    proc.pushLine('{"ev":"kd","code":"ControlLeft","ts":1000}');
+    proc.pushLine('{"ev":"ku","code":"ControlLeft","ts":1050}');
+    proc.pushLine('{"ev":"kd","code":"ControlLeft","ts":1150}');
+    proc.pushLine('{"ev":"ku","code":"ControlLeft","ts":1200}');
 
     expect(onToggleInput).toHaveBeenCalledTimes(1);
-    expect(onToggleMailbox).toHaveBeenCalledTimes(1);
+    expect(onToggleMailbox).toHaveBeenCalledTimes(0);
 
-    // Hot-switch mailbox hotkey to Shift
+    // Hot-switch mailbox hotkey to DoubleShift
+    bridge.setMailboxCustomHotkey("DoubleShift");
     bridge.setMailboxHotkey("Shift");
     expect(bridge.getMailboxHotkey()).toBe("Shift");
 
-    // Double Alt should no longer trigger mailbox
-    proc.pushLine('{"ev":"kd","code":"AltLeft","ts":2000}');
-    proc.pushLine('{"ev":"ku","code":"AltLeft","ts":2040}');
-    proc.pushLine('{"ev":"kd","code":"AltLeft","ts":2120}');
-    proc.pushLine('{"ev":"ku","code":"AltLeft","ts":2160}');
-    expect(onToggleMailbox).toHaveBeenCalledTimes(1);
+    // Double Ctrl should still not trigger mailbox
+    proc.pushLine('{"ev":"kd","code":"ControlLeft","ts":2000}');
+    proc.pushLine('{"ev":"ku","code":"ControlLeft","ts":2040}');
+    proc.pushLine('{"ev":"kd","code":"ControlLeft","ts":2120}');
+    proc.pushLine('{"ev":"ku","code":"ControlLeft","ts":2160}');
+    expect(onToggleMailbox).toHaveBeenCalledTimes(0);
 
     // Double Shift triggers mailbox
     proc.pushLine('{"ev":"kd","code":"ShiftLeft","ts":3000}');
     proc.pushLine('{"ev":"ku","code":"ShiftLeft","ts":3040}');
     proc.pushLine('{"ev":"kd","code":"ShiftRight","ts":3120}');
     proc.pushLine('{"ev":"ku","code":"ShiftRight","ts":3160}');
-    expect(onToggleMailbox).toHaveBeenCalledTimes(2);
+    expect(onToggleMailbox).toHaveBeenCalledTimes(1);
 
     // Pointer event suppresses Ctrl+click
     proc.pushLine('{"ev":"kd","code":"ControlLeft","ts":4000}');
@@ -545,10 +546,10 @@ describe("HotkeyBridge", () => {
     expect(spawnSpy).toHaveBeenCalledTimes(1);
     expect(bridge.getStatus()).toBe("active");
 
-    spawned[0]?.pushLine('{"ev":"kd","code":"ControlLeft","ts":100}');
-    spawned[0]?.pushLine('{"ev":"ku","code":"ControlLeft","ts":140}');
-    spawned[0]?.pushLine('{"ev":"kd","code":"ControlLeft","ts":220}');
-    spawned[0]?.pushLine('{"ev":"ku","code":"ControlLeft","ts":260}');
+    spawned[0]?.pushLine('{"ev":"kd","code":"AltLeft","ts":100}');
+    spawned[0]?.pushLine('{"ev":"ku","code":"AltLeft","ts":140}');
+    spawned[0]?.pushLine('{"ev":"kd","code":"AltLeft","ts":220}');
+    spawned[0]?.pushLine('{"ev":"ku","code":"AltLeft","ts":260}');
     expect(onToggleInput).toHaveBeenCalledTimes(2);
     expect(statuses).toEqual(["fallback-only", "active"]);
 
@@ -629,10 +630,10 @@ describe("HotkeyBridge", () => {
     expect(bridge.getStatus()).toBe("active");
 
     // Because FSM was cleared on crash, double-tap works immediately on restarted helper
-    procs[1]?.pushLine('{"ev":"kd","code":"ControlLeft","ts":2000}');
-    procs[1]?.pushLine('{"ev":"ku","code":"ControlLeft","ts":2040}');
-    procs[1]?.pushLine('{"ev":"kd","code":"ControlLeft","ts":2140}');
-    procs[1]?.pushLine('{"ev":"ku","code":"ControlLeft","ts":2180}');
+    procs[1]?.pushLine('{"ev":"kd","code":"AltLeft","ts":2000}');
+    procs[1]?.pushLine('{"ev":"ku","code":"AltLeft","ts":2040}');
+    procs[1]?.pushLine('{"ev":"kd","code":"AltLeft","ts":2140}');
+    procs[1]?.pushLine('{"ev":"ku","code":"AltLeft","ts":2180}');
     expect(onToggleInput).toHaveBeenCalledTimes(1);
 
     // Crash again -> pending restart timer -> stop() must cancel timer & unregister shortcuts

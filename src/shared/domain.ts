@@ -15,10 +15,14 @@ export type PaperThemeId = "warm" | "pure" | "mint";
 /** 用户可自定义的召唤圆形邮箱双击修饰键（兼容历史枚举，新版本支持全自定义组合键/双击键） */
 export type MailboxHotkeyMod = "Alt" | "Shift";
 
-export const DEFAULT_CAPTURE_HOTKEY = "DoubleCtrl";
+export const DEFAULT_CAPTURE_HOTKEY = "DoubleAlt";
 export const DISABLED_HOTKEY = "Disabled";
+export const DEFAULT_MAILBOX_HOTKEY = DISABLED_HOTKEY;
 export const DOUBLE_TAP_HOTKEYS = ["DoubleCtrl", "DoubleAlt", "DoubleShift"] as const;
-export type DoubleTapHotkey = (typeof DOUBLE_TAP_HOTKEYS)[number];
+export type DoubleTapHotkey = (typeof DOUBLE_TAP_HOTKEYS)[number] | `Double${string}`;
+
+const DOUBLE_TAP_KEY_RE =
+  /^Double(?:Ctrl|Alt|Shift|Meta|Tab|Space|Enter|Backspace|Key[A-Z]|Digit[0-9])$/;
 
 const VALID_ACCEL_MODIFIERS = new Set([
   "CommandOrControl",
@@ -38,7 +42,15 @@ const VALID_ACCEL_MAIN_KEY_RE =
   /^(?:[A-Z0-9]|F(?:[1-9]|1[0-9]|2[0-4])|Space|Tab|Enter|Return|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Up|Down|Left|Right|Plus|Minus|num[0-9]|[`\-=\[\]\\;',./])$/i;
 
 export function isDoubleTapHotkey(raw: string): raw is DoubleTapHotkey {
-  return (DOUBLE_TAP_HOTKEYS as readonly string[]).includes(raw);
+  return DOUBLE_TAP_KEY_RE.test(raw);
+}
+
+/** 从双击热键字符串提取底层键标识（如 "DoubleAlt" -> "Alt", "DoubleKeyQ" -> "KeyQ"） */
+export function extractDoubleTapKey(raw: string): string | null {
+  if (!isDoubleTapHotkey(raw)) {
+    return null;
+  }
+  return raw.slice("Double".length);
 }
 
 /**
@@ -95,7 +107,7 @@ export function resolveEffectiveMailboxHotkey(
   ) {
     return settings.mailboxCustomHotkey;
   }
-  return settings.mailboxHotkey === "Shift" ? "DoubleShift" : "DoubleAlt";
+  return DEFAULT_MAILBOX_HOTKEY;
 }
 
 export function formatHotkeyLabel(hotkey: string): string {
@@ -106,9 +118,25 @@ export function formatHotkeyLabel(hotkey: string): string {
       return "双击 Alt";
     case "DoubleShift":
       return "双击 Shift";
+    case "DoubleMeta":
+      return "双击 Win/Cmd";
+    case "DoubleTab":
+      return "双击 Tab";
+    case "DoubleSpace":
+      return "双击 Space";
+    case "DoubleEnter":
+      return "双击 Enter";
+    case "DoubleBackspace":
+      return "双击 Backspace";
     case DISABLED_HOTKEY:
       return "已关闭";
-    default:
+    default: {
+      if (hotkey.startsWith("DoubleKey") && hotkey.length === 10) {
+        return `双击 ${hotkey.slice(9).toUpperCase()}`;
+      }
+      if (hotkey.startsWith("DoubleDigit") && hotkey.length === 12) {
+        return `双击 ${hotkey.slice(11)}`;
+      }
       return hotkey
         .split("+")
         .map((part) => {
@@ -122,6 +150,7 @@ export function formatHotkeyLabel(hotkey: string): string {
           return p.length === 1 ? p.toUpperCase() : p;
         })
         .join(" + ");
+    }
   }
 }
 
@@ -131,7 +160,7 @@ export type RollTabId = "pending" | "doing" | "done" | "all";
 /** Obsidian 本地 Markdown 单向镜像同步模式 */
 export const OBSIDIAN_SYNC_MODES = ["daily", "note"] as const;
 export type ObsidianSyncMode = (typeof OBSIDIAN_SYNC_MODES)[number];
-export const DEFAULT_OBSIDIAN_DAILY_HEADING = "## 🧾 桌面小票";
+export const DEFAULT_OBSIDIAN_DAILY_HEADING = "## 🧾 双击待办";
 
 export const CURRENT_SCHEMA_VERSION = 1 as const;
 export const MAX_BRAND_TEXT_LENGTH = 32;
@@ -171,6 +200,14 @@ export interface TodoTicket {
   creaseSeed: string | null;
 }
 
+/** 小票自定义元数据字段（最多 5 条） */
+export interface ReceiptCustomField {
+  id: string;
+  label: string;
+  value: string;
+  enabled: boolean;
+}
+
 /** 小票自定义版式字段配置 */
 export interface ReceiptFormatConfig {
   showCreatedAt: boolean; // 默认 true：显示创建时间
@@ -178,9 +215,10 @@ export interface ReceiptFormatConfig {
   showSerial: boolean; // 默认 true：显示流水单号 (NO.xxx)
   showBrand: boolean; // 默认 false：显示自定义小票抬头
   brandText: string; // 默认 "✦ IDEA & TODO LAB ✦"
-  showBarcode: boolean; // 默认 false：底部拟物条形码
+  showBarcode: boolean; // 默认 false：底部拟物条形码（向后兼容保留）
   paperTheme: PaperThemeId; // 默认 "warm"（复古暖黄纸）
   tornEdge: boolean; // 默认 true：底部不规则锯齿撕口
+  customFields?: ReceiptCustomField[]; // 用户自定义字段列表
 }
 
 /** 圆形邮箱多显示器归一化停靠坐标（适配拔插外接显示器与分辨率切换） */
@@ -207,9 +245,10 @@ export interface AppSettings {
   muted: boolean; // 静音开关（默认 false，与托盘「🔇 静音模式」双向同步）
   soundPack: SoundPackId; // 默认 "typewriter"
   mailboxHotkey: MailboxHotkeyMod; // 默认 "Alt"（双击 Alt，向后兼容字段）
-  captureHotkey?: string; // 唤出打字机快捷键（默认 "DoubleCtrl"，支持双击修饰键或自定义组合键）
+  captureHotkey?: string; // 唤出打字机快捷键（默认 "DoubleAlt"，支持双击修饰键或自定义组合键）
   mailboxCustomHotkey?: string; // 召唤邮箱自定义快捷键（空字符串表示沿用 mailboxHotkey；支持 "Disabled" 关闭）
   openAtLogin: boolean; // 开机静默自启，默认 false
+  hideTypewriter?: boolean; // 精简录入模式：唤出小票时隐藏底部打字机键盘，默认 false
   receiptFormat: ReceiptFormatConfig; // 其中 brandText 写入 Store 时强制消毒裁剪为 <= 32 字符
   mailboxDock: MailboxDockAnchor;
   obsidianSync?: ObsidianSyncConfig; // Obsidian 本地 Markdown 单向镜像同步（默认关闭，向下兼容旧快照）
@@ -223,6 +262,8 @@ export interface DraftState {
   dueLabel: string;
   /** 若是从 3秒悬停确认态点击“撤回修改”退回的草稿，记录原待办 ID 与原流水号以便重投时无损复用流水号 */
   restoredFromTicketId: string | null;
+  /** 若正在编辑已存在的历史待办，记录目标待办 ID（Ctrl+Enter 原地更新，Esc 放弃编辑并还原普通草稿） */
+  editingTicketId?: string | null;
   reuseSerial: string | null;
   previewSerial: string;
   updatedAt: number;

@@ -233,6 +233,35 @@
   animation: boxSwallow 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.mailbox-orb.yuck-shake {
+  animation: robotYuckShake 680ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes robotYuckShake {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  12% {
+    transform: translateX(-6px) rotate(-5deg);
+  }
+  26% {
+    transform: translateX(6px) rotate(5deg);
+  }
+  42% {
+    transform: translateX(-5px) rotate(-4deg);
+  }
+  58% {
+    transform: translateX(5px) rotate(4deg);
+  }
+  74% {
+    transform: translateX(-3px) rotate(-2deg);
+  }
+  88% {
+    transform: translateX(2px) rotate(1.5deg);
+  }
+}
+
 @keyframes boxSwallow {
   0% {
     transform: scale(1);
@@ -330,6 +359,14 @@
   background: var(--retro-teal-lo);
 }
 
+.mailbox-orb[data-mood="chew"] .robot-screen {
+  background: var(--retro-teal);
+}
+
+.mailbox-orb[data-mood="yuck"] .robot-screen {
+  background: var(--retro-beige-lo);
+}
+
 /* 细微像素 CRT 水平扫描线覆盖层 */
 .robot-screen::after {
   content: "";
@@ -388,6 +425,30 @@
 
 .mailbox-orb[data-mood="cry"] .face-cry {
   display: block;
+}
+
+.mailbox-orb[data-mood="chew"] .face-chew {
+  display: block;
+}
+
+.mailbox-orb[data-mood="yuck"] .face-yuck {
+  display: block;
+}
+
+.robot-chew-mouth {
+  transform-box: fill-box;
+  transform-origin: center 18px;
+  animation: robotChewMouth 210ms steps(2) infinite;
+}
+
+@keyframes robotChewMouth {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.35);
+  }
 }
 
 /* 高对比 90s 像素表情色 */
@@ -835,15 +896,22 @@
 .paper-tab-btn {
   position: relative;
   width: 48px;
-  padding: 6px 4px 6px 6px;
+  min-height: 46px;
+  padding: 6px 2px;
   border: 2px solid var(--retro-ink);
   border-right: none;
   border-radius: 7px 0 0 7px;
   background: var(--retro-beige);
   color: var(--retro-ink);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   cursor: pointer;
   text-align: center;
   box-shadow: -2px 2px 0 var(--retro-ink);
@@ -866,7 +934,7 @@
 
 /* 左半屏镜像书签：圆角翻转至右侧，激活态向右凸出 +3px */
 .mailbox-anchor.align-left .paper-tab-btn {
-  padding: 6px 6px 6px 4px;
+  padding: 6px 2px;
   border: 2px solid var(--retro-ink);
   border-left: none;
   border-radius: 0 7px 7px 0;
@@ -884,10 +952,11 @@
 
 .paper-tab-btn small {
   display: block;
-  margin-top: 2px;
+  margin-top: 0;
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 800;
+  line-height: 1.1;
   opacity: 0.85;
 }
 
@@ -897,12 +966,13 @@
 }
 
 .paper-tab-dot {
-  display: inline-block;
+  display: block;
   width: 6px;
   height: 6px;
   border-radius: 1px;
   border: 1px solid var(--retro-ink);
-  margin-bottom: 2px;
+  margin-bottom: 1px;
+  flex-shrink: 0;
 }
 
 .paper-tab-dot.dot-pending {
@@ -933,6 +1003,28 @@
   border-top: none;
   border-radius: 0 0 3px 3px;
   box-shadow: 4px 4px 0 var(--retro-ink);
+}
+
+/* 开启不规则锯齿撕口（默认 true）：底部替换为像素风锯齿撕边 */
+html[data-torn-edge="true"] .continuous-paper {
+  border-bottom: none;
+  border-radius: 0;
+  margin-bottom: 12px;
+  box-shadow: 4px 0 0 var(--retro-ink);
+}
+
+html[data-torn-edge="true"] .continuous-paper::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: -10px;
+  height: 10px;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, var(--paper-bg, var(--retro-cream)) 33.33%, transparent 33.33%) 0 0 / 13px 10px repeat-x,
+    linear-gradient(225deg, var(--paper-bg, var(--retro-cream)) 33.33%, transparent 33.33%) 2px 0 / 17px 10px repeat-x;
+  filter: drop-shadow(0 2px 0 var(--retro-ink)) drop-shadow(3px 1px 0 var(--retro-ink));
 }
 
 /* 末节状态下拉菜单展开时预留 92px 底部净空防裁切 */
@@ -1258,6 +1350,72 @@
   text-overflow: ellipsis;
 }
 
+.seg-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  z-index: 9;
+}
+
+.seg-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 21px;
+  padding: 0;
+  border-radius: 2px;
+  border: 1.5px solid var(--retro-ink);
+  background: var(--retro-beige);
+  color: var(--retro-ink);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--retro-ink);
+  transition: transform 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.seg-quick-btn:hover {
+  transform: translate(-1px, -1px);
+}
+
+.seg-quick-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--retro-ink);
+}
+
+.seg-quick-btn.edit:hover {
+  background: var(--retro-purple);
+  color: var(--retro-cream);
+}
+
+.seg-quick-btn.delete {
+  color: var(--menu-danger);
+}
+
+.seg-quick-btn.delete:hover {
+  background: var(--menu-danger);
+  color: var(--retro-cream);
+}
+
+/* 删除小票时的顶层悬浮揉纸团克隆体（脱离滚动裁切，高抛飞入像素电脑嘴里） */
+.crumple-delete-clone {
+  position: fixed;
+  z-index: 9999;
+  margin: 0;
+  box-sizing: border-box;
+  pointer-events: none;
+  background: var(--paper-bg, var(--retro-cream));
+  color: var(--paper-ink, var(--retro-ink));
+  font-family: var(--font-mono);
+  border: 2px solid var(--retro-ink);
+  box-shadow: 4px 4px 0 var(--retro-ink);
+  transform-origin: center center;
+}
+
 .seg-status-box {
   position: relative;
   flex-shrink: 0;
@@ -1315,7 +1473,7 @@
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
-  min-width: 86px;
+  min-width: 92px;
   padding: 4px;
   border-radius: 3px;
   background: var(--retro-cream);
@@ -1343,6 +1501,7 @@
   font-size: 11px;
   font-weight: 700;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 100ms ease, color 100ms ease;
 }
@@ -1354,10 +1513,13 @@
   border-color: var(--retro-ink);
 }
 
-.seg-menu-item.danger {
+.seg-menu-item.edit {
   margin-top: 3px;
   padding-top: 5px;
   border-top: 1.5px dashed rgba(42, 34, 68, 0.35);
+}
+
+.seg-menu-item.danger {
   color: var(--menu-danger);
 }
 
@@ -1375,6 +1537,23 @@
   color: var(--paper-ink, var(--retro-ink));
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.roll-seg-custom-fields {
+  position: relative;
+  z-index: 5;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--paper-rule);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  font-size: 10px;
+  color: var(--paper-muted);
+}
+
+.roll-seg-cf-item {
+  font-family: var(--font-mono);
 }
 
 .roll-seg-foot {

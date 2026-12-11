@@ -5,6 +5,7 @@ import path from "node:path";
 import { performance } from "node:perf_hooks";
 
 export const WINDOWS = ["island", "typewriter", "mailbox", "settings", "fx"];
+export const ALL_RENDERERS = [...WINDOWS, "tray-menu"];
 
 const isWatch = process.argv.includes("--watch");
 
@@ -37,7 +38,7 @@ const preloadOptions = {
 
 const rendererOptions = {
   ...commonOptions,
-  entryPoints: WINDOWS.map((w) => ({
+  entryPoints: ALL_RENDERERS.map((w) => ({
     in: `src/renderer/${w}/index.ts`,
     out: `${w}/index`,
   })),
@@ -48,7 +49,7 @@ const rendererOptions = {
 };
 
 async function copyStaticAssets() {
-  for (const w of WINDOWS) {
+  for (const w of ALL_RENDERERS) {
     const srcDir = path.join("src", "renderer", w);
     const outDir = path.join("dist", "renderer", w);
     await mkdir(outDir, { recursive: true });

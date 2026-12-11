@@ -114,6 +114,7 @@ export interface ImeSessionState {
   readonly draftDueAt: number | null;
   readonly draftDueLabel: string;
   readonly reuseSerial: string | null;
+  readonly editingTicketId: string | null;
   readonly nextSerialPreview: string;
   readonly displaySerial: string;
   readonly sessionOpen: boolean;
@@ -510,6 +511,7 @@ export class ImeSessionController {
   public draftDueAt: number | null = null;
   public draftDueLabel = "";
   public reuseSerial: string | null = null;
+  public editingTicketId: string | null = null;
   public nextSerialPreview = "NO.001";
   public sessionOpen = false;
 
@@ -559,6 +561,7 @@ export class ImeSessionController {
       draftDueAt: this.draftDueAt,
       draftDueLabel: this.draftDueLabel,
       reuseSerial: this.reuseSerial,
+      editingTicketId: this.editingTicketId,
       nextSerialPreview: this.nextSerialPreview,
       displaySerial: this.getDisplaySerial(),
       sessionOpen: this.sessionOpen,
@@ -615,6 +618,8 @@ export class ImeSessionController {
       this.draftDueLabel = (draft.dueLabel ?? "").trim();
       const reuse = draft.reuseSerial?.trim();
       this.reuseSerial = reuse && reuse.length > 0 ? reuse : null;
+      const editId = draft.editingTicketId?.trim();
+      this.editingTicketId = editId && editId.length > 0 ? editId : null;
       if (!preview && typeof draft.previewSerial === "string" && draft.previewSerial.trim().length > 0) {
         this.nextSerialPreview = draft.previewSerial.trim();
       }
@@ -631,6 +636,7 @@ export class ImeSessionController {
     this.draftDueAt = null;
     this.draftDueLabel = "";
     this.reuseSerial = null;
+    this.editingTicketId = null;
   }
 
   private toggleTimePicker(): void {

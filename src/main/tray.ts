@@ -15,6 +15,8 @@ import type {
   HotkeyDegradeReason,
   HotkeyStatusKind,
   HotkeyStatusSnapshot,
+  TrayMenuPayload,
+  TrayMenuRenderItem,
 } from "../shared/ipc-types";
 
 /**
@@ -56,12 +58,20 @@ export interface MenuLike {
 
 export type MenuBuilder = (template: TrayMenuItemTemplate[]) => MenuLike;
 
+export interface TrayAnchorBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface TrayLike {
   setToolTip(toolTip: string): void;
   setContextMenu(menu: MenuLike | null): void;
-  on(event: "click", listener: () => void): unknown;
-  removeListener?(event: "click", listener: () => void): unknown;
-  off?(event: "click", listener: () => void): unknown;
+  getBounds?(): TrayAnchorBounds;
+  on(event: "click" | "right-click", listener: (...args: unknown[]) => void): unknown;
+  removeListener?(event: "click" | "right-click", listener: (...args: unknown[]) => void): unknown;
+  off?(event: "click" | "right-click", listener: (...args: unknown[]) => void): unknown;
   destroy(): void;
   isDestroyed?(): boolean;
 }
@@ -124,6 +134,10 @@ export interface TrayControllerOptions {
   onOpenAccessibilitySettings?: () => void;
   onRetryHotkey?: () => void;
   onQuit?: QuitHandler;
+  /** 可选自定义主题托盘菜单弹窗钩子：启用后替代丑陋的系统原生右键菜单 */
+  onOpenCustomMenu?: (payload: TrayMenuPayload, anchor?: TrayAnchorBounds) => void;
+  onSyncCustomMenu?: (payload: TrayMenuPayload) => void;
+  onCloseCustomMenu?: () => void;
   /**
    * 退出时是否由 TrayController 直接调用 store.flushSync()（默认 true）。
    * 若主进程通过统一幂等关闭函数负责刷盘，可显式设为 false 避免重复刷盘。
@@ -302,6 +316,11 @@ export class TrayController {
   private readonly onOpenAccessibilitySettings: (() => void) | undefined;
   private readonly onRetryHotkey: (() => void) | undefined;
   private readonly onQuit: QuitHandler;
+  private readonly onOpenCustomMenu:
+    | ((payload: TrayMenuPayload, anchor?: TrayAnchorBounds) => void)
+    | undefined;
+  private readonly onSyncCustomMenu: ((payload: TrayMenuPayload) => void) | undefined;
+  private readonly onCloseCustomMenu: (() => void) | undefined;
   private readonly flushOnQuit: boolean;
   private readonly onLoginItemError: ((err: unknown) => void) | undefined;
 
@@ -309,9 +328,11 @@ export class TrayController {
   private tray: TrayLike | null = null;
   private unsubscribeStore: (() => void) | null = null;
   private lastFingerprint: TrayMenuFingerprint | null = null;
+  private lastMenuTemplate: TrayMenuItemTemplate[] = [];
   private hotkeyStatus: HotkeyStatusKind = "active";
   private hotkeyDegradeReason: HotkeyDegradeReason = "none";
   private clickListenerBound = false;
+  private rightClickListenerBound = false;
   private disposed = false;
   private quitRequested = false;
 
@@ -319,7 +340,16 @@ export class TrayController {
     if (this.disposed) {
       return;
     }
+    this.onCloseCustomMenu?.();
     this.onToggleInput();
+  };
+
+  private readonly handleTrayRightClick = (_event?: unknown, bounds?: unknown): void => {
+    if (this.disposed || !this.onOpenCustomMenu) {
+      return;
+    }
+    const anchor = this.resolveAnchorBounds(bounds);
+    this.onOpenCustomMenu(this.buildCustomMenuPayload(), anchor);
   };
 
   constructor(options: TrayControllerOptions) {
@@ -338,6 +368,9 @@ export class TrayController {
     this.onOpenAccessibilitySettings = options.onOpenAccessibilitySettings;
     this.onRetryHotkey = options.onRetryHotkey;
     this.onQuit = options.onQuit ?? defaultQuitHandler;
+    this.onOpenCustomMenu = options.onOpenCustomMenu;
+    this.onSyncCustomMenu = options.onSyncCustomMenu;
+    this.onCloseCustomMenu = options.onCloseCustomMenu;
     this.flushOnQuit = options.flushOnQuit ?? true;
     this.onLoginItemError = options.onLoginItemError;
   }
@@ -350,10 +383,19 @@ export class TrayController {
     const icon = this.iconLoader(this.platform);
     this.tray = this.trayFactory(icon);
 
-    // 跨平台交互契约：仅 Windows 左键单击触发写小票；macOS 保持原生左键弹菜单
+    // 跨平台交互契约：仅 Windows 左键单击触发写小票；macOS 左键打开菜单
     if (this.platform === "win32") {
       this.tray.on("click", this.handleTrayClick);
       this.clickListenerBound = true;
+    } else if (this.onOpenCustomMenu) {
+      this.tray.on("click", this.handleTrayRightClick);
+      this.clickListenerBound = true;
+    }
+
+    if (this.onOpenCustomMenu) {
+      this.tray.setContextMenu(null);
+      this.tray.on("right-click", this.handleTrayRightClick);
+      this.rightClickListenerBound = true;
     }
 
     this.unsubscribeStore = this.store.subscribe((snapshot) => {
@@ -403,9 +445,29 @@ export class TrayController {
 
     this.lastFingerprint = nextFingerprint;
     const template = this.buildMenuTemplate(nextFingerprint);
-    const menu = this.menuBuilder(template);
-    this.tray.setContextMenu(menu);
+    this.lastMenuTemplate = template;
+    if (this.onOpenCustomMenu) {
+      this.onSyncCustomMenu?.(this.buildCustomMenuPayload(snapshot, template, nextFingerprint));
+    } else {
+      const menu = this.menuBuilder(template);
+      this.tray.setContextMenu(menu);
+    }
     this.tray.setToolTip(formatTrayToolTip(nextFingerprint));
+    return true;
+  }
+
+  /**
+   * 执行自定义托盘菜单中的动作项（按 id 路由到最新模板回调）
+   */
+  public triggerMenuAction(id: string): boolean {
+    if (this.disposed || typeof id !== "string" || id.trim().length === 0) {
+      return false;
+    }
+    const item = this.lastMenuTemplate.find((entry) => entry.id === id);
+    if (!item || item.enabled === false || typeof item.click !== "function") {
+      return false;
+    }
+    item.click();
     return true;
   }
 
@@ -448,18 +510,29 @@ export class TrayController {
 
     if (currentTray !== null) {
       if (this.clickListenerBound) {
+        const listener =
+          this.platform === "win32" ? this.handleTrayClick : this.handleTrayRightClick;
         if (typeof currentTray.removeListener === "function") {
-          currentTray.removeListener("click", this.handleTrayClick);
+          currentTray.removeListener("click", listener);
         } else if (typeof currentTray.off === "function") {
-          currentTray.off("click", this.handleTrayClick);
+          currentTray.off("click", listener);
         }
         this.clickListenerBound = false;
+      }
+      if (this.rightClickListenerBound) {
+        if (typeof currentTray.removeListener === "function") {
+          currentTray.removeListener("right-click", this.handleTrayRightClick);
+        } else if (typeof currentTray.off === "function") {
+          currentTray.off("right-click", this.handleTrayRightClick);
+        }
+        this.rightClickListenerBound = false;
       }
 
       if (!currentTray.isDestroyed?.()) {
         currentTray.destroy();
       }
     }
+    this.onCloseCustomMenu?.();
   }
 
   public isStarted(): boolean {
@@ -601,6 +674,57 @@ export class TrayController {
     );
 
     return items;
+  }
+
+  private resolveAnchorBounds(rawBounds?: unknown): TrayAnchorBounds | undefined {
+    const candidate =
+      rawBounds && typeof rawBounds === "object"
+        ? (rawBounds as Partial<TrayAnchorBounds>)
+        : this.tray?.getBounds?.();
+    if (
+      candidate &&
+      typeof candidate.x === "number" &&
+      typeof candidate.y === "number" &&
+      typeof candidate.width === "number" &&
+      typeof candidate.height === "number" &&
+      (candidate.width > 0 || candidate.height > 0 || candidate.x !== 0 || candidate.y !== 0)
+    ) {
+      return {
+        x: candidate.x,
+        y: candidate.y,
+        width: candidate.width,
+        height: candidate.height,
+      };
+    }
+    return undefined;
+  }
+
+  private buildCustomMenuPayload(
+    snapshot: AppStateSnapshot = this.store.getSnapshot(),
+    template: TrayMenuItemTemplate[] = this.lastMenuTemplate,
+    fingerprint: TrayMenuFingerprint | null = this.lastFingerprint
+  ): TrayMenuPayload {
+    const fp =
+      fingerprint ??
+      computeTrayFingerprint(snapshot, {
+        status: this.hotkeyStatus,
+        degradeReason: this.hotkeyDegradeReason,
+      });
+    const sourceTemplate = template.length > 0 ? template : this.buildMenuTemplate(fp);
+    const items: TrayMenuRenderItem[] = sourceTemplate.map((entry) => ({
+      ...(entry.id ? { id: entry.id } : {}),
+      type: entry.type ?? "normal",
+      ...(entry.label !== undefined ? { label: entry.label } : {}),
+      ...(entry.checked !== undefined ? { checked: entry.checked } : {}),
+      ...(entry.enabled !== undefined ? { enabled: entry.enabled } : {}),
+      ...(entry.id === "quit" ? { danger: true } : {}),
+    }));
+    return {
+      items,
+      pendingCount: fp.pendingCount,
+      theme: snapshot.settings.theme,
+      paperTheme: snapshot.settings.receiptFormat.paperTheme,
+    };
   }
 
   private toggleMuted(): void {

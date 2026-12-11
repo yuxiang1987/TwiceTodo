@@ -82,6 +82,9 @@ function applyThemeFromSnapshot(snapshot: AppStateSnapshot): void {
   document.documentElement.dataset.theme = snapshot.settings.theme;
   document.documentElement.dataset.paper =
     snapshot.settings.receiptFormat.paperTheme;
+  document.documentElement.dataset.tornEdge = snapshot.settings.receiptFormat.tornEdge
+    ? "true"
+    : "false";
 }
 
 function applySettingsFromSnapshot(snapshot: AppStateSnapshot): void {
@@ -218,11 +221,19 @@ export function mountMailboxWindow(): void {
   let celebrateTimer: ReturnType<typeof setTimeout> | null = null;
   let recentCryUntil = 0;
   let cryTimer: ReturnType<typeof setTimeout> | null = null;
+  let recentChewUntil = 0;
+  let recentYuckUntil = 0;
+  let eatPhaseTimer: ReturnType<typeof setTimeout> | null = null;
+  let yuckEndTimer: ReturnType<typeof setTimeout> | null = null;
+  let yuckShakeTimer: ReturnType<typeof setTimeout> | null = null;
   let expressionTick = 0;
   let expressionCycleTimer: ReturnType<typeof setInterval> | null = null;
 
   const ROBOT_CELEBRATE_MS = 3500;
   const ROBOT_CRY_MS = 2800;
+  const ROBOT_CHEW_MS = 680;
+  const ROBOT_YUCK_MS = 2200;
+  const ROBOT_YUCK_SHAKE_MS = 720;
   const ROBOT_EXPRESSION_CYCLE_MS = 7500;
 
   function syncRobotFace(now: number = Date.now()): void {
@@ -231,6 +242,8 @@ export function mountMailboxWindow(): void {
       now,
       recentCelebrateUntil,
       recentCryUntil,
+      recentChewUntil,
+      recentYuckUntil,
       expressionTick,
     });
     mailboxUnit.dataset.mood = face.mood;
@@ -256,6 +269,53 @@ export function mountMailboxWindow(): void {
       }
     }, ROBOT_CRY_MS + 40);
     syncRobotFace(now);
+  }
+
+  function triggerRobotEatYuck(): void {
+    const now = Date.now();
+    if (eatPhaseTimer !== null) {
+      clearTimeout(eatPhaseTimer);
+      eatPhaseTimer = null;
+    }
+    if (yuckEndTimer !== null) {
+      clearTimeout(yuckEndTimer);
+      yuckEndTimer = null;
+    }
+    if (yuckShakeTimer !== null) {
+      clearTimeout(yuckShakeTimer);
+      yuckShakeTimer = null;
+    }
+
+    // 阶段 1：吃废纸团咀嚼动作
+    recentChewUntil = now + ROBOT_CHEW_MS;
+    recentYuckUntil = now + ROBOT_CHEW_MS + ROBOT_YUCK_MS;
+    syncRobotFace(now);
+
+    // 阶段 2：咀嚼完毕切为难吃嫌弃表情，并让机器人晃动几下
+    eatPhaseTimer = setTimeout(() => {
+      eatPhaseTimer = null;
+      if (disposed) {
+        return;
+      }
+      recentChewUntil = 0;
+      syncRobotFace(Date.now());
+      mailboxUnit.classList.remove("swallow", "yuck-shake");
+      void mailboxUnit.offsetWidth;
+      mailboxUnit.classList.add("yuck-shake");
+      yuckShakeTimer = setTimeout(() => {
+        mailboxUnit.classList.remove("yuck-shake");
+        yuckShakeTimer = null;
+      }, ROBOT_YUCK_SHAKE_MS);
+    }, ROBOT_CHEW_MS);
+
+    // 阶段 3：恢复常规表情
+    yuckEndTimer = setTimeout(() => {
+      yuckEndTimer = null;
+      recentYuckUntil = 0;
+      if (!disposed) {
+        syncRobotFace();
+      }
+    }, ROBOT_CHEW_MS + ROBOT_YUCK_MS + 40);
   }
 
   function startExpressionCycle(): void {
@@ -416,6 +476,8 @@ export function mountMailboxWindow(): void {
       });
   }
 
+  const deletingTicketIds = new Set<string>();
+
   function commitDeleteTicket(ticketId: string): void {
     if (!bridge) {
       return;
@@ -479,13 +541,83 @@ export function mountMailboxWindow(): void {
         renderRollPaper();
         commitTicketStatus(ticketId, nextStatus);
       },
+      onEditTicket: (ticketId) => {
+        openStatusMenuId = null;
+        renderRollPaper();
+        if (!bridge) {
+          return;
+        }
+        void bridge
+          .invoke("ticket:begin-edit", { ticketId })
+          .catch(() => {
+            // 静默兜底
+          });
+      },
       onDeleteTicket: (ticketId) => {
+        if (deletingTicketIds.has(ticketId)) {
+          return;
+        }
+        deletingTicketIds.add(ticketId);
         stampTransitions.cancel(ticketId);
         openStatusMenuId = null;
-        sfx.tear();
-        triggerRobotCry();
         renderRollPaper();
-        commitDeleteTicket(ticketId);
+        const segEl = continuousPaper?.querySelector<HTMLElement>(
+          `.roll-seg[data-ticket-id="${CSS.escape(ticketId)}"]`
+        );
+        if (!segEl || typeof segEl.getBoundingClientRect !== "function") {
+          sfx.crumple();
+          triggerRobotEatYuck();
+          deletingTicketIds.delete(ticketId);
+          commitDeleteTicket(ticketId);
+          return;
+        }
+
+        const rect = segEl.getBoundingClientRect();
+        const cloneEl = segEl.cloneNode(true) as HTMLElement;
+        cloneEl.classList.add("crumple-delete-clone");
+        cloneEl.style.left = `${rect.left}px`;
+        cloneEl.style.top = `${rect.top}px`;
+        cloneEl.style.width = `${rect.width}px`;
+        cloneEl.style.height = `${rect.height}px`;
+        document.body.appendChild(cloneEl);
+
+        segEl.style.opacity = "0";
+        segEl.style.pointerEvents = "none";
+
+        void (async () => {
+          try {
+            // Step 1: 3D 揉纸成团
+            sfx.crumple();
+            const { finalScale } = await runCrumpleAnimation(cloneEl, {
+              durationMs: CRUMPLE_DURATION_MS,
+              targetDiameterPx: CRUMPLE_TARGET_DIAMETER_PX,
+            });
+            if (disposed) {
+              return;
+            }
+            // Step 2: 像素电脑张嘴，纸团高抛飞进电脑嘴里吃掉
+            triggerOrbDueSlotOpen();
+            await animateTossToTarget(cloneEl, mailboxUnit, {
+              durationMs: TOSS_FLIGHT_DURATION_MS,
+              liftPx: 46,
+              initialScale: finalScale,
+            });
+            if (disposed) {
+              return;
+            }
+            sfx.swallow();
+            triggerOrbSwallowBounce();
+            triggerRobotEatYuck();
+          } catch {
+            // 降级兜底：动效异常时仍正常完成删除
+          } finally {
+            cloneEl.remove();
+            deletingTicketIds.delete(ticketId);
+            if (!disposed) {
+              commitDeleteTicket(ticketId);
+            }
+          }
+        })();
       },
       ...(receiptFormat !== undefined ? { receiptFormat } : {}),
     };
@@ -624,8 +756,14 @@ export function mountMailboxWindow(): void {
 
     if (rollStage && rollMover && isRollExpandedOrPending()) {
       clearRollOpenDelay();
-      const targetHeight = measureRollTargetHeight();
-      beginRollOpen(targetHeight);
+      if (rollStepper.getPhase() !== "open") {
+        rollStepper.cancel();
+        rollStepper.open(0, { spitUp: isSpitUp });
+      }
+      renderRollPaper();
+      rollStage.style.height = "auto";
+      rollStage.style.overflow = "visible";
+      rollMover.style.transform = "translateY(0px)";
     } else {
       renderRollPaper();
     }
@@ -1673,6 +1811,12 @@ export function mountMailboxWindow(): void {
             setMailboxVisibility(true);
           }
           toggleRoll();
+          break;
+        }
+        case "collapse-roll": {
+          if (isRollExpandedOrPending()) {
+            closeRoll();
+          }
           break;
         }
         case "show-due-reminder": {

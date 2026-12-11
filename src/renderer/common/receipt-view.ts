@@ -18,6 +18,7 @@ export interface RenderRollOptions {
   readonly stampingIds?: ReadonlySet<string>;
   readonly onToggleStatusMenu?: (ticketId: string) => void;
   readonly onSelectStatus?: (ticketId: string, nextStatus: TodoStatus) => void;
+  readonly onEditTicket?: (ticketId: string) => void;
   readonly onDeleteTicket?: (ticketId: string) => void;
 }
 
@@ -271,20 +272,37 @@ export function createReceiptSegmentNode(
     statusMenu.appendChild(menuItem);
   }
 
-  const deleteItem = doc.createElement("button");
-  deleteItem.type = "button";
-  deleteItem.className = "seg-menu-item danger";
-  deleteItem.setAttribute("role", "menuitem");
-  deleteItem.setAttribute("data-action", "delete");
-  deleteItem.textContent = "✕ 撕掉此节";
-  deleteItem.addEventListener("click", (ev) => {
+  statusBox.append(statusBtn, statusMenu);
+
+  const headActions = doc.createElement("div");
+  headActions.className = "seg-head-actions";
+
+  const quickEditBtn = doc.createElement("button");
+  quickEditBtn.type = "button";
+  quickEditBtn.className = "seg-quick-btn edit";
+  quickEditBtn.setAttribute("data-action", "edit");
+  quickEditBtn.setAttribute("title", "编辑此待办");
+  quickEditBtn.setAttribute("aria-label", "编辑此待办");
+  quickEditBtn.textContent = "✎";
+  quickEditBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    options.onEditTicket?.(ticket.id);
+  });
+
+  const quickDeleteBtn = doc.createElement("button");
+  quickDeleteBtn.type = "button";
+  quickDeleteBtn.className = "seg-quick-btn delete";
+  quickDeleteBtn.setAttribute("data-action", "delete");
+  quickDeleteBtn.setAttribute("title", "删除并揉纸团丢弃");
+  quickDeleteBtn.setAttribute("aria-label", "删除此待办");
+  quickDeleteBtn.textContent = "✕";
+  quickDeleteBtn.addEventListener("click", (ev) => {
     ev.stopPropagation();
     options.onDeleteTicket?.(ticket.id);
   });
-  statusMenu.appendChild(deleteItem);
 
-  statusBox.append(statusBtn, statusMenu);
-  head.append(meta, statusBox);
+  headActions.append(quickEditBtn, quickDeleteBtn, statusBox);
+  head.append(meta, headActions);
   article.appendChild(head);
 
   if (options.receiptFormat?.showBrand) {
@@ -299,10 +317,35 @@ export function createReceiptSegmentNode(
 
   const body = doc.createElement("div");
   body.className = "roll-seg-body";
+  body.title = "双击正文进入编辑";
   body.innerHTML = renderReceiptMarkdown(ticket.markdownText, {
     interactiveTicketId: ticket.id,
   });
+  body.addEventListener("dblclick", (ev) => {
+    const target = ev.target as HTMLElement | null;
+    if (target?.closest("input, button, a, .md-task-check")) {
+      return;
+    }
+    ev.stopPropagation();
+    options.onEditTicket?.(ticket.id);
+  });
   article.appendChild(body);
+
+  const enabledCustomFields = (options.receiptFormat?.customFields ?? []).filter(
+    (f) => f.enabled && (f.label.trim().length > 0 || f.value.trim().length > 0)
+  );
+  if (enabledCustomFields.length > 0) {
+    const cfWrap = doc.createElement("div");
+    cfWrap.className = "roll-seg-custom-fields";
+    for (const f of enabledCustomFields) {
+      const chip = doc.createElement("span");
+      chip.className = "roll-seg-cf-item";
+      chip.textContent =
+        f.label && f.value ? `${f.label}: ${f.value}` : f.label || f.value;
+      cfWrap.appendChild(chip);
+    }
+    article.appendChild(cfWrap);
+  }
 
   const dueLabel = ticket.dueLabel.trim();
   const isDone = ticket.status === "done";

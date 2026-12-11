@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TwiceTodo Logo 02 v2 · 品牌色彩微调定稿板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #f5f2ea;
+    color: #1e1b3a;
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 48px 28px 72px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 36px;
+    border-bottom: 1.5px solid rgba(30, 27, 58, 0.16);
+    padding-bottom: 20px;
+  }
+  h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .sub { font-size: 14px; color: #58527a; margin-top: 6px; }
+  .palette {
+    display: flex;
+    gap: 10px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+  }
+  .swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fffdf7;
+    border: 1px solid rgba(30, 27, 58, 0.16);
+    padding: 5px 10px;
+  }
+  .swatch i { width: 12px; height: 12px; display: inline-block; border: 1px solid rgba(30, 27, 58, 0.25); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  .card {
+    background: #ffffff;
+    border: 1.5px solid rgba(30, 27, 58, 0.18);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .stage {
+    height: 230px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+  }
+  .stage.light { background: #fffbe9; }
+  .stage.dark { background: #131126; color: #fffbe9; }
+  .stage.purple { background: #6352ab; color: #fffbe9; }
+  .stage svg { width: 120px; height: 120px; }
+
+  .lockup {
+    padding: 16px 20px;
+    border-top: 1px solid rgba(30, 27, 58, 0.1);
+    border-bottom: 1px solid rgba(30, 27, 58, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .lockup.dark-bar { background: #1c1936; color: #fffbe9; }
+  .lockup svg { width: 32px; height: 32px; }
+  .word {
+    font-family: "Archivo", "Noto Sans SC", sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+  .cn { font-size: 13px; opacity: 0.65; }
+
+  .meta {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+  .meta h2 { font-size: 17px; font-weight: 700; }
+  .meta p { font-size: 13px; color: #58527a; line-height: 1.65; }
+  .sizes {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: auto;
+    padding-top: 10px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: #58527a;
+  }
+  .dl-link {
+    margin-left: auto;
+    color: #1e1b3a;
+    text-decoration: none;
+    border: 1px solid #1e1b3a;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .dl-link:hover { background: #1e1b3a; color: #fffbe9; }
+
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>TwiceTodo Logo 02 v2 · 双击横杠 + 品牌色彩精修</h1>
+      <p class="sub">沿用 tokens.css 唯一品牌色板：锯齿小票轮廓 + 顶部一实一虚「双击」横杠 + 青绿对勾 + 信号暖橘唤醒点</p>
+    </div>
+    <div class="palette">
+      <span class="swatch"><i style="background:#1e1b3a"></i>#1e1b3a 墨紫</span>
+      <span class="swatch"><i style="background:#fffbe9"></i>#fffbe9 奶油纸</span>
+      <span class="swatch"><i style="background:#34b8a8"></i>#34b8a8 青绿</span>
+      <span class="swatch"><i style="background:#f58434"></i>#f58434 暖橘</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- 主品牌彩色版 -->
+    <article class="card">
+      <div class="stage light">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#1e1b3a"/>
+          <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#fffbe9"/>
+          <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#fffbe9" opacity="0.45"/>
+          <path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="83" cy="20" r="5.5" fill="#f58434"/>
+        </svg>
+      </div>
+      <div class="lockup">
+        <svg viewBox="0 0 100 100" fill="none"><path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#1e1b3a"/><rect x="31" y="29" width="24" height="5" rx="2.5" fill="#fffbe9"/><rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#fffbe9" opacity="0.45"/><path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="83" cy="20" r="5.5" fill="#f58434"/></svg>
+        <span class="word">TwiceTodo</span>
+        <span class="cn">双击待办</span>
+      </div>
+      <div class="meta">
+        <h2>主品牌彩色版（浅底首选）</h2>
+        <p>墨紫实心小票体量最稳，内部一实一虚奶油双杠隐喻「双击」，青绿粗对勾 + 暖橘信号点克制点睛，放在浅色官网顶栏、文档与 README 最干净利落。</p>
+        <div class="sizes">
+          <svg width="24" height="24" viewBox="0 0 100 100" fill="none"><path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#1e1b3a"/><rect x="31" y="29" width="24" height="5" rx="2.5" fill="#fffbe9"/><rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#fffbe9" opacity="0.45"/><path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="83" cy="20" r="6" fill="#f58434"/></svg>
+          <span>24px</span>
+          <a class="dl-link" href="./logo-02-v2-brand.svg" download>brand.svg</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 奶油热敏纸面版 -->
+    <article class="card">
+      <div class="stage dark">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#fffbe9" stroke="#1e1b3a" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#1e1b3a"/>
+          <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#6352ab" opacity="0.55"/>
+          <path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="83" cy="20" r="5.5" fill="#f58434" stroke="#1e1b3a" stroke-width="2.5"/>
+        </svg>
+      </div>
+      <div class="lockup dark-bar">
+        <svg viewBox="0 0 100 100" fill="none"><path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#fffbe9" stroke="#1e1b3a" stroke-width="3.5" stroke-linejoin="round"/><rect x="31" y="29" width="24" height="5" rx="2.5" fill="#1e1b3a"/><rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#6352ab" opacity="0.55"/><path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="83" cy="20" r="5.5" fill="#f58434" stroke="#1e1b3a" stroke-width="2.5"/></svg>
+        <span class="word">TwiceTodo</span>
+        <span class="cn">双击待办</span>
+      </div>
+      <div class="meta">
+        <h2>奶油热敏纸面版（深底 / 视频首选）</h2>
+        <p>直接还原一张温润亮起的奶油热敏小票，在暗色桌面、复古紫首屏与宣传视频片头/片尾上对比度极强、一眼有温度。</p>
+        <div class="sizes">
+          <svg width="24" height="24" viewBox="0 0 100 100" fill="none" style="background:#131126;padding:2px;border-radius:4px;"><path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#fffbe9"/><rect x="31" y="29" width="24" height="5" rx="2.5" fill="#1e1b3a"/><rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#6352ab" opacity="0.55"/><path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="83" cy="20" r="6" fill="#f58434"/></svg>
+          <span>24px</span>
+          <a class="dl-link" href="./logo-02-v2-paper.svg" download>paper.svg</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 紫底反白 / 单色托盘版 -->
+    <article class="card">
+      <div class="stage purple">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <mask id="cut-p">
+              <rect width="100" height="100" fill="white"/>
+              <rect x="31" y="29" width="24" height="5" rx="2.5" fill="black"/>
+              <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="black"/>
+              <path d="M 32 54 L 42 63.5 L 64 43" stroke="black" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </mask>
+          </defs>
+          <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="currentColor" mask="url(#cut-p)"/>
+          <circle cx="83" cy="20" r="5.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="lockup">
+        <svg viewBox="0 0 100 100" fill="none" style="color:#1e1b3a"><path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="currentColor" mask="url(#cut-p)"/><circle cx="83" cy="20" r="5.5" fill="currentColor"/></svg>
+        <span class="word">TwiceTodo</span>
+        <span class="cn">单色 / 托盘同构</span>
+      </div>
+      <div class="meta">
+        <h2>纯单色反白版（托盘与水印专用）</h2>
+        <p>与彩色版 100% 同构的 `currentColor` 矢量轮廓，可直接导出为 macOS / Windows 系统托盘单色图标（trayTemplate.png）与纯色水印。</p>
+        <div class="sizes">
+          <svg width="20" height="20" viewBox="0 0 100 100" fill="none" style="color:#1e1b3a"><path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="currentColor" mask="url(#cut-p)"/><circle cx="83" cy="20" r="6" fill="currentColor"/></svg>
+          <span>20px 托盘</span>
+          <a class="dl-link" href="./logo-02-v2-mono.svg" download>mono.svg</a>
+        </div>
+      </div>
+    </article>
+  </main>
+</div>
+</body>
+</html>

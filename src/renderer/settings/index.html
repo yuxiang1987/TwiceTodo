@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
-  <title>Desk Receipt Todo · 设置中心</title>
+  <title>Twice Todo · 设置中心</title>
   <link rel="stylesheet" href="../common/tokens.css">
   <link rel="stylesheet" href="./settings.css">
 </head>
@@ -18,10 +18,8 @@
       aria-labelledby="settingsTitle"
     >
       <header class="panel-top-band">
-        <h3 id="settingsTitle">⚙️ DESK RECEIPT · 设置中心</h3>
+        <h3 id="settingsTitle">⚙️ Twice Todo · 设置中心</h3>
         <div class="win95-controls">
-          <span class="win95-btn win95-deco" aria-hidden="true">_</span>
-          <span class="win95-btn win95-deco" aria-hidden="true">□</span>
           <button
             type="button"
             class="close-btn win95-btn win95-close"
@@ -124,15 +122,15 @@
                       type="button"
                       class="hotkey-record-btn"
                       id="btnRecordCaptureHotkey"
-                      title="点击后按下组合键（如 Ctrl+Shift+T）或双击 Ctrl/Alt/Shift"
+                      title="点击后连续双击任意按键录制"
                     >
-                      双击 Ctrl
+                      双击 Alt
                     </button>
                     <button
                       type="button"
                       class="hotkey-mini-btn"
                       id="btnResetCaptureHotkey"
-                      title="恢复默认（双击 Ctrl）"
+                      title="恢复默认（双击 Alt）"
                     >
                       ↺
                     </button>
@@ -145,9 +143,9 @@
                       type="button"
                       class="hotkey-record-btn"
                       id="btnRecordMailboxHotkey"
-                      title="点击后按下组合键（如 Alt+M）或双击 Ctrl/Alt/Shift"
+                      title="点击后连续双击任意按键录制"
                     >
-                      双击 Alt
+                      已关闭
                     </button>
                     <button
                       type="button"
@@ -161,14 +159,14 @@
                       type="button"
                       class="hotkey-mini-btn"
                       id="btnResetMailboxHotkey"
-                      title="恢复默认（双击 Alt）"
+                      title="恢复默认（已关闭）"
                     >
                       ↺
                     </button>
                   </div>
                 </div>
                 <div class="hotkey-record-hint" id="hotkeyRecordHint">
-                  点击按钮录制：支持组合键（如 Ctrl+Shift+T）或双击 Ctrl/Alt/Shift
+                  点击按钮录制：请连续双击任意按键（如 Alt / Ctrl / Shift / 字母 / 数字 / Tab）
                 </div>
               </div>
               <div class="shortcut-list">
@@ -195,6 +193,10 @@
               <label class="fmt-row shortcut-toggle-row" for="chkOpenAtLogin">
                 <span>开机静默自启</span>
                 <input type="checkbox" class="fmt-check" id="chkOpenAtLogin">
+              </label>
+              <label class="fmt-row" for="chkHideTypewriter">
+                <span>精简录入（隐藏底部键盘）</span>
+                <input type="checkbox" class="fmt-check" id="chkHideTypewriter">
               </label>
             </div>
 
@@ -340,10 +342,35 @@
                   spellcheck="false"
                 >
               </label>
-              <label class="fmt-row" for="chkBarcode">
-                <span>底部拟物条形码</span>
-                <input type="checkbox" class="fmt-check" id="chkBarcode">
-              </label>
+              <div class="custom-fields-box" id="customFieldsBox">
+                <div class="cf-header">
+                  <span>自定义字段（最多 5 条）</span>
+                </div>
+                <div class="cf-add-row">
+                  <input
+                    type="text"
+                    class="fmt-input cf-input-label"
+                    id="inpCustomFieldLabel"
+                    maxlength="16"
+                    placeholder="字段名，如 项目"
+                    autocomplete="off"
+                    spellcheck="false"
+                  >
+                  <input
+                    type="text"
+                    class="fmt-input cf-input-value"
+                    id="inpCustomFieldValue"
+                    maxlength="32"
+                    placeholder="内容，如 TwiceTodo"
+                    autocomplete="off"
+                    spellcheck="false"
+                  >
+                  <button type="button" class="hotkey-mini-btn cf-add-btn" id="btnAddCustomField">
+                    + 添加
+                  </button>
+                </div>
+                <div class="cf-list" id="customFieldsList"></div>
+              </div>
             </div>
           </div>
 

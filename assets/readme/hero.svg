@@ -2,7 +2,7 @@
      width="1200" height="380" viewBox="0 0 1200 380"
      role="img" aria-labelledby="hero-title hero-desc">
   <title id="hero-title">TwiceTodo · 双击待办</title>
-  <desc id="hero-desc">不用打开软件，双击 Ctrl 即刻记待办：平时 100% 隐身桌面，双击 Ctrl 唤出灵动岛与机械打字机，实时吐出 Markdown 热敏小票，投递至复古像素电脑邮箱并支持 Obsidian 分区同步。</desc>
+  <desc id="hero-desc">不用打开软件，双击 Alt 即刻记待办：平时 100% 隐身桌面，双击 Alt 唤出灵动岛与机械打字机，实时吐出 Markdown 热敏小票，投递至复古像素电脑邮箱并支持 Obsidian 分区同步。</desc>
 
   <!-- Outer 90s Retro Pixel Window Frame -->
   <rect x="8" y="8" width="1184" height="364" rx="14" fill="#1e1b3a"/>
@@ -33,7 +33,7 @@
     <text x="0" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="800" fill="#6352ab">TwiceTodo</text>
 
     <!-- Plain-language Value Prop -->
-    <text x="0" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="600" fill="#1e1b3a">不用打开软件 · 双击 Ctrl 瞬呼记待办 · 用完即隐零遮挡</text>
+    <text x="0" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="600" fill="#1e1b3a">不用打开软件 · 双击 Alt 瞬呼记待办 · 用完即隐零遮挡</text>
     <text x="0" y="208" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="19" font-weight="500" fill="#433c63">支持中英文机械打字声、Markdown 子任务、连续长卷与 Obsidian 同步</text>
 
     <!-- Bottom Metadata Pills -->
@@ -119,7 +119,7 @@
     <g transform="translate(278 220)">
       <rect x="4" y="4" width="78" height="44" rx="5" fill="#1e1b3a"/>
       <rect x="0" y="0" width="78" height="44" rx="5" fill="#e3dcc2" stroke="#1e1b3a" stroke-width="3"/>
-      <text x="39" y="29" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="900" fill="#1e1b3a">Ctrl ×2</text>
+      <text x="39" y="29" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="900" fill="#1e1b3a">Alt ×2</text>
 
       <rect x="94" y="4" width="74" height="44" rx="5" fill="#1e1b3a"/>
       <rect x="90" y="0" width="74" height="44" rx="5" fill="#f58434" stroke="#1e1b3a" stroke-width="3"/>

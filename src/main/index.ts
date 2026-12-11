@@ -12,10 +12,12 @@ import {
   type WebPreferences,
 } from "electron";
 import {
+  DISABLED_HOTKEY,
   isValidCustomHotkey,
   MAILBOX_HOTKEY_MODS,
   OBSIDIAN_SYNC_MODES,
   PAPER_THEME_IDS,
+  resolveEffectiveMailboxHotkey,
   ROLL_TAB_IDS,
   SOUND_PACK_IDS,
   THEME_IDS,
@@ -77,6 +79,7 @@ import {
   type LoginItemAdapter,
   type LoginItemSettingsInput,
 } from "./tray";
+import { TrayMenuWindow } from "./tray-menu-window";
 import { ALL_WINDOW_IDS, WindowManager } from "./windows";
 
 export {
@@ -574,6 +577,9 @@ function parseSettingsUpdatePayload(payload: unknown): SettingsUpdatePatch | nul
   if (typeof raw.openAtLogin === "boolean") {
     patch.openAtLogin = raw.openAtLogin;
   }
+  if (typeof raw.hideTypewriter === "boolean") {
+    patch.hideTypewriter = raw.hideTypewriter;
+  }
 
   if (isPlainRecord(raw.receiptFormat)) {
     const rf = raw.receiptFormat;
@@ -601,6 +607,11 @@ function parseSettingsUpdatePayload(payload: unknown): SettingsUpdatePatch | nul
     }
     if (typeof rf.tornEdge === "boolean") {
       formatPatch.tornEdge = rf.tornEdge;
+    }
+    if (Array.isArray(rf.customFields)) {
+      formatPatch.customFields = rf.customFields as NonNullable<
+        NonNullable<SettingsUpdatePatch["receiptFormat"]>["customFields"]
+      >;
     }
     if (Object.keys(formatPatch).length > 0) {
       patch.receiptFormat = formatPatch;
@@ -800,7 +811,65 @@ export class MainAppController {
       if (res.ok) {
         this.dueScheduler.reschedule();
         this.store.setSessionOpen(true);
-        this.getWindowManager()?.openInputSession();
+        this.getWindowManager()?.openInputSession(undefined, {
+          hideTypewriter: Boolean(this.store.getSnapshot().settings.hideTypewriter),
+        });
+        this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_UNDO_MS);
+      }
+      return res;
+    });
+
+    this.registerHandle("ticket:begin-edit", (_ev, payload) => {
+      if (
+        !isPlainRecord(payload) ||
+        typeof payload.ticketId !== "string" ||
+        payload.ticketId.trim().length === 0
+      ) {
+        return { ok: false };
+      }
+      const res = this.store.beginEditTicket({ ticketId: payload.ticketId });
+      if (res.ok) {
+        if (this.store.isRollOpen()) {
+          this.store.setRollOpen(false);
+          this.getWindowManager()?.sendToWindow("mailbox", "mailbox:command", {
+            type: "collapse-roll",
+          });
+        }
+        this.store.setSessionOpen(true);
+        this.store.setMailboxVisible(true);
+        this.cancelMailboxAutoHide();
+        this.getWindowManager()?.openInputSession(undefined, {
+          hideTypewriter: Boolean(this.store.getSnapshot().settings.hideTypewriter),
+        });
+      }
+      return res;
+    });
+
+    this.registerHandle("ticket:update", (_ev, payload) => {
+      if (
+        !isPlainRecord(payload) ||
+        typeof payload.ticketId !== "string" ||
+        payload.ticketId.trim().length === 0 ||
+        typeof payload.markdownText !== "string"
+      ) {
+        return { ok: false };
+      }
+      const dueAt =
+        typeof payload.dueAt === "number" && Number.isFinite(payload.dueAt)
+          ? payload.dueAt
+          : null;
+      const dueLabel = typeof payload.dueLabel === "string" ? payload.dueLabel : "";
+      const res = this.store.updateTicketContent({
+        ticketId: payload.ticketId,
+        markdownText: payload.markdownText,
+        dueAt,
+        dueLabel,
+      });
+      if (res.ok) {
+        this.syncTicketToObsidianAsync(res.ticket);
+        this.dueScheduler.reschedule();
+        this.store.closeSession(false);
+        this.getWindowManager()?.closeInputSession();
         this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_UNDO_MS);
       }
       return res;
@@ -923,6 +992,17 @@ export class MainAppController {
         return prevSettings;
       }
       const nextSettings = this.store.updateSettings(patch);
+      // 若用户取消/关闭了召唤邮箱快捷键，且当前机器人处于常驻钉住态，自动解除钉住，避免无法隐藏
+      if (
+        resolveEffectiveMailboxHotkey(nextSettings) === DISABLED_HOTKEY &&
+        this.store.getSnapshot().ui.mailboxPinned
+      ) {
+        this.store.setMailboxPinned(false);
+        this.getWindowManager()?.sendToWindow("mailbox", "mailbox:command", {
+          type: "hide-if-unpinned",
+        });
+        this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_UNDO_MS);
+      }
       this.onSettingsUpdated?.(nextSettings, prevSettings);
       return nextSettings;
     });
@@ -1165,7 +1245,7 @@ export class MainAppController {
   public closeSettings(): void {
     this.store.setSettingsOpen(false);
     this.getWindowManager()?.closeSettings();
-    this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_SWALLOW_MS);
+    this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_UNDO_MS);
   }
 
   public toggleMailboxPin(explicitPinned?: boolean): boolean {
@@ -1187,20 +1267,39 @@ export class MainAppController {
   }
 
   public toggleInputSession(): boolean {
-    const nextOpen = !this.store.getSnapshot().ui.sessionOpen;
-    if (nextOpen) {
+    const { ui } = this.store.getSnapshot();
+    const isRollOpen = this.store.isRollOpen();
+    const isSettingsOpen = this.store.isSettingsOpen();
+    const hasAnyOverlayOpen = ui.sessionOpen || isRollOpen || isSettingsOpen;
+
+    if (!hasAnyOverlayOpen) {
       this.store.setSessionOpen(true);
       this.store.setMailboxVisible(true);
       this.cancelMailboxAutoHide();
       // 先唤起圆形邮箱再唤起输入双舱，确保灵动岛最终稳稳持有前台键盘焦点
       this.getWindowManager()?.showMailbox();
-      this.getWindowManager()?.openInputSession();
-    } else {
+      this.getWindowManager()?.openInputSession(undefined, {
+        hideTypewriter: Boolean(this.store.getSnapshot().settings.hideTypewriter),
+      });
+      return true;
+    }
+
+    if (ui.sessionOpen) {
       this.store.closeSession(true);
       this.getWindowManager()?.closeInputSession();
-      this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_UNDO_MS);
     }
-    return nextOpen;
+    if (isSettingsOpen) {
+      this.store.setSettingsOpen(false);
+      this.getWindowManager()?.closeSettings();
+    }
+    if (isRollOpen) {
+      this.store.setRollOpen(false);
+      this.getWindowManager()?.sendToWindow("mailbox", "mailbox:command", {
+        type: "collapse-roll",
+      });
+    }
+    this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_UNDO_MS);
+    return false;
   }
 
   public closeInputSessionOnBlur(): boolean {
@@ -1556,6 +1655,7 @@ function bootstrap(): void {
   let windowManager: WindowManager | null = null;
   let controller: MainAppController | null = null;
   let hotkeyBridge: HotkeyBridge | null = null;
+  let trayMenuWindow: TrayMenuWindow | null = null;
   let trayController: TrayController | null = null;
   let shutdownCleanedUp = false;
 
@@ -1567,6 +1667,8 @@ function bootstrap(): void {
 
     trayController?.dispose();
     trayController = null;
+    trayMenuWindow?.dispose();
+    trayMenuWindow = null;
     hotkeyBridge?.dispose();
     hotkeyBridge = null;
     controller?.dispose();
@@ -1673,8 +1775,38 @@ function bootstrap(): void {
     });
     hotkeyBridge.start();
 
+    trayMenuWindow = new TrayMenuWindow({
+      preloadPath: getPreloadScriptPath(),
+      rendererRoot: getRendererRootPath(),
+      createWebPreferences: createSafeWebPreferences,
+    });
+
+    ipcMain.on("tray-menu:action", (_ev, payload: unknown) => {
+      trayMenuWindow?.hide();
+      if (
+        isPlainRecord(payload) &&
+        typeof payload.id === "string" &&
+        payload.id.trim().length > 0
+      ) {
+        trayController?.triggerMenuAction(payload.id.trim());
+      }
+    });
+
+    ipcMain.on("tray-menu:close", () => {
+      trayMenuWindow?.hide();
+    });
+
     trayController = new TrayController({
       store,
+      onOpenCustomMenu: (payload, anchor) => {
+        trayMenuWindow?.show(payload, anchor);
+      },
+      onSyncCustomMenu: (payload) => {
+        trayMenuWindow?.update(payload);
+      },
+      onCloseCustomMenu: () => {
+        trayMenuWindow?.hide();
+      },
       onToggleInput: () => {
         controller?.toggleInputSession();
       },

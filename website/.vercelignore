@@ -1,0 +1,19 @@
+# Exclude intermediate design drafts, scripts, and QA artifacts from Vercel deployment
+design-demos/
+icons/
+logos/
+preview-*.png
+*.md
+video/render-promo.mjs
+video/frames/*.png
+video/frames/kf-s1-ctrl.jpg
+video/frames/kf-s3-mailbox.jpg
+video/frames/kf-s4-obsidian.jpg
+video/frames/kf-s5-brand.jpg
+logos-svg/showcase.html
+logos-svg/showcase-preview.png
+logos-svg/logo-01-double-pulse.svg
+logos-svg/logo-02-serrated-twin.svg
+logos-svg/logo-03-stepper-t.svg
+logos-svg/logo-02-v2-showcase.html
+logos-svg/logo-02-v2-preview.png

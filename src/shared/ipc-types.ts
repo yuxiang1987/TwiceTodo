@@ -5,7 +5,9 @@ import type {
   DraftState,
   MailboxDockAnchor,
   ObsidianSyncConfig,
+  PaperThemeId,
   RollTabId,
+  ThemeId,
   TodoStatus,
   TodoTicket,
 } from "./domain";
@@ -77,6 +79,22 @@ export interface ObsidianPickDirResult {
   readonly vaultDir: string;
 }
 
+export interface TrayMenuRenderItem {
+  readonly id?: string;
+  readonly type: "normal" | "separator" | "checkbox";
+  readonly label?: string;
+  readonly checked?: boolean;
+  readonly enabled?: boolean;
+  readonly danger?: boolean;
+}
+
+export interface TrayMenuPayload {
+  readonly items: TrayMenuRenderItem[];
+  readonly pendingCount: number;
+  readonly theme: ThemeId;
+  readonly paperTheme: PaperThemeId;
+}
+
 /** 1. Renderer -> Main (ipcRenderer.invoke / ipcMain.handle) */
 export interface IpcInvokeMap {
   "store:get-snapshot": {
@@ -110,6 +128,19 @@ export interface IpcInvokeMap {
   "ticket:undo-staging": {
     req: { ticketId: string };
     res: { ok: boolean; restoredDraft?: DraftState };
+  };
+  "ticket:begin-edit": {
+    req: { ticketId: string };
+    res: { ok: true; ticket: TodoTicket } | { ok: false };
+  };
+  "ticket:update": {
+    req: {
+      ticketId: string;
+      markdownText: string;
+      dueAt: number | null;
+      dueLabel: string;
+    };
+    res: { ok: true; ticket: TodoTicket } | { ok: false; reason?: "NOT_FOUND" | "EMPTY_TEXT" };
   };
   "draft:save": {
     req: Partial<DraftState>;
@@ -199,6 +230,8 @@ export interface IpcSendMap {
   "settings:open": undefined;
   "settings:close": undefined;
   "fx:flight-done": { flightId: string };
+  "tray-menu:action": { id: string };
+  "tray-menu:close": undefined;
 }
 
 /** 3. Main -> Renderers 广播事件通道 (webContents.send) */
@@ -211,6 +244,7 @@ export interface IpcEventMap {
     | { type: "show-staging-3s"; ticket: TodoTicket }
     | { type: "show-due-reminder"; ticket: TodoTicket; extraDueCount: number }
     | { type: "toggle-roll" }
+    | { type: "collapse-roll" }
     | { type: "hide-if-unpinned" }
     | {
         type: "set-edge-layout";
@@ -222,6 +256,7 @@ export interface IpcEventMap {
   "ticket:due-alert": { ticket: TodoTicket; extraDueCount: number };
   "fx:play-flight": FlightPayload;
   "hotkey:status-changed": HotkeyStatusSnapshot;
+  "tray-menu:data": TrayMenuPayload;
 }
 
 /** Preload 注入到 window.receiptBridge 的强类型客户端接口 */

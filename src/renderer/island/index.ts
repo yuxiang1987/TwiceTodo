@@ -119,6 +119,9 @@ function applyThemeFromSnapshot(snapshot: AppStateSnapshot): void {
   document.documentElement.dataset.theme = snapshot.settings.theme;
   document.documentElement.dataset.paper =
     snapshot.settings.receiptFormat.paperTheme;
+  document.documentElement.dataset.tornEdge = snapshot.settings.receiptFormat.tornEdge
+    ? "true"
+    : "false";
 }
 
 function applySettingsFromSnapshot(snapshot: AppStateSnapshot): void {
@@ -395,6 +398,7 @@ export function mountIslandWindow(): void {
       draftSaveScheduler.cancel();
       const draftPayload = controller.getDraftPayload();
       const reuseSerial = controller.reuseSerial;
+      const editingTicketId = controller.editingTicketId;
       const sourceBounds = computeTicketSourceBounds();
       if (!bridge) {
         return;
@@ -402,15 +406,22 @@ export function mountIslandWindow(): void {
       submitGen += 1;
       const myGen = submitGen;
       isSubmitting = true;
-      void bridge
-        .invoke("ticket:create", {
-          markdownText: draftPayload.markdownText,
-          dueOffsetMs: draftPayload.dueOffsetMs,
-          dueAt: draftPayload.dueAt,
-          dueLabel: draftPayload.dueLabel,
-          reuseSerial,
-          ...(sourceBounds !== undefined ? { sourceBounds } : {}),
-        })
+      const submitTask = editingTicketId
+        ? bridge.invoke("ticket:update", {
+            ticketId: editingTicketId,
+            markdownText: draftPayload.markdownText,
+            dueAt: draftPayload.dueAt,
+            dueLabel: draftPayload.dueLabel,
+          })
+        : bridge.invoke("ticket:create", {
+            markdownText: draftPayload.markdownText,
+            dueOffsetMs: draftPayload.dueOffsetMs,
+            dueAt: draftPayload.dueAt,
+            dueLabel: draftPayload.dueLabel,
+            reuseSerial,
+            ...(sourceBounds !== undefined ? { sourceBounds } : {}),
+          });
+      void submitTask
         .then((res) => {
           if (res.ok) {
             sfx.tear();
@@ -419,7 +430,9 @@ export function mountIslandWindow(): void {
               controller.resetDraft();
               imeInput.value = "";
               render();
-              bridge.send("session:close", { preserveDraft: false });
+              if (!editingTicketId) {
+                bridge.send("session:close", { preserveDraft: false });
+              }
             }
           } else if (myGen === submitGen) {
             triggerIslandShake();
@@ -458,11 +471,13 @@ export function mountIslandWindow(): void {
       return;
     }
     const parts: string[] = [
-      state.isComposing
-        ? "IME · COMPOSING"
-        : state.isPaperOpen
-          ? "ISLAND · FEEDING"
-          : "ISLAND · STANDBY",
+      state.editingTicketId
+        ? `TwiceTodo · 编辑 ${state.displaySerial}`
+        : state.isComposing
+          ? "TwiceTodo · 组字中"
+          : state.isPaperOpen
+            ? "TwiceTodo · 吐纸中"
+            : "TwiceTodo · 敲字即吐纸",
     ];
     if (lastPhysicalLabel.length > 0) {
       parts.push(`[${lastPhysicalLabel}]`);
@@ -824,7 +839,12 @@ export function mountIslandWindow(): void {
         snapshot.draft.restoredFromTicketId !== null &&
         controller.draftText.length === 0 &&
         !controller.isComposing;
-      const shouldSyncDraft = !controller.sessionOpen || isRestoredUndo;
+      const isEditingSync =
+        typeof snapshot.draft.editingTicketId === "string" &&
+        snapshot.draft.editingTicketId.length > 0 &&
+        snapshot.draft.editingTicketId !== controller.editingTicketId &&
+        !controller.isComposing;
+      const shouldSyncDraft = !controller.sessionOpen || isRestoredUndo || isEditingSync;
       controller.hydrateFromSnapshot(snapshot, { syncDraft: shouldSyncDraft });
       if (shouldSyncDraft) {
         imeInput.value = controller.draftText;

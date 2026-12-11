@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TwiceTodo — Logo Generator SVG 品牌标志提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAFAFA;
+    --card-bg: #FFFFFF;
+    --fg: #1A1A1A;
+    --muted: #666666;
+    --border: rgba(26, 26, 26, 0.1);
+    --logo-color: #1A1A1A;
+    --accent: #f58434;
+    --teal: #34b8a8;
+  }
+  body.theme-dark {
+    --bg: #11101f;
+    --card-bg: #18162b;
+    --fg: #F6F0D6;
+    --muted: #9b95b8;
+    --border: rgba(246, 240, 214, 0.12);
+    --logo-color: #F6F0D6;
+  }
+  body.theme-brand {
+    --bg: #f6f0d6;
+    --card-bg: #fffbe9;
+    --fg: #1e1b3a;
+    --muted: #58527a;
+    --border: rgba(30, 27, 58, 0.16);
+    --logo-color: #1e1b3a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; font-synthesis: none; }
+  body {
+    font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.35s ease, color 0.35s ease;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 64px 28px 88px;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 56px;
+  }
+  .header h1 {
+    font-size: clamp(2.4rem, 1.8rem + 2.4vw, 3.8rem);
+    font-weight: 200;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+  }
+  .tagline {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .mode-bar {
+    display: inline-flex;
+    gap: 8px;
+    padding: 5px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    border-radius: 999px;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .mode-btn.active {
+    background: var(--fg);
+    color: var(--bg);
+    font-weight: 500;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 36px;
+  }
+  .logo-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    padding: 36px 28px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s;
+  }
+  .logo-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--fg);
+  }
+  .logo-stage {
+    width: 196px;
+    height: 196px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 24px;
+    color: var(--logo-color);
+  }
+  .logo-stage svg {
+    width: 128px;
+    height: 128px;
+    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .logo-card:hover .logo-stage svg {
+    transform: scale(1.06);
+  }
+
+  /* 横版 Wordmark 组合预览 */
+  .lockup-strip {
+    width: 100%;
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    color: var(--logo-color);
+  }
+  .lockup-strip svg { width: 28px; height: 28px; flex-shrink: 0; }
+  .lockup-word {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .lockup-cn {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  /* 多尺寸缩放清晰度测试条 */
+  .scale-strip {
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 20px;
+    margin-bottom: 22px;
+    color: var(--logo-color);
+  }
+  .scale-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .scale-item span {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .card-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    text-align: center;
+  }
+  .card-sub {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .card-desc {
+    font-size: 14px;
+    line-height: 1.72;
+    color: var(--muted);
+    margin-bottom: 22px;
+    text-align: left;
+  }
+  .divider-line {
+    width: 36px;
+    height: 1px;
+    background: var(--fg);
+    opacity: 0.25;
+    margin-bottom: 18px;
+    transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .logo-card:hover .divider-line { width: 100%; }
+
+  .dl-svg {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--fg);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .dl-svg:hover { background: var(--fg); color: var(--bg); }
+
+  /* 品牌双色点睛：仅在品牌色模式下给核心锚点染暖橘/青绿 */
+  body.theme-brand .accent-fill { fill: var(--accent) !important; }
+  body.theme-brand .teal-fill { fill: var(--teal) !important; }
+
+  .footer {
+    margin-top: 64px;
+    text-align: center;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <h1>TwiceTodo</h1>
+    <p class="tagline">Pure SVG Vector Logo Exploration · 3 Concepts</p>
+    <div class="mode-bar" role="group" aria-label="配色预览切换">
+      <button type="button" class="mode-btn active" data-theme="">极简纸白（Monochrome）</button>
+      <button type="button" class="mode-btn" data-theme="theme-dark">暗房深色（Dark）</button>
+      <button type="button" class="mode-btn" data-theme="theme-brand">品牌奶油色（Brand）</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- Logo 01 -->
+    <article class="logo-card">
+      <div class="logo-stage">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+          <defs>
+            <mask id="m1">
+              <rect width="100" height="100" fill="white"/>
+              <path d="M 46 58 L 54 66 L 70 48" stroke="black" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </mask>
+          </defs>
+          <rect x="20" y="20" width="44" height="44" rx="11" stroke="currentColor" stroke-width="3.5" opacity="0.34"/>
+          <rect x="34" y="34" width="48" height="48" rx="12" fill="currentColor" mask="url(#m1)"/>
+        </svg>
+      </div>
+      <div class="lockup-strip">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+          <defs><mask id="m1s"><rect width="100" height="100" fill="white"/><path d="M 46 58 L 54 66 L 70 48" stroke="black" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+          <rect x="20" y="20" width="44" height="44" rx="11" stroke="currentColor" stroke-width="4" opacity="0.34"/>
+          <rect x="34" y="34" width="48" height="48" rx="12" fill="currentColor" mask="url(#m1s)"/>
+        </svg>
+        <span class="lockup-word">TwiceTodo</span>
+        <span class="lockup-cn">双击待办</span>
+      </div>
+      <div class="scale-strip">
+        <div class="scale-item"><svg width="36" height="36" viewBox="0 0 100 100" fill="none"><rect x="20" y="20" width="44" height="44" rx="11" stroke="currentColor" stroke-width="4" opacity="0.34"/><rect x="34" y="34" width="48" height="48" rx="12" fill="currentColor" mask="url(#m1)"/></svg><span>36px</span></div>
+        <div class="scale-item"><svg width="24" height="24" viewBox="0 0 100 100" fill="none"><rect x="20" y="20" width="44" height="44" rx="11" stroke="currentColor" stroke-width="4.5" opacity="0.34"/><rect x="34" y="34" width="48" height="48" rx="12" fill="currentColor" mask="url(#m1)"/></svg><span>24px</span></div>
+        <div class="scale-item"><svg width="16" height="16" viewBox="0 0 100 100" fill="none"><rect x="20" y="20" width="44" height="44" rx="11" stroke="currentColor" stroke-width="5" opacity="0.34"/><rect x="34" y="34" width="48" height="48" rx="12" fill="currentColor" mask="url(#m1)"/></svg><span>16px</span></div>
+      </div>
+      <h2 class="card-title">01 · Double Pulse</h2>
+      <h3 class="card-sub">错位双键 × 负空间对勾</h3>
+      <p class="card-desc">两枚错位叠加的圆角键帽直接凝练「双击（Twice）」的物理触发节奏：左上虚影是第一下轻触，右下实心键帽与圆润负空间对勾完成「落定记待办」闭环。极简稳重，16px 仍一眼辨识。</p>
+      <div class="divider-line"></div>
+      <a class="dl-svg" href="./logo-01-double-pulse.svg" download>下载 logo-01.svg</a>
+    </article>
+
+    <!-- Logo 02 -->
+    <article class="logo-card">
+      <div class="logo-stage">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+          <defs>
+            <mask id="m2">
+              <rect width="100" height="100" fill="white"/>
+              <line x1="36" y1="38" x2="64" y2="38" stroke="black" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M 36 53 L 45 62 L 65 44" stroke="black" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            </mask>
+          </defs>
+          <path d="M 27 18 H 73 A 5 5 0 0 1 78 23 V 80 L 69.5 72 L 61 80 L 50 71 L 39 80 L 30.5 72 L 22 80 V 23 A 5 5 0 0 1 27 18 Z" fill="currentColor" mask="url(#m2)"/>
+          <circle class="accent-fill" cx="84" cy="21" r="4.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="lockup-strip">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+          <path d="M 27 18 H 73 A 5 5 0 0 1 78 23 V 80 L 69.5 72 L 61 80 L 50 71 L 39 80 L 30.5 72 L 22 80 V 23 A 5 5 0 0 1 27 18 Z" fill="currentColor" mask="url(#m2)"/>
+          <circle class="accent-fill" cx="84" cy="21" r="4.5" fill="currentColor"/>
+        </svg>
+        <span class="lockup-word">TwiceTodo</span>
+        <span class="lockup-cn">双击待办</span>
+      </div>
+      <div class="scale-strip">
+        <div class="scale-item"><svg width="36" height="36" viewBox="0 0 100 100" fill="none"><path d="M 27 18 H 73 A 5 5 0 0 1 78 23 V 80 L 69.5 72 L 61 80 L 50 71 L 39 80 L 30.5 72 L 22 80 V 23 A 5 5 0 0 1 27 18 Z" fill="currentColor" mask="url(#m2)"/><circle class="accent-fill" cx="84" cy="21" r="4.5" fill="currentColor"/></svg><span>36px</span></div>
+        <div class="scale-item"><svg width="24" height="24" viewBox="0 0 100 100" fill="none"><path d="M 27 18 H 73 A 5 5 0 0 1 78 23 V 80 L 69.5 72 L 61 80 L 50 71 L 39 80 L 30.5 72 L 22 80 V 23 A 5 5 0 0 1 27 18 Z" fill="currentColor" mask="url(#m2)"/><circle class="accent-fill" cx="84" cy="21" r="4.5" fill="currentColor"/></svg><span>24px</span></div>
+        <div class="scale-item"><svg width="16" height="16" viewBox="0 0 100 100" fill="none"><path d="M 27 18 H 73 A 5 5 0 0 1 78 23 V 80 L 69.5 72 L 61 80 L 50 71 L 39 80 L 30.5 72 L 22 80 V 23 A 5 5 0 0 1 27 18 Z" fill="currentColor" mask="url(#m2)"/><circle class="accent-fill" cx="84" cy="21" r="4.5" fill="currentColor"/></svg><span>16px</span></div>
+      </div>
+      <h2 class="card-title">02 · Serrated Twin</h2>
+      <h3 class="card-sub">锯齿小票 × 非对称信号点</h3>
+      <p class="card-desc">以最克制的实心几何锯齿小票为体量，内部用负空间减法刻出一行标题线与对勾，右上角一枚非对称圆点象征灵动岛唤醒信号灯。高度凝练产品独一无二的「热敏小票」识别基因。</p>
+      <div class="divider-line"></div>
+      <a class="dl-svg" href="./logo-02-serrated-twin.svg" download>下载 logo-02.svg</a>
+    </article>
+
+    <!-- Logo 03 -->
+    <article class="logo-card">
+      <div class="logo-stage">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+          <rect x="20" y="21" width="60" height="8" rx="4" fill="currentColor"/>
+          <rect x="20" y="34" width="60" height="8" rx="4" fill="currentColor" opacity="0.38"/>
+          <rect x="44" y="48" width="12" height="32" rx="4" fill="currentColor"/>
+          <circle class="accent-fill" cx="71" cy="74" r="6" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="lockup-strip">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none">
+          <rect x="20" y="21" width="60" height="8" rx="4" fill="currentColor"/>
+          <rect x="20" y="34" width="60" height="8" rx="4" fill="currentColor" opacity="0.38"/>
+          <rect x="44" y="48" width="12" height="32" rx="4" fill="currentColor"/>
+          <circle class="accent-fill" cx="71" cy="74" r="6" fill="currentColor"/>
+        </svg>
+        <span class="lockup-word">TwiceTodo</span>
+        <span class="lockup-cn">双击待办</span>
+      </div>
+      <div class="scale-strip">
+        <div class="scale-item"><svg width="36" height="36" viewBox="0 0 100 100" fill="none"><rect x="20" y="21" width="60" height="8" rx="4" fill="currentColor"/><rect x="20" y="34" width="60" height="8" rx="4" fill="currentColor" opacity="0.38"/><rect x="44" y="48" width="12" height="32" rx="4" fill="currentColor"/><circle class="accent-fill" cx="71" cy="74" r="6" fill="currentColor"/></svg><span>36px</span></div>
+        <div class="scale-item"><svg width="24" height="24" viewBox="0 0 100 100" fill="none"><rect x="20" y="21" width="60" height="8" rx="4" fill="currentColor"/><rect x="20" y="34" width="60" height="8" rx="4" fill="currentColor" opacity="0.38"/><rect x="44" y="48" width="12" height="32" rx="4" fill="currentColor"/><circle class="accent-fill" cx="71" cy="74" r="6" fill="currentColor"/></svg><span>24px</span></div>
+        <div class="scale-item"><svg width="16" height="16" viewBox="0 0 100 100" fill="none"><rect x="20" y="21" width="60" height="8" rx="4" fill="currentColor"/><rect x="20" y="34" width="60" height="8" rx="4" fill="currentColor" opacity="0.38"/><rect x="44" y="48" width="12" height="32" rx="4" fill="currentColor"/><circle class="accent-fill" cx="71" cy="74" r="6" fill="currentColor"/></svg><span>16px</span></div>
+      </div>
+      <h2 class="card-title">03 · Stepper T-Mark</h2>
+      <h3 class="card-sub">双杠灵动岛 × 抽象字母 T</h3>
+      <p class="card-desc">顶部两条平行圆角横杠代表「双击」与顶部灵动岛出纸口，下方垂直纸带构成抽象字母 <strong>T</strong>（TwiceTodo 首字母），右下角独立圆点打破对称制造现代瑞士几何张力，跨主题最耐看。</p>
+      <div class="divider-line"></div>
+      <a class="dl-svg" href="./logo-03-stepper-t.svg" download>下载 logo-03.svg</a>
+    </article>
+  </main>
+
+  <footer class="footer">
+    Generated with logo-generator · Pure SVG Vector · TwiceTodo 2026
+  </footer>
+</div>
+
+<script>
+  document.querySelectorAll(".mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.body.className = btn.dataset.theme || "";
+    });
+  });
+</script>
+</body>
+</html>

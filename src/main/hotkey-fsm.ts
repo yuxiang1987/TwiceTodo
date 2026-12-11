@@ -1,6 +1,7 @@
 // src/main/hotkey-fsm.ts
 
 export type ModifierGroup = "Ctrl" | "Alt" | "Shift";
+export type DoubleTapKey = string;
 
 export type FsmPhase =
   | "IDLE"
@@ -17,12 +18,14 @@ export interface RawKeySignal {
   repeat?: boolean;
 }
 
-export interface DoubleTapFsmOptions {
+export interface DoubleTapFsmOptions<K extends DoubleTapKey = ModifierGroup> {
   /** 两次独立点按间隔最大时间窗（与 PRD/TDD 统一对齐为 450ms） */
   maxGapMs?: number;
   /** 单次点按（按下到抬起）最大允许驻留时长，超过视为长按抑制，默认 250ms */
   maxHoldMs?: number;
-  onTrigger: (mod: ModifierGroup) => void;
+  /** 允许触发双击的键集合；默认仅 Ctrl/Alt/Shift，避免普通打字误触发 */
+  allowedKeys?: Iterable<K>;
+  onTrigger: (key: K) => void;
 }
 
 export const DEFAULT_MAX_GAP_MS = 450;
@@ -35,20 +38,43 @@ export function normalizeModifierCode(code: string): ModifierGroup | null {
   return null;
 }
 
-export class ModifierDoubleTapDetector {
+const DOUBLE_TAP_CODE_SET = new Set<string>(["Tab", "Space", "Enter", "Backspace"]);
+
+/** 将物理键码归一化为双击监听键标识（支持修饰键与常规字母/数字/功能键） */
+export function normalizeDoubleTapKey(code: string): DoubleTapKey | null {
+  const mod = normalizeModifierCode(code);
+  if (mod) return mod;
+  if (code === "MetaLeft" || code === "MetaRight") return "Meta";
+  if (/^Key[A-Z]$/.test(code) || /^Digit[0-9]$/.test(code)) return code;
+  if (DOUBLE_TAP_CODE_SET.has(code)) return code;
+  return null;
+}
+
+export class ModifierDoubleTapDetector<K extends DoubleTapKey = ModifierGroup> {
   private phase: FsmPhase = "IDLE";
-  private targetMod: ModifierGroup | null = null;
+  private targetMod: K | null = null;
   private downAt = 0;
   private firstUpAt = 0;
   private readonly pressedCodes = new Set<string>();
+  private allowedKeys: Set<string>;
   private readonly maxGapMs: number;
   private readonly maxHoldMs: number;
-  private readonly onTrigger: (mod: ModifierGroup) => void;
+  private readonly onTrigger: (key: K) => void;
 
-  constructor(opts: DoubleTapFsmOptions) {
+  constructor(opts: DoubleTapFsmOptions<K>) {
     this.maxGapMs = opts.maxGapMs ?? DEFAULT_MAX_GAP_MS;
     this.maxHoldMs = opts.maxHoldMs ?? DEFAULT_MAX_HOLD_MS;
+    this.allowedKeys = new Set<string>(
+      opts.allowedKeys ?? ["Ctrl", "Alt", "Shift"]
+    );
     this.onTrigger = opts.onTrigger;
+  }
+
+  public setAllowedKeys(keys: Iterable<K>): void {
+    this.allowedKeys = new Set<string>(keys);
+    if (this.targetMod !== null && !this.allowedKeys.has(this.targetMod)) {
+      this.reset();
+    }
   }
 
   public getPhase(): FsmPhase {
@@ -73,7 +99,8 @@ export class ModifierDoubleTapDetector {
   }
 
   public feed(sig: RawKeySignal): void {
-    const mod = normalizeModifierCode(sig.code);
+    const normalized = normalizeDoubleTapKey(sig.code);
+    const mod = (normalized && this.allowedKeys.has(normalized) ? normalized : null) as K | null;
 
     if (sig.type === "keydown") {
       const isAutoRepeat = Boolean(sig.repeat) || this.pressedCodes.has(sig.code);

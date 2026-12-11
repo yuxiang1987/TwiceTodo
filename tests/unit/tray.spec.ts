@@ -416,11 +416,11 @@ describe("TrayController & System Tray Fallback Menu (P1-T06)", () => {
 
     expect(items[0]).toMatchObject({
       type: "normal",
-      label: "立即写一张小票 (双击 Ctrl)",
+      label: "立即写一张小票 (双击 Alt)",
     });
     expect(items[1]).toMatchObject({
       type: "normal",
-      label: "召唤 / 隐藏圆形邮箱 (双击 Shift) · 当前待办: 2",
+      label: "召唤 / 隐藏圆形邮箱 · 当前待办: 2",
     });
     expect(items[2]).toEqual({ type: "separator" });
     expect(items[3]).toMatchObject({
@@ -510,8 +510,8 @@ describe("TrayController & System Tray Fallback Menu (P1-T06)", () => {
     expect(createdTray!.contextMenus).toHaveLength(5);
     expect(menuMock.latest()[5]?.checked).toBe(true);
 
-    // 5. 切换邮箱热键 -> Alt -> Shift
-    store.updateSettings({ mailboxHotkey: "Shift" });
+    // 5. 切换邮箱热键 -> 已关闭 -> DoubleShift
+    store.updateSettings({ mailboxCustomHotkey: "DoubleShift", mailboxHotkey: "Shift" });
     expect(createdTray!.contextMenus).toHaveLength(6);
     expect(menuMock.latest()[1]?.label).toContain("双击 Shift");
 

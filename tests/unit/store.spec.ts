@@ -596,10 +596,53 @@ describe("P0-T02 ReceiptStore 本地持久化、并发单飞队列与领域不�
     expect(store.getSnapshot().ui.stagingQueue).toHaveLength(0);
   });
 
-  it("11. Preload 三套白名单校验（20/14/8 通道）、Object.freeze 冻结与事件清理防泄漏", async () => {
-    expect(ALLOWED_INVOKE.size).toBe(20);
-    expect(ALLOWED_SEND.size).toBe(14);
-    expect(ALLOWED_EVENTS.size).toBe(8);
+  it("10b. 方案 A 编辑小票（beginEditTicket / updateTicketContent / Esc 取消）无损隔离普通草稿且保留原流水号", () => {
+    const stateFile = createTempStateFile();
+    const store = trackStore(new ReceiptStore({ stateFile }));
+    const created = store.createTicket({
+      markdownText: "原内容\n- [ ] 子项 A",
+      dueAt: null,
+      dueLabel: "",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    store.saveDraft({ markdownText: "未发出的普通草稿" });
+
+    // 进入编辑态：回填目标小票，且暂存普通草稿
+    const beginRes = store.beginEditTicket({ ticketId: created.ticket.id });
+    expect(beginRes.ok).toBe(true);
+    expect(store.getSnapshot().draft.editingTicketId).toBe(created.ticket.id);
+    expect(store.getSnapshot().draft.markdownText).toBe("原内容\n- [ ] 子项 A");
+    expect(store.getSnapshot().draft.reuseSerial).toBe(created.ticket.serial);
+
+    // 取消编辑（Esc）：原小票不变，普通草稿完整还原
+    store.closeSession(true);
+    expect(store.getSnapshot().draft.editingTicketId).toBeNull();
+    expect(store.getSnapshot().draft.markdownText).toBe("未发出的普通草稿");
+
+    // 再次进入编辑并保存更新：保留 id/serial/createdAt，原地更新正文与提醒
+    expect(store.beginEditTicket({ ticketId: created.ticket.id }).ok).toBe(true);
+    const updated = store.updateTicketContent({
+      ticketId: created.ticket.id,
+      markdownText: "更新后的内容\n- [x] 子项 A",
+      dueAt: null,
+      dueLabel: "明天 09:30",
+    });
+    expect(updated.ok).toBe(true);
+    if (updated.ok) {
+      expect(updated.ticket.id).toBe(created.ticket.id);
+      expect(updated.ticket.serial).toBe(created.ticket.serial);
+      expect(updated.ticket.markdownText).toBe("更新后的内容\n- [x] 子项 A");
+      expect(updated.ticket.dueLabel).toBe("明天 09:30");
+    }
+    expect(store.getSnapshot().draft.markdownText).toBe("未发出的普通草稿");
+  });
+
+  it("11. Preload 三套白名单校验（22/16/9 通道）、Object.freeze 冻结与事件清理防泄漏", async () => {
+    expect(ALLOWED_INVOKE.size).toBe(22);
+    expect(ALLOWED_SEND.size).toBe(16);
+    expect(ALLOWED_EVENTS.size).toBe(9);
 
     const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
     const invokeSpy = vi.fn(async (channel: string, payload: unknown) => ({ channel, payload }));

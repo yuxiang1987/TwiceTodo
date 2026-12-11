@@ -444,11 +444,15 @@ describe("P0-T03 WindowManager 五透明置顶窗口编排与收起看门狗", (
       }
       // 始终使用 setBounds
       expect(win.setBoundsCalls.length).toBeGreaterThanOrEqual(1);
-      // 层级正确
-      expect(win.setAlwaysOnTopCalls[0]).toEqual({
-        flag: true,
-        level: WINDOW_SPECS[id].alwaysOnTopLevel,
-      });
+      // 层级正确：设置中心取消强制置顶，其余四窗保持对应 alwaysOnTopLevel
+      if (WINDOW_SPECS[id].alwaysOnTop === false) {
+        expect(win.setAlwaysOnTopCalls[0]).toEqual({ flag: false });
+      } else {
+        expect(win.setAlwaysOnTopCalls[0]).toEqual({
+          flag: true,
+          level: WINDOW_SPECS[id].alwaysOnTopLevel,
+        });
+      }
     }
 
     mgr.dispose();
@@ -2095,6 +2099,21 @@ describe("Spotlight 方案 A：灵动岛失焦自动收起双舱并保留草稿"
       ipc.emit("mailbox:set-roll-open", { open: true });
       vi.advanceTimersByTime(2000);
       expect(mb.isVisible()).toBe(true);
+
+      // 展开历史长卷后再次双击热键 -> 收起长卷并 400ms 后隐藏圆形邮箱
+      expect(controller.toggleInputSession()).toBe(false);
+      expect(store.isRollOpen()).toBe(false);
+      vi.advanceTimersByTime(400);
+      expect(mb.isVisible()).toBe(false);
+
+      // 展开设置窗期间双击热键 -> 关闭设置并隐藏圆形邮箱
+      expect(controller.toggleInputSession()).toBe(true);
+      controller.openSettings();
+      expect(store.isSettingsOpen()).toBe(true);
+      expect(controller.toggleInputSession()).toBe(false);
+      expect(store.isSettingsOpen()).toBe(false);
+      vi.advanceTimersByTime(400);
+      expect(mb.isVisible()).toBe(false);
     } finally {
       controller.dispose();
       mgr.dispose();

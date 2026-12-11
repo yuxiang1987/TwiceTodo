@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TwiceTodo 产品 Logo · 三方向对比板</title>
+<style>
+  :root {
+    --bg: #f3efe4;
+    --card: #fffdf7;
+    --ink: #1e1b3a;
+    --muted: #595478;
+    --line: #d6ceb6;
+    --orange: #f58434;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 40px 28px 64px;
+    line-height: 1.65;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+  .sub { font-size: 15px; color: var(--muted); margin-bottom: 32px; }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .card {
+    background: var(--card);
+    border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+    gap: 28px;
+    align-items: center;
+  }
+  .logo-frame {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: 1.5px solid var(--line);
+    display: block;
+  }
+  .tag {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--orange);
+    display: block;
+    margin-bottom: 4px;
+  }
+  h2 { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
+  p { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+  .usage {
+    font-size: 13px;
+    background: #ece6d4;
+    border: 1px solid var(--line);
+    padding: 10px 12px;
+    color: var(--ink);
+  }
+  @media (max-width: 820px) { .card { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>TwiceTodo（双击待办）产品 Logo · 三方向对比</h1>
+  <p class="sub">横版图形标 + 字标组合，适用于官网导航栏、产品宣传视频片头/片尾、GitHub README 头图与社交分享卡片。选定后可进一步抠纯透明底（SVG / 透明 PNG）并同步进入视频制作。</p>
+  <div class="stack">
+    <article class="card">
+      <img class="logo-frame" src="./logo-option-1-retro-pixel.png" alt="Logo 方案 1：90s 复古像素徽标组合">
+      <div>
+        <span class="tag">LOGO 01 · 90s 复古像素徽标</span>
+        <h2>像素小票标 + 硬朗字标</h2>
+        <p>左侧是带 Win95 紫硬切偏移、青绿对勾与暖橘点缀的像素锯齿小票徽标，右侧配粗几何无衬线 <strong>TwiceTodo</strong> 字标，和软件本身的 90s 复古像素 OS 气质 100% 统一。</p>
+        <div class="usage">最配：官网方向 3（90s 复古工坊）或方向 1（工业微仪器）</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img class="logo-frame" src="./logo-option-2-modern-geometric.png" alt="Logo 方案 2：现代极简双票几何标组合">
+      <div>
+        <span class="tag">LOGO 02 · 现代极简双叠符号</span>
+        <h2>双叠锯齿票标 + 精密无衬线</h2>
+        <p>两张错位叠放的锯齿小票/键帽几何图形直接隐喻「Twice（双击）」，搭配信号暖橘与青绿对勾负空间，右侧是克制利落的现代几何字标，达到 Linear / Raycast 同级国际效率工具质感。</p>
+        <div class="usage">最配：全风格通吃（尤其方向 1 / 方向 2 暗房心流剧场）</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <img class="logo-frame" src="./logo-option-3-typographic-wordmark.png" alt="Logo 方案 3：锯齿小票字体一体化 Wordmark">
+      <div>
+        <span class="tag">LOGO 03 · 字体即图形 Wordmark</span>
+        <h2>TwiceTodo 锯齿撕口字标</h2>
+        <p>把字标本身做成视觉主角：高辨识度粗几何 <strong>TwiceTodo</strong> 尾端自然衔接青绿勾选方框与暖橘锯齿撕口线，横向延展极度干练，放在官网顶栏和视频片尾大字非常高级。</p>
+        <div class="usage">最配：方向 1（工业微仪器）与宣传视频片尾定版</div>
+      </div>
+    </article>
+  </div>
+</div>
+</body>
+</html>
