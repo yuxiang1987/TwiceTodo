@@ -768,11 +768,11 @@
     }
 
     // 按钮点击粒子火花（每次确定/完成点击都有爽脆粒子炸开！）
-    drawParticlesBurst(1210, 685, seg(t, 6.562, 7.12), "255, 125, 68", 16); // 撕票投递
+    drawParticlesBurst(1210, 668, seg(t, 6.562, 7.12), "255, 125, 68", 16); // 撕票投递
     drawParticlesBurst(628, 520, seg(t, 8.20, 8.62), "255, 120, 65", 10);  // 周一
     drawParticlesBurst(852, 520, seg(t, 8.67, 9.09), "255, 120, 65", 10);  // 周三
     drawParticlesBurst(1076, 520, seg(t, 9.14, 9.56), "255, 120, 65", 10); // 周五
-    drawParticlesBurst(1090, 678, seg(t, 9.844, 10.42), "56, 200, 255", 18); // 确定循环
+    drawParticlesBurst(1090, 658, seg(t, 9.844, 10.42), "56, 200, 255", 18); // 确定循环
     drawParticlesBurst(1348, 290, seg(t, 12.656, 13.28), "52, 211, 153", 18); // 完成滚期
   }
 
@@ -948,8 +948,8 @@
 
       if (t >= 5.80 && t <= 6.95) {
         const cp = easeOutExpo(seg(t, 5.80, 6.46));
-        setCursor(lerp(1520, 1210, cp), lerp(880, 685, cp), clamp(seg(t, 5.80, 5.98)) * (1 - seg(t, 6.76, 6.95)), t >= 6.54 && t <= 6.68 ? 0.84 : 1);
-        if (t >= 6.562) setClickRing(1210, 685, seg(t, 6.562, 6.92), "#ff7a4d");
+        setCursor(lerp(1520, 1210, cp), lerp(880, 668, cp), clamp(seg(t, 5.80, 5.98)) * (1 - seg(t, 6.76, 6.95)), t >= 6.54 && t <= 6.68 ? 0.84 : 1);
+        if (t >= 6.562) setClickRing(1210, 668, seg(t, 6.562, 6.92), "#ff7a4d");
       }
     }
 
@@ -1006,13 +1006,13 @@
           cx = lerp(852, 1076, p); cy = 520;
         } else {
           const p = easeOutExpo(seg(t, 9.24, 9.82));
-          cx = lerp(1076, 1090, p); cy = lerp(520, 678, p);
+          cx = lerp(1076, 1090, p); cy = lerp(520, 658, p);
         }
         setCursor(cx, cy, clamp(seg(t, 7.80, 7.95)) * (1 - seg(t, 10.20, 10.40)));
         if (t >= 8.20 && t < 8.55) setClickRing(628, 520, seg(t, 8.20, 8.55), "#ff7a4d");
         else if (t >= 8.67 && t < 9.02) setClickRing(852, 520, seg(t, 8.67, 9.02), "#ff7a4d");
         else if (t >= 9.14 && t < 9.49) setClickRing(1076, 520, seg(t, 9.14, 9.49), "#ff7a4d");
-        else if (t >= 9.844 && t < 10.25) setClickRing(1090, 678, seg(t, 9.844, 10.25), "#38bdf8");
+        else if (t >= 9.844 && t < 10.25) setClickRing(1090, 658, seg(t, 9.844, 10.25), "#38bdf8");
       }
     }
 
