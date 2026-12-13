@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TwiceTodo · Logo C 双柱瞳 SVG 表情生成器</title>
+<style>
+  @property --g { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  :root {
+    --bg: #080a10;
+    --panel: rgba(17, 20, 29, 0.86);
+    --border: rgba(255, 255, 255, 0.09);
+    --text-1: #f8fafc;
+    --text-2: #94a3b8;
+    --text-3: #64748b;
+    --accent: #ff5b2e;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(880px 460px at 15% 0%, rgba(255, 91, 46, 0.11), transparent 60%),
+      radial-gradient(820px 460px at 88% 100%, rgba(56, 189, 248, 0.11), transparent 60%),
+      var(--bg);
+    color: var(--text-1); font-family: var(--font);
+    padding: 34px 44px 48px; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  h1 { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; }
+  .sub { font-size: 13px; color: var(--text-2); margin-top: 5px; }
+  .head-ops { display: flex; gap: 8px; }
+  .btn {
+    height: 34px; padding: 0 14px; border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06);
+    color: #e2e8f0; font-size: 12.5px; font-weight: 550; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { background: rgba(255,255,255,0.13); color: #fff; }
+  .btn.primary {
+    border: none; background: linear-gradient(135deg, #ff7a4d, #ff5b2e); color: #fff;
+    box-shadow: 0 4px 16px rgba(255, 91, 46, 0.35);
+  }
+
+  /* Main layout: Left 8-expression gallery, Right live SVG generator & preview */
+  .main { display: grid; grid-template-columns: 1.55fr 1fr; gap: 22px; align-items: start; }
+
+  .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .exp-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px 12px 13px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .exp-card:hover { border-color: rgba(255,255,255,0.22); transform: translateY(-2px); }
+  .exp-card.active {
+    border-color: rgba(255, 91, 46, 0.65);
+    background: rgba(255, 91, 46, 0.08);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  }
+  .exp-card svg { width: 78px; height: 78px; }
+  .exp-name { font-size: 13px; font-weight: 600; color: #f1f5f9; }
+  .exp-desc { font-size: 11px; color: var(--text-3); text-align: center; line-height: 1.4; }
+
+  /* Right Inspector / Live SVG Generator */
+  .studio {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .preview-box {
+    height: 176px; border-radius: 14px;
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.05), rgba(0,0,0,0.42));
+    border: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: center; gap: 28px;
+  }
+  .preview-box svg { width: 120px; height: 120px; filter: drop-shadow(0 14px 28px rgba(0,0,0,0.65)); }
+
+  /* Live capsule mockup with chosen expression */
+  .cap-frame {
+    padding: 1.3px; border-radius: 14px;
+    background: conic-gradient(from var(--g), #ff6b3d, #fbbf24, #38bdf8, #a78bfa, #ff6b3d);
+    animation: spinG 5s linear infinite;
+  }
+  @keyframes spinG { from { --g: 0deg; } to { --g: 360deg; } }
+  .cap-inner {
+    height: 44px; border-radius: 12.8px; background: #0d1018;
+    padding: 0 13px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .cap-left { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #e2e8f0; }
+  .cap-badge { font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: #fff; }
+
+  .controls { display: flex; flex-direction: column; gap: 11px; }
+  .ctrl-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-2); }
+  .ctrl-row input[type="range"] { width: 150px; accent-color: var(--accent); }
+  .pill-toggle {
+    display: inline-flex; background: rgba(255,255,255,0.06); padding: 3px; border-radius: 8px; gap: 3px;
+  }
+  .pill-toggle button {
+    border: none; background: transparent; color: var(--text-2); font-size: 11.5px;
+    padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  }
+  .pill-toggle button.active { background: rgba(255,255,255,0.14); color: #fff; font-weight: 600; }
+  .toast { font-size: 12px; color: #34d399; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>TwiceTodo · Logo C「双柱瞳」SVG 表情生成器</h1>
+      <div class="sub">左白右橙纯几何双柱瞳，8 种产品交互表情全部参数化 SVG 生成，可实时调参并一键导出标准 .svg</div>
+    </div>
+    <div class="head-ops">
+      <button class="btn" id="btnCopy">复制当前 SVG</button>
+      <button class="btn primary" id="btnDownload">下载当前 .svg</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="gallery" id="gallery"></div>
+
+    <div class="studio">
+      <div class="preview-box" id="bigPreview"></div>
+
+      <div class="cap-frame">
+        <div class="cap-inner">
+          <div class="cap-left">
+            <span id="miniEye"></span>
+            <span id="capText">待机 · 双击 Alt 记录灵感…</span>
+          </div>
+          <span class="cap-badge">3</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl-row">
+          <span>图标外框</span>
+          <div class="pill-toggle">
+            <button class="active" id="frOn" onclick="setFrame(true)">黑镜底框</button>
+            <button id="frOff" onclick="setFrame(false)">纯双瞳无框</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <span>右眼主色</span>
+          <div class="pill-toggle">
+            <button class="active" onclick="setAccent('#ff5b2e','#ff8052',this)">信号橙</button>
+            <button onclick="setAccent('#38bdf8','#7dd3fc',this)">冰川青</button>
+            <button onclick="setAccent('#34d399','#6ee7b7',this)">极光绿</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <span>发光强度</span>
+          <input type="range" id="glowRange" min="0" max="8" step="0.5" value="4" oninput="renderStudio()" />
+        </div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const EXPRESSIONS = [
+    { key: 'idle', name: '待机 · 凝视', desc: '默认图标 / 唤出', cap: '双击 Alt 随时记录…',
+      eyes: (c) => `<rect x="35" y="34" width="16" height="52" rx="8" fill="#ffffff"/><rect x="69" y="34" width="16" height="52" rx="8" fill="url(#${c})" filter="url(#glow-${c})"/>` },
+    { key: 'typing', name: '敲字 · 专注', desc: '打字时视线微倾', cap: '正在记录热敏小票…',
+      eyes: (c) => `<rect x="38" y="40" width="15" height="44" rx="7.5" fill="#ffffff" transform="rotate(-5 45.5 62)"/><rect x="71" y="42" width="15" height="40" rx="7.5" fill="url(#${c})" filter="url(#glow-${c})" transform="rotate(-5 78.5 62)"/>` },
+    { key: 'happy', name: '开心 · 完成', desc: '撕票入库 / 勾选', cap: '已撕票入库并同步！',
+      eyes: (c) => `<path d="M 31 66 Q 43 44 55 66" stroke="#ffffff" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M 65 66 Q 77 44 89 66" stroke="url(#${c})" stroke-width="12" stroke-linecap="round" fill="none" filter="url(#glow-${c})"/>` },
+    { key: 'due', name: '提醒 · 警觉', desc: '定时待办到期', cap: '21:30 评审改版稿到期！',
+      eyes: (c) => `<rect x="34" y="28" width="17" height="44" rx="8.5" fill="#ffffff"/><circle cx="42.5" cy="84" r="7.5" fill="#ffffff"/><rect x="69" y="28" width="17" height="44" rx="8.5" fill="url(#${c})" filter="url(#glow-${c})"/><circle cx="77.5" cy="84" r="7.5" fill="url(#${c})" filter="url(#glow-${c})"/>` },
+    { key: 'wink', name: '眨眼 · 彩蛋', desc: '周期眨眼交互', cap: 'Hey，今天也很高效',
+      eyes: (c) => `<rect x="35" y="34" width="16" height="52" rx="8" fill="#ffffff"/><path d="M 66 64 Q 77 48 88 64" stroke="url(#${c})" stroke-width="11.5" stroke-linecap="round" fill="none" filter="url(#glow-${c})"/>` },
+    { key: 'thinking', name: '同步 · 思考', desc: '写入 Obsidian 中', cap: '正在同步至 Obsidian…',
+      eyes: (c) => `<rect x="35" y="32" width="16" height="54" rx="8" fill="#ffffff"/><rect x="69" y="46" width="16" height="32" rx="8" fill="url(#${c})" filter="url(#glow-${c})"/>` },
+    { key: 'surprised', name: '灵感 · 闪现', desc: '瞬间点亮状态', cap: '捕捉到一条新灵感！',
+      eyes: (c) => `<rect x="32" y="32" width="22" height="56" rx="11" fill="#ffffff"/><rect x="66" y="32" width="22" height="56" rx="11" fill="url(#${c})" filter="url(#glow-${c})"/>` },
+    { key: 'sleep', name: '休眠 · 免打扰', desc: '全部完成 / 静音', cap: '今日待办已清空 · 休息中',
+      eyes: (c) => `<rect x="30" y="56" width="24" height="10" rx="5" fill="#ffffff" opacity="0.72"/><rect x="66" y="56" width="24" height="10" rx="5" fill="url(#${c})" opacity="0.82"/>` }
+  ];
+
+  let curKey = 'idle';
+  let withFrame = true;
+  let accentBot = '#ff5b2e', accentTop = '#ff8052';
+
+  function makeSvg(exp, idSuffix, frame, blur) {
+    const bg = frame ? `<rect x="6" y="6" width="108" height="108" rx="28" fill="url(#bg-${idSuffix})" stroke="rgba(255,255,255,0.11)" stroke-width="2"/>` : '';
+    return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <linearGradient id="bg-${idSuffix}" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#151821"/><stop offset="100%" stop-color="#090a0e"/>
+    </linearGradient>
+    <linearGradient id="${idSuffix}" x1="77" y1="28" x2="77" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="${accentTop}"/><stop offset="100%" stop-color="${accentBot}"/>
+    </linearGradient>
+    <filter id="glow-${idSuffix}" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="${blur}" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  ${bg}${exp.eyes(idSuffix)}
+</svg>`;
+  }
+
+  function renderGallery() {
+    const g = document.getElementById('gallery');
+    g.innerHTML = '';
+    EXPRESSIONS.forEach(exp => {
+      const card = document.createElement('div');
+      card.className = 'exp-card' + (exp.key === curKey ? ' active' : '');
+      card.innerHTML = `${makeSvg(exp, 'g-' + exp.key, true, 3.5)}<div class="exp-name">${exp.name}</div><div class="exp-desc">${exp.desc}</div>`;
+      card.onclick = () => { curKey = exp.key; renderGallery(); renderStudio(); };
+      g.appendChild(card);
+    });
+  }
+
+  function renderStudio() {
+    const exp = EXPRESSIONS.find(e => e.key === curKey);
+    const blur = document.getElementById('glowRange').value;
+    document.getElementById('bigPreview').innerHTML = makeSvg(exp, 'main', withFrame, blur);
+    const mini = document.getElementById('miniEye');
+    mini.innerHTML = makeSvg(exp, 'mini', false, Math.min(blur, 3));
+    mini.querySelector('svg').style.width = '24px';
+    mini.querySelector('svg').style.height = '24px';
+    mini.querySelector('svg').style.display = 'block';
+    document.getElementById('capText').textContent = exp.cap;
+  }
+
+  function setFrame(v) {
+    withFrame = v;
+    document.getElementById('frOn').classList.toggle('active', v);
+    document.getElementById('frOff').classList.toggle('active', !v);
+    renderStudio();
+  }
+  function setAccent(bot, top, el) {
+    accentBot = bot; accentTop = top;
+    el.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    renderGallery(); renderStudio();
+  }
+
+  document.getElementById('btnCopy').onclick = async () => {
+    const exp = EXPRESSIONS.find(e => e.key === curKey);
+    const svg = makeSvg(exp, 'export', withFrame, document.getElementById('glowRange').value);
+    await navigator.clipboard.writeText(svg);
+    document.getElementById('toast').textContent = `已复制「${exp.name}」的纯 SVG 代码`;
+  };
+  document.getElementById('btnDownload').onclick = () => {
+    const exp = EXPRESSIONS.find(e => e.key === curKey);
+    const svg = makeSvg(exp, 'export', withFrame, document.getElementById('glowRange').value);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    a.download = `twicetodo-logo-c-${exp.key}.svg`;
+    a.click();
+    document.getElementById('toast').textContent = `已下载 twicetodo-logo-c-${exp.key}.svg`;
+  };
+
+  renderGallery();
+  renderStudio();
+</script>
+</body>
+</html>

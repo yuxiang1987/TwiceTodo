@@ -666,7 +666,7 @@ export class TrayController {
       {
         id: "quit",
         type: "normal",
-        label: "退出灵动小票待办",
+        label: "退出 TwiceTodo",
         click: () => {
           this.requestQuit();
         },

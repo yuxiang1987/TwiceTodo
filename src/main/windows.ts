@@ -114,8 +114,8 @@ export const DEFAULT_MAILBOX_DOCK: MailboxDockAnchor = {
 export const WINDOW_SPECS: Readonly<Record<WindowId, WindowSpec>> = Object.freeze({
   island: Object.freeze({
     id: "island",
-    width: 380,
-    height: 700,
+    width: 480,
+    height: 720,
     focusable: true,
     acceptFirstMouse: false,
     alwaysOnTopLevel: "floating",
@@ -150,8 +150,8 @@ export const WINDOW_SPECS: Readonly<Record<WindowId, WindowSpec>> = Object.freez
   }),
   settings: Object.freeze({
     id: "settings",
-    width: 720,
-    height: 580,
+    width: 480,
+    height: 600,
     focusable: true,
     acceptFirstMouse: false,
     alwaysOnTop: false,
@@ -1023,6 +1023,23 @@ export class WindowManager {
   }
 
   /**
+   * 到期提醒实时活动态：静默置顶唤出顶部单灵动岛而不强抢前台焦点
+   */
+  public showIslandForDueAlert(targetDisplay?: DisplayLike): ManagedWindow {
+    this.cancelCollapse("island");
+    const display = targetDisplay ?? resolveActiveDisplay(this.screenApi);
+    const win = this.ensureWindow("island", display);
+    const bounds = this.computeBoundsFor("island", display);
+    win.setBounds(bounds);
+    win.setIgnoreMouseEvents(true, { forward: true });
+    this.lastMouseIgnore.set("island", { ignore: true, forward: true });
+    win.showInactive();
+    win.setAlwaysOnTop(true, "screen-saver");
+    win.moveTop?.();
+    return win;
+  }
+
+  /**
    * 立即隐身圆形邮箱并恢复待机全穿透（setIgnoreMouseEvents(true, { forward: false })）
    */
   public hideMailbox(): void {
@@ -1232,6 +1249,12 @@ export class WindowManager {
     this.islandSessionActive = false;
     this.clearIslandBlurTimer();
     this.clearAllFxFlightTimers();
+  }
+
+  /** 取消在途的灵动岛失焦自动收起定时器（例如收件箱连续删除期间防止误关） */
+  public cancelIslandBlurClose(): void {
+    this.clearIslandBlurTimer();
+    this.lastSessionOpenedAt = this.now();
   }
 
   private clearIslandBlurTimer(): void {

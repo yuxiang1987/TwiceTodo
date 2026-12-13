@@ -3,1118 +3,770 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>双击待办 TwiceTodo — 不用打开软件，双击 Alt 即刻记待办</title>
-<meta name="description" content="双击待办（TwiceTodo）是一款平时 100% 隐身桌面、敲击即吐 Markdown 热敏小票、支持 4 套 WebAudio 机械键音与 Obsidian 自动分区同步的桌面待办工具。">
+<title>TwiceTodo 双击待办 v1.0.0 — 不用打开软件，双击 Alt 即刻记待办</title>
+<meta name="description" content="TwiceTodo（双击待办）v1.0.0 正式稳定版：平时 100% 隐身桌面零遮挡，双击 Alt 唤出黑曜石液态流光灵动岛，敲字即吐 Markdown 小票，支持每日 NO.001 归零、每周循环提醒自动滚期、霞鹜文楷全端离线字体与 Obsidian 自动同步。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="双击待办 TwiceTodo — 不用打开软件，双击 Alt 即刻记待办">
-<meta property="og:description" content="平时 100% 隐身桌面，敲击即吐 Markdown 热敏小票，支持 4 套 WebAudio 机械键音、连续长卷与 Obsidian 自动同步。">
+<meta property="og:title" content="TwiceTodo 双击待办 v1.0.0 — 不用打开软件，双击 Alt 即刻记待办">
+<meta property="og:description" content="平时 100% 隐身桌面零遮挡，双击 Alt 唤出黑曜石流光灵动岛，支持 Markdown 小票、每周循环提醒、霞鹜文楷与 Obsidian 自动同步。">
 <meta property="og:image" content="/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="双击待办 TwiceTodo — 不用打开软件，双击 Alt 即刻记待办">
-<meta name="twitter:description" content="平时 100% 隐身桌面，敲击即吐 Markdown 热敏小票，支持 4 套 WebAudio 机械键音与 Obsidian 自动同步。">
+<meta name="twitter:title" content="TwiceTodo 双击待办 v1.0.0 — 不用打开软件，双击 Alt 即刻记待办">
+<meta name="twitter:description" content="平时 100% 隐身桌面零遮挡，双击 Alt 唤出黑曜石流光灵动岛，支持 Markdown 小票、每周循环提醒、霞鹜文楷与 Obsidian 自动同步。">
 <meta name="twitter:image" content="/og-image.jpg">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z' fill='%231e1b3a'/%3E%3Crect x='31' y='29' width='24' height='5' rx='2.5' fill='%23fffbe9'/%3E%3Crect x='31' y='38' width='15' height='4.5' rx='2.25' fill='%23fffbe9' opacity='0.45'/%3E%3Cpath d='M 32 54 L 42 63.5 L 64 43' stroke='%2334b8a8' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='83' cy='20' r='6' fill='%23f58434'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="./assets/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    /* 色彩推导：采样自 tokens.css 90s 米灰机壳(#e3dcc2)、奶油热敏纸(#fffbe9)、墨紫(#1e1b3a)、信号暖橘(#f58434)与青绿状态灯(#34b8a8) */
-    --surface: #ece6d4;
-    --surface-panel: #e3dcc2;
-    --surface-raised: #f5f0e1;
-    --paper: #fffbe9;
-    --ink: #1e1b3a;
-    --ink-muted: #4b476b;
-    --rule: #c5bda0;
-    --rule-strong: #1e1b3a;
-    --orange: #d65f14;
-    --orange-bright: #f58434;
-    --teal: #1d8a7e;
-    --teal-led: #34b8a8;
-    --purple: #6352ab;
-    --red-stamp: #c93232;
+  @property --a {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 20deg;
+  }
+  @keyframes spinRing {
+    to { --a: 380deg; }
+  }
+  @keyframes flipWord {
+    0% { opacity: 0; transform: rotateX(-86deg) translateY(3px); }
+    60% { opacity: 1; transform: rotateX(10deg) translateY(-0.5px); }
+    100% { opacity: 1; transform: rotateX(0deg) translateY(0); }
+  }
+  @keyframes caretBlink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
 
-    --font-display: "Archivo", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  :root {
+    --bg: #050609;
+    --bg-card: #0c101a;
+    --bg-inner: #121622;
+    --border: rgba(255, 255, 255, 0.10);
+    --ink: #f8fafc;
+    --ink-muted: #94a3b8;
+    --ink-dim: #64748b;
+    --orange: #ff5b2e;
+    --orange-hi: #ff7a4d;
+    --cyan: #38bdf8;
+    --cyan-hi: #7dd3fc;
+    --green: #34d399;
+    --font-ui: "LXGW WenKai Screen", "Inter", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; font-synthesis: none; }
+  html { scroll-behavior: smooth; }
   body {
-    background: var(--surface);
+    background: var(--bg);
     color: var(--ink);
-    font-family: var(--font-body);
-    font-size: 16px;
+    font-family: var(--font-ui);
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
 
-  /* 顶部精密仪器铭牌栏 */
-  .topbar {
+  /* 顶部环境氛围光 */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 68% 42% at 50% -6%, rgba(255, 91, 46, 0.16), transparent 68%),
+      radial-gradient(ellipse 52% 38% at 84% 18%, rgba(56, 189, 248, 0.12), transparent 65%),
+      radial-gradient(ellipse 46% 36% at 12% 62%, rgba(129, 140, 248, 0.08), transparent 65%);
+  }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ── 导航栏 ── */
+  .nav {
     position: sticky;
     top: 0;
-    z-index: 40;
-    background: rgba(236, 230, 212, 0.94);
-    backdrop-filter: blur(8px);
-    border-bottom: 1.5px solid var(--rule-strong);
+    z-index: 50;
+    background: rgba(5, 6, 9, 0.78);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
-  .topbar-inner {
-    max-width: 1280px;
+  .nav-inner {
+    max-width: 1180px;
     margin: 0 auto;
-    padding: 0 28px;
-    height: 66px;
+    padding: 0 24px;
+    height: 68px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
   }
-  .brand-plate {
-    display: flex;
+  .brand {
+    display: inline-flex;
     align-items: center;
     gap: 11px;
     text-decoration: none;
     color: var(--ink);
   }
-  .brand-logo-svg {
-    width: 36px;
-    height: 36px;
-    flex-shrink: 0;
+  .brand img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
     display: block;
   }
-  .brand-name {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 19px;
-    letter-spacing: -0.025em;
+  .brand-text {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 8px;
   }
-  .brand-cn {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink-muted);
+  .ver-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: rgba(255, 91, 46, 0.16);
+    border: 1px solid rgba(255, 91, 46, 0.42);
+    color: #ff9270;
   }
   .nav-links {
     display: flex;
     align-items: center;
-    gap: 28px;
+    gap: 26px;
   }
   .nav-links a {
-    text-decoration: none;
     color: var(--ink-muted);
+    text-decoration: none;
     font-size: 14px;
     font-weight: 500;
-    padding: 8px 0;
-    transition: color 0.15s;
+    transition: color 150ms ease;
   }
-  .nav-links a:hover { color: var(--ink); }
-  .nav-dl {
+  .nav-links a:hover { color: #ffffff; }
+  .nav-cta {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: var(--ink);
-    color: var(--paper);
+    padding: 9px 18px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, var(--orange-hi), var(--orange));
+    color: #ffffff;
     text-decoration: none;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 500;
-    padding: 10px 18px;
-    min-height: 44px;
-    border: 1.5px solid var(--ink);
-    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    font-size: 13.5px;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(255, 91, 46, 0.32);
+    transition: filter 150ms ease, transform 120ms ease;
   }
-  .nav-dl:hover { background: var(--orange); border-color: var(--orange); }
-  .nav-dl:active { transform: translateY(1px); }
+  .nav-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
-  .wrap {
-    max-width: 1280px;
-    width: 100%;
-    margin: 0 auto;
-    padding: 0 28px;
+  /* ── 液态流光环通用容器 ── */
+  .glow-ring {
+    padding: 1.5px;
+    border-radius: 26px;
+    background: conic-gradient(
+      from var(--a),
+      rgba(56, 189, 248, 0.92),
+      rgba(129, 140, 248, 0.82),
+      rgba(255, 91, 46, 0.94),
+      rgba(56, 189, 248, 0.92)
+    );
+    animation: spinRing 6s linear infinite;
   }
-  .hero-left, .hero-right, .pipe-cell, .audio-deck > *, .obsidian-grid > *, .spec-dl-grid > *, .dl-panel {
-    min-width: 0;
-  }
-  .bench-chassis, .code-sheet, .monitor-chassis, .dl-panel {
-    max-width: 100%;
-  }
-  .section-band {
-    border-bottom: 1.5px solid var(--rule-strong);
+  .glow-inner {
+    background: #080a10;
+    border-radius: 24.5px;
+    overflow: hidden;
   }
 
-  /* 首屏：7:5 非对称仪器工作台 */
+  /* ── Hero 区域 ── */
+  .hero {
+    padding: 76px 0 64px;
+  }
   .hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.98fr);
-    min-height: 690px;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 48px;
+    align-items: center;
   }
-  .hero-left {
-    padding: 52px 44px 48px 0;
-    border-right: 1.5px solid var(--rule-strong);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 28px;
-  }
-  .spec-strip {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .led-dot {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    background: var(--teal-led);
-    border: 1px solid var(--ink);
-    margin-right: 6px;
-    vertical-align: middle;
-  }
-  h1 {
-    font-family: var(--font-display);
-    font-size: clamp(2.4rem, 1.5rem + 2.6vw, 3.85rem);
-    font-weight: 800;
-    line-height: 1.16;
-    letter-spacing: -0.025em;
-    text-wrap: balance;
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border-radius: 99px;
+    background: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.30);
+    color: var(--cyan-hi);
+    font-size: 12.5px;
+    font-weight: 600;
     margin-bottom: 20px;
   }
+  .kicker i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+  }
+  h1 {
+    font-size: clamp(2.25rem, 1.4rem + 2.4vw, 3.45rem);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+    margin-bottom: 20px;
+  }
+  h1 .accent {
+    background: linear-gradient(120deg, #ff8a5c 0%, #ff5b2e 48%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
   .hero-sub {
-    font-size: 17px;
+    font-size: 16.5px;
     color: var(--ink-muted);
-    max-width: 30.5em;
-    text-wrap: pretty;
-    line-height: 1.72;
+    max-width: 520px;
+    margin-bottom: 30px;
+    line-height: 1.75;
   }
   .hero-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 14px;
-    margin-top: 28px;
+    margin-bottom: 28px;
   }
   .btn-primary {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     gap: 10px;
-    background: var(--orange);
+    padding: 14px 28px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, var(--orange-hi), var(--orange));
     color: #ffffff;
     text-decoration: none;
+    font-size: 15.5px;
     font-weight: 700;
-    font-size: 15px;
-    padding: 13px 24px;
-    min-height: 48px;
-    border: 2px solid var(--ink);
-    box-shadow: 3px 3px 0 var(--ink);
-    transition: transform 0.1s, box-shadow 0.1s;
-    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(255, 91, 46, 0.38);
+    transition: transform 140ms ease, filter 140ms ease;
   }
-  .btn-primary:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
-  .btn-primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-  .btn-secondary {
+  .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .btn-ghost {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--surface-raised);
-    color: var(--ink);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 14px;
-    padding: 12px 20px;
-    min-height: 48px;
-    border: 1.5px solid var(--ink);
-    transition: background 0.15s;
-  }
-  .btn-secondary:hover { background: var(--paper); }
-
-  .hero-telemetry {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 1px solid var(--rule);
-    padding-top: 20px;
-    gap: 16px;
-  }
-  .tele-item dt {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-muted);
-    margin-bottom: 4px;
-  }
-  .tele-item dd {
-    font-family: var(--font-mono);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* 首屏右侧：可真敲字、真吐纸、真发声的微硬件工作台 */
-  .hero-right {
-    padding: 44px 0 44px 40px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 14px;
-    background: radial-gradient(circle, rgba(30, 27, 58, 0.09) 1px, transparent 1px);
-    background-size: 18px 18px;
-  }
-  .bench-chassis {
-    background: var(--surface-panel);
-    border: 2px solid var(--ink);
-    box-shadow: 6px 6px 0 var(--ink);
-    overflow: hidden;
-  }
-  .bench-header {
-    background: var(--ink);
-    color: var(--paper);
-    padding: 10px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-  .bench-status { display: flex; align-items: center; gap: 8px; }
-  .bench-slot-wrap {
-    padding: 18px 20px 18px;
-    background: var(--surface-raised);
-    border-bottom: 1.5px solid var(--ink);
-  }
-  .island-slot {
-    height: 14px;
-    background: var(--ink);
-    border-radius: 2px;
-  }
-  .receipt-paper {
-    background: var(--paper);
-    border-left: 1.5px solid var(--ink);
-    border-right: 1.5px solid var(--ink);
-    margin: 0 10px;
-    padding: 16px 20px 18px;
-    position: relative;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
-  }
-  .receipt-paper::after {
-    content: "";
-    position: absolute;
-    left: -1.5px; right: -1.5px; bottom: -11px;
-    height: 11px;
-    background:
-      linear-gradient(135deg, var(--paper) 33.33%, transparent 33.33%) 0 0 / 18px 11px repeat-x,
-      linear-gradient(225deg, var(--paper) 33.33%, transparent 33.33%) 0 0 / 18px 11px repeat-x;
-    filter: drop-shadow(0 2px 0 var(--ink));
-  }
-  .receipt-paper.tearing {
-    transform: translateY(-28px) scale(0.96);
-    opacity: 0;
-  }
-  .receipt-head {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-muted);
-    border-bottom: 1px dashed var(--rule);
-    padding-bottom: 8px;
-    margin-bottom: 10px;
-    font-variant-numeric: tabular-nums;
-  }
-  .receipt-input {
-    width: 100%;
-    border: none;
-    background: transparent;
-    color: var(--ink);
-    font-family: var(--font-body);
-    font-size: 15px;
-    line-height: 1.6;
-    resize: none;
-    outline: none;
-    min-height: 52px;
-  }
-  .receipt-preview {
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--rule);
-    font-size: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .check-line {
-    display: flex;
     align-items: center;
     gap: 8px;
-    cursor: pointer;
-    user-select: none;
-    font-size: 14px;
+    padding: 13px 22px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+    text-decoration: none;
+    font-size: 14.5px;
+    font-weight: 600;
+    transition: background 140ms ease, border-color 140ms ease;
   }
-  .check-box {
-    width: 16px; height: 16px;
-    border: 1.5px solid var(--ink);
-    background: var(--surface-raised);
+  .btn-ghost:hover { background: rgba(255, 255, 255, 0.10); border-color: rgba(255, 255, 255, 0.28); }
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-dim);
+  }
+  .hero-meta span strong { color: #cbd5e1; font-weight: 600; }
+
+  /* ── 右侧可互动黑曜石灵动岛 ── */
+  .demo-island {
+    width: 100%;
+    max-width: 470px;
+    margin-left: auto;
+  }
+  .island-top {
+    height: 54px;
+    padding: 0 12px 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .island-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .island-logo {
+    width: 28px;
+    height: 28px;
+    display: block;
+    flex-shrink: 0;
+    transition: transform 120ms ease;
+  }
+  .island-logo.tap { transform: translateY(1.5px) scale(0.94); }
+  .island-eq {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5px;
+    height: 14px;
+  }
+  .island-eq i {
+    display: block;
+    width: 2.5px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--cyan), var(--orange));
+  }
+  .island-eq i:nth-child(1) { height: 7px; }
+  .island-eq i:nth-child(2) { height: 12px; }
+  .island-eq i:nth-child(3) { height: 9px; }
+  .island-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f8fafc;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .island-title .dot { color: #64748b; }
+  .flip-slot { display: inline-flex; perspective: 200px; }
+  .flip-word {
+    display: inline-block;
+    color: var(--cyan-hi);
+    animation: flipWord 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .island-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .i-pill {
+    height: 30px;
+    padding: 0 8px 0 10px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .i-badge {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: var(--orange);
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-  .check-line.done .check-box { background: var(--teal-led); color: var(--ink); }
-  .check-line.done span:last-child { text-decoration: line-through; color: var(--ink-muted); }
-
-  .bench-controls {
-    padding: 18px 20px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .mini-keys { display: flex; gap: 8px; flex-wrap: wrap; }
-  .mkey {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 600;
-    background: var(--paper);
-    color: var(--ink);
-    border: 1.5px solid var(--ink);
-    box-shadow: 0 3px 0 var(--ink);
-    padding: 7px 12px;
-    min-height: 36px;
-    cursor: pointer;
-    transition: transform 0.06s, box-shadow 0.06s, background 0.1s;
-  }
-  .mkey:hover { background: #ffffff; }
-  .mkey:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); background: var(--orange-bright); }
-  .mkey-accent { background: var(--orange); color: #ffffff; margin-left: auto; }
-  .mkey-accent:hover { background: var(--orange-bright); color: var(--ink); }
-  .bench-foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-muted);
-    gap: 10px;
-  }
-  .toast-msg { color: var(--teal); font-weight: 600; }
-  .bench-scale {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--ink-muted);
-    padding: 0 2px;
   }
 
-  /* 第二屏：24s 产品演示视频监视器 */
-  .video-band {
-    background: var(--surface-raised);
-    padding: 64px 0 72px;
+  .demo-paper {
+    margin: 0 12px 12px;
+    padding: 16px 18px 14px;
+    border-radius: 16px;
+    background: var(--bg-inner);
+    border: 1px solid rgba(255, 255, 255, 0.09);
   }
-  .video-top {
+  .paper-head {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 24px;
-    flex-wrap: wrap;
-    margin-bottom: 28px;
-  }
-  .video-top h2 {
-    font-family: var(--font-display);
-    font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.35rem);
-    font-weight: 800;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
-  }
-  .video-top p {
-    font-size: 15px;
-    color: var(--ink-muted);
-    max-width: 34em;
-  }
-  .monitor-chassis {
-    background: var(--ink);
-    border: 2px solid var(--ink);
-    box-shadow: 8px 8px 0 var(--rule-strong);
-    overflow: hidden;
-  }
-  .monitor-bar {
-    background: #27234a;
-    color: var(--cream);
-    padding: 11px 18px;
-    display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
     font-family: var(--font-mono);
     font-size: 12px;
-    gap: 12px;
+    color: var(--ink-muted);
   }
-  .monitor-bar a {
-    color: var(--orange-bright);
-    text-decoration: none;
+  .rec-tag {
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    color: var(--cyan-hi);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
     font-weight: 600;
   }
-  .monitor-bar a:hover { text-decoration: underline; }
-  .monitor-screen {
-    position: relative;
-    background: #131126;
-    aspect-ratio: 16 / 9;
+  .demo-input {
     width: 100%;
-    overflow: hidden;
-  }
-  .monitor-screen video {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: cover;
-    background: #131126;
-  }
-  .video-chapters {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    border-top: 1.5px solid var(--ink);
-    background: var(--surface-panel);
-  }
-  .chap-btn {
+    min-height: 76px;
     background: transparent;
     border: none;
-    border-right: 1px solid var(--rule);
-    padding: 14px 16px;
-    text-align: left;
-    cursor: pointer;
-    font-family: inherit;
-    color: var(--ink);
-    transition: background 0.15s;
-  }
-  .chap-btn:last-child { border-right: none; }
-  .chap-btn:hover { background: var(--paper); }
-  .chap-time {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--orange);
-    font-weight: 600;
-    margin-bottom: 3px;
-  }
-  .chap-name {
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  /* 第三屏：四步机械链路剖面 */
-  .section-head {
-    padding: 56px 0 28px;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 24px;
-    flex-wrap: wrap;
-  }
-  .section-head h2 {
-    font-family: var(--font-display);
-    font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.35rem);
-    font-weight: 800;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
-    text-wrap: balance;
-  }
-  .section-note {
-    font-size: 15px;
-    color: var(--ink-muted);
-    max-width: 32em;
-  }
-  .pipeline-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    border-top: 1.5px solid var(--rule-strong);
-    margin-bottom: 56px;
-  }
-  .pipe-cell {
-    padding: 28px 24px 32px;
-    border-right: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .pipe-cell:last-child { border-right: none; }
-  .pipe-idx {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--orange);
-    font-variant-numeric: tabular-nums;
-  }
-  .pipe-cell h3 { font-size: 18px; font-weight: 700; line-height: 1.35; }
-  .pipe-cell p { font-size: 14px; color: var(--ink-muted); line-height: 1.7; }
-  .kbd-tag {
-    align-self: flex-start;
-    margin-top: auto;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    background: var(--paper);
-    border: 1.5px solid var(--ink);
-    box-shadow: 2px 2px 0 var(--ink);
-    padding: 4px 10px;
-    color: var(--ink);
-  }
-
-  /* 第四屏：WebAudio 声学引擎试听台 */
-  .audio-deck {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
-    gap: 44px;
-    padding: 56px 0;
-    align-items: center;
-  }
-  .audio-pads {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
-  }
-  .sound-pad {
-    background: var(--surface-raised);
-    border: 2px solid var(--ink);
-    box-shadow: 4px 4px 0 var(--ink);
-    padding: 20px;
-    text-align: left;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
-  }
-  .sound-pad:hover { background: var(--paper); }
-  .sound-pad:active, .sound-pad.active {
-    transform: translate(2px, 2px);
-    box-shadow: 2px 2px 0 var(--ink);
-    background: var(--paper);
-    border-color: var(--orange);
-  }
-  .pad-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink-muted);
-  }
-  .pad-led {
-    width: 10px; height: 10px;
-    border: 1.5px solid var(--ink);
-    background: var(--surface-panel);
-  }
-  .sound-pad.active .pad-led { background: var(--teal-led); }
-  .pad-title { font-size: 17px; font-weight: 700; color: var(--ink); }
-  .pad-desc { font-size: 13px; color: var(--ink-muted); }
-
-  /* 第五屏：Obsidian 自动分区同步 */
-  .obsidian-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    gap: 40px;
-    padding: 56px 0;
-    align-items: start;
-  }
-  .obs-points { display: flex; flex-direction: column; gap: 20px; margin-top: 22px; }
-  .obs-row { border-top: 1px solid var(--rule); padding-top: 16px; }
-  .obs-row h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-  .obs-row p { font-size: 14px; color: var(--ink-muted); }
-  .code-sheet {
-    background: var(--ink);
-    color: var(--paper);
-    border: 2px solid var(--ink);
-    box-shadow: 6px 6px 0 var(--rule);
-    overflow: hidden;
-  }
-  .code-bar {
-    background: #2b2750;
-    padding: 10px 16px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    display: flex;
-    justify-content: space-between;
-    color: #d7d2ee;
-  }
-  .code-sheet pre {
-    padding: 20px;
-    font-family: var(--font-mono);
-    font-size: 13px;
+    outline: none;
+    resize: none;
+    color: #f8fafc;
+    font-family: var(--font-ui);
+    font-size: 14.5px;
     line-height: 1.7;
-    overflow-x: auto;
-    color: #f6f0d6;
   }
-  .tok-h { color: #ff9a52; font-weight: 600; }
-  .tok-c { color: #8c86b5; }
-
-  /* 第六屏：快捷键规格表 + 下载仪表面板 */
-  .spec-dl-grid {
+  .demo-wk-row {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 48px;
-    padding: 56px 0 64px;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    margin: 10px 0 12px;
   }
-  .spec-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 18px;
-    font-size: 14px;
-  }
-  .spec-table th, .spec-table td {
-    text-align: left;
-    padding: 12px 10px;
-    border-bottom: 1px solid var(--rule);
-  }
-  .spec-table th {
-    font-family: var(--font-mono);
+  .demo-wk {
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    font-family: var(--font-ui);
     font-size: 12px;
-    color: var(--ink-muted);
-    font-weight: 500;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 120ms ease;
   }
-  .spec-table code {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    background: var(--paper);
-    border: 1px solid var(--ink);
-    padding: 2px 7px;
+  .demo-wk.active {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #ffffff;
   }
-  .dl-panel {
-    background: var(--paper);
-    border: 2px solid var(--ink);
-    box-shadow: 6px 6px 0 var(--ink);
-    padding: 28px;
+  .paper-foot {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.10);
+    font-size: 12px;
+    color: var(--ink-dim);
+  }
+  .demo-submit {
+    padding: 7px 16px;
+    border-radius: 99px;
+    border: none;
+    background: linear-gradient(135deg, var(--orange-hi), var(--orange));
+    color: #ffffff;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 120ms ease, filter 120ms ease;
+  }
+  .demo-submit:hover { filter: brightness(1.08); }
+  .demo-submit:active { transform: scale(0.94); }
+  .demo-toast {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--green);
+    min-height: 20px;
+  }
+
+  /* ── 宣传片区域 ── */
+  .section {
+    padding: 68px 0;
+  }
+  .sec-head {
+    text-align: center;
+    max-width: 660px;
+    margin: 0 auto 38px;
+  }
+  .sec-kicker {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cyan-hi);
+    margin-bottom: 10px;
+  }
+  .sec-head h2 {
+    font-size: clamp(1.7rem, 1.1rem + 1.6vw, 2.4rem);
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 12px;
+  }
+  .sec-head p {
+    font-size: 15.5px;
+    color: var(--ink-muted);
+  }
+  .video-frame {
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  .video-frame video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #050608;
+  }
+
+  /* ── 6 格核心特性 Bento ── */
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
   }
-  .dl-head { display: flex; align-items: center; gap: 14px; }
-  .dl-pkg-list { display: flex; flex-direction: column; gap: 10px; }
-  .dl-pkg {
-    display: flex;
-    justify-content: space-between;
+  .card {
+    padding: 24px;
+    border-radius: 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    transition: border-color 180ms ease, transform 180ms ease;
+  }
+  .card:hover {
+    border-color: rgba(56, 189, 248, 0.35);
+    transform: translateY(-2px);
+  }
+  .card-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(255, 91, 46, 0.12);
+    border: 1px solid rgba(255, 91, 46, 0.28);
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    background: var(--surface-raised);
-    border: 1.5px solid var(--ink);
-    text-decoration: none;
-    color: var(--ink);
-    min-height: 54px;
-    transition: background 0.15s;
+    justify-content: center;
+    font-size: 20px;
+    margin-bottom: 14px;
   }
-  .dl-pkg:hover { background: var(--surface-panel); }
-  .dl-pkg strong { display: block; font-size: 15px; }
-  .dl-pkg span { font-size: 13px; color: var(--ink-muted); }
-  .dl-pkg .pkg-act {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--orange);
-    white-space: nowrap;
+  .card-icon.cyan {
+    background: rgba(56, 189, 248, 0.12);
+    border-color: rgba(56, 189, 248, 0.28);
   }
-  .smartscreen-note {
-    font-size: 13px;
+  .card h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 8px;
+  }
+  .card p {
+    font-size: 14px;
     color: var(--ink-muted);
-    border-top: 1px dashed var(--rule);
-    padding-top: 12px;
+    line-height: 1.68;
+  }
+
+  /* ── 下载稳定版区块 ── */
+  .dl-box {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 36px;
+    text-align: center;
+    background: linear-gradient(180deg, rgba(16, 20, 34, 0.96), rgba(9, 11, 18, 0.98));
+  }
+  .dl-box img {
+    width: 84px;
+    height: 84px;
+    object-fit: contain;
+    margin-bottom: 16px;
+  }
+  .dl-box h2 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 10px;
+  }
+  .dl-box p {
+    font-size: 15px;
+    color: var(--ink-muted);
+    margin-bottom: 26px;
+  }
+  .dl-note {
+    margin-top: 18px;
+    font-size: 12.5px;
+    color: var(--ink-dim);
   }
 
   footer {
-    padding: 28px 0 40px;
+    padding: 36px 0 48px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: center;
     font-size: 13px;
-    color: var(--ink-muted);
+    color: var(--ink-dim);
   }
-  .foot-inner {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  footer a { color: var(--ink); text-decoration: underline; }
+  footer a { color: var(--ink-muted); text-decoration: none; margin: 0 10px; }
+  footer a:hover { color: #ffffff; }
 
-  @media (max-width: 980px) {
-    .hero-grid { grid-template-columns: 1fr; min-height: auto; }
-    .hero-left { border-right: none; border-bottom: 1.5px solid var(--rule-strong); padding: 40px 0 36px; }
-    .hero-right { padding: 36px 0; }
-    .pipeline-grid, .video-chapters { grid-template-columns: repeat(2, 1fr); }
-    .pipe-cell:nth-child(2), .chap-btn:nth-child(2) { border-right: none; }
-    .chap-btn { border-bottom: 1px solid var(--rule); }
-    .audio-deck, .obsidian-grid, .spec-dl-grid { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 640px) {
-    .wrap, .topbar-inner { padding: 0 16px; }
-    .brand-cn, .nav-links { display: none; }
-    .nav-dl { padding: 8px 12px; font-size: 12px; white-space: nowrap; }
-    .hero-actions { flex-direction: column; align-items: stretch; }
-    .hero-actions a { width: 100%; }
-    .bench-scale { flex-wrap: wrap; gap: 6px; }
-    .bench-foot { flex-direction: column; align-items: flex-start; }
-    .pipeline-grid, .audio-pads, .hero-telemetry, .video-chapters { grid-template-columns: 1fr; }
-    .pipe-cell, .chap-btn { border-right: none; }
-    .spec-table { display: block; overflow-x: auto; }
+  @media (max-width: 920px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .demo-island { margin: 0 auto; }
+    .bento { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
   }
 </style>
 </head>
 <body>
+<div class="ambient" aria-hidden="true"></div>
 
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand-plate" href="#top">
-      <!-- 定稿 Logo 02 v2 主品牌彩色版（纯矢量 SVG） -->
-      <svg class="brand-logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="TwiceTodo Logo">
-        <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#1e1b3a"/>
-        <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#fffbe9"/>
-        <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#fffbe9" opacity="0.45"/>
-        <path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="83" cy="20" r="5.5" fill="#f58434"/>
-      </svg>
-      <span class="brand-name">TwiceTodo <span class="brand-cn">双击待办</span></span>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#">
+      <img src="./assets/icon-512.png" alt="TwiceTodo Logo">
+      <span class="brand-text">TwiceTodo <span class="ver-pill">v1.0.0</span></span>
     </a>
-    <nav class="nav-links" aria-label="主导航">
-      <a href="#demo-video">演示视频</a>
-      <a href="#workflow">四步机制</a>
-      <a href="#acoustics">机械声学</a>
-      <a href="#obsidian">Obsidian 同步</a>
-      <a href="#download">下载</a>
+    <nav class="nav-links">
+      <a href="#film">发布宣传片</a>
+      <a href="#features">核心特性</a>
+      <a href="#download">下载正式版</a>
+      <a href="https://github.com/yuxiang1987/TwiceTodo" target="_blank" rel="noopener">GitHub</a>
     </nav>
-    <a class="nav-dl" href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v0.1.0-beta.1" target="_blank" rel="noopener">v0.1.0-beta.1 下载</a>
+    <a class="nav-cta" href="https://github.com/yuxiang1987/TwiceTodo/releases/download/v1.0.0/TwiceTodo-v1.0.0-win-x64-Setup.exe">
+      免费下载 Windows 版
+    </a>
   </div>
 </header>
 
-<main id="top">
-  <!-- 第一屏：工业微仪器工作台 -->
-  <section class="section-band">
-    <div class="wrap">
-      <div class="hero-grid">
-        <div class="hero-left">
-          <div class="spec-strip">
-            <span><i class="led-dot"></i>待机零遮挡穿透</span>
-            <span>Windows 10/11 x64</span>
-            <span>本地离线原子落盘</span>
-          </div>
-
-          <div>
-            <h1>不用打开软件，<br>双击 Alt 即刻记待办。</h1>
-            <p class="hero-sub">
-              平时 100% 隐身桌面，不挡视线、不拦你一次点击。连按两下 Alt，顶部灵动岛与机械键音同步唤醒，敲下第一个字才吐出热敏小票，撕票入箱后立刻退场。
-            </p>
-            <div class="hero-actions">
-              <a class="btn-primary" href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v0.1.0-beta.1" target="_blank" rel="noopener">下载 Windows 测试版</a>
-              <a class="btn-secondary" href="#demo-video">观看 24 秒操作演示</a>
-            </div>
-          </div>
-
-          <dl class="hero-telemetry">
-            <div class="tele-item">
-              <dt>默认呼出</dt>
-              <dd>双击 Alt / 可自定义</dd>
-            </div>
-            <div class="tele-item">
-              <dt>数据形态</dt>
-              <dd>纯本地 JSON + Markdown</dd>
-            </div>
-            <div class="tele-item">
-              <dt>声学合成</dt>
-              <dd>WebAudio 4 套实时键音</dd>
-            </div>
-          </dl>
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="kicker"><i></i> v1.0.0 首个正式稳定版现已发布</div>
+        <h1>不用打开软件，<br><span class="accent">双击 Alt</span> 即刻记待办</h1>
+        <p class="hero-sub">
+          平时 100% 隐身桌面零遮挡；任意界面双击 <strong>Alt</strong>，一颗发光圆球舒展成黑曜石液态流光灵动岛。敲字即吐 Markdown 小票、支持每周循环提醒自动滚期、全端离线霞鹜文楷与 Obsidian 本地自动同步。
+        </p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="https://github.com/yuxiang1987/TwiceTodo/releases/download/v1.0.0/TwiceTodo-v1.0.0-win-x64-Setup.exe">
+            ⬇ 下载 Windows 稳定版 (v1.0.0)
+          </a>
+          <a class="btn-ghost" href="#film">▶ 观看 21s 发布宣传片</a>
         </div>
+        <div class="hero-meta">
+          <span><strong>Windows 10 / 11 x64</strong></span>
+          <span><strong>纯本地离线</strong> · 零账号</span>
+          <span><strong>313 项</strong> 自动化单测通过</span>
+        </div>
+      </div>
 
-        <div class="hero-right">
-          <div class="bench-chassis" aria-label="TwiceTodo 交互微仪器试驾台">
-            <div class="bench-header">
-              <span class="bench-status"><i class="led-dot"></i>DRT-BENCH // 现场试打小票</span>
-              <span id="bench-sound-label">键音：打字机</span>
-            </div>
-
-            <div class="bench-slot-wrap">
-              <div class="island-slot" aria-hidden="true"></div>
-              <div class="receipt-paper" id="receipt-paper">
-                <div class="receipt-head">
-                  <span>✦ IDEA &amp; TODO LAB ✦</span>
-                  <span id="ticket-no">NO.008</span>
-                </div>
-                <textarea class="receipt-input" id="receipt-input" rows="2" aria-label="输入测试待办内容">今天 18:00 前发版 TwiceTodo 官网</textarea>
-                <div class="receipt-preview" id="receipt-tasks">
-                  <label class="check-line done">
-                    <span class="check-box">✓</span>
-                    <span>核对 v0.1.0-beta.1 安装包链接</span>
-                  </label>
-                  <label class="check-line">
-                    <span class="check-box"></span>
-                    <span>开启 Obsidian 按日汇总同步</span>
-                  </label>
-                </div>
+      <!-- 实时可交互灵动岛体验舱 -->
+      <div class="demo-island">
+        <div class="glow-ring">
+          <div class="glow-inner">
+            <div class="island-top">
+              <div class="island-left">
+                <img class="island-logo" id="demoLogo" src="./assets/brand-icon.svg" alt="ALT²">
+                <span class="island-eq"><i></i><i></i><i></i></span>
+                <span class="island-title">
+                  <span>TwiceTodo</span>
+                  <span class="dot">·</span>
+                  <span class="flip-slot"><span class="flip-word" id="demoFlip">敲字即吐纸</span></span>
+                </span>
+              </div>
+              <div class="island-right">
+                <span class="i-pill">📥 <span class="i-badge" id="demoBadge">2</span></span>
               </div>
             </div>
-
-            <div class="bench-controls">
-              <div class="mini-keys">
-                <button type="button" class="mkey" data-key="ctrl">双击 Alt 呼出</button>
-                <button type="button" class="mkey" data-key="tab">Tab 设提醒</button>
-                <button type="button" class="mkey mkey-accent" id="tear-btn">Ctrl + Enter 撕票</button>
+            <div class="demo-paper">
+              <div class="paper-head">
+                <span id="demoSerial">NO.001 · 每日归零</span>
+                <span class="rec-tag" id="demoRecTag">🔁 每周一、三、五 09:30</span>
               </div>
-              <div class="bench-foot">
-                <span class="toast-msg" id="bench-toast">直接在上方打字或勾选子任务体验键音</span>
-                <span id="archive-count">已归档：7 张</span>
+              <textarea class="demo-input" id="demoInput" spellcheck="false"># 今天要做的事
+- [x] 下载体验 TwiceTodo v1.0.0
+- [ ] 每周一三五 09:30 晨会同步</textarea>
+              <div class="demo-wk-row" id="demoWkRow">
+                <button type="button" class="demo-wk active" data-d="1">一</button>
+                <button type="button" class="demo-wk" data-d="2">二</button>
+                <button type="button" class="demo-wk active" data-d="3">三</button>
+                <button type="button" class="demo-wk" data-d="4">四</button>
+                <button type="button" class="demo-wk active" data-d="5">五</button>
+                <button type="button" class="demo-wk" data-d="6">六</button>
+                <button type="button" class="demo-wk" data-d="0">日</button>
+              </div>
+              <div class="paper-foot">
+                <span>在线试敲 · 点星期胶囊切换循环</span>
+                <button type="button" class="demo-submit" id="demoSubmit">撕票投递 · Ctrl+↵</button>
               </div>
             </div>
           </div>
-          <div class="bench-scale" aria-hidden="true">
-            <span>UNIT: DRT-01 THERMAL</span>
-            <span>FEED: 58MM SERRATED</span>
-            <span>AUDIO: WEBAUDIO LIVE</span>
+        </div>
+        <div class="demo-toast" id="demoToast"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 21s 发布宣传片 -->
+  <section class="section" id="film">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="sec-kicker">LAUNCH FILM · 21s</div>
+        <h2>21 秒看完 TwiceTodo v1.0.0 丝滑体验</h2>
+        <p>从双击白色键帽、黑曜石流光灵动岛吐纸、每周循环滚期到 Obsidian 本地同步，一镜到底。</p>
+      </div>
+      <div class="video-frame">
+        <div class="glow-ring">
+          <div class="glow-inner">
+            <video controls playsinline preload="metadata" poster="./video/poster.jpg">
+              <source src="./video/TwiceTodo-Promo.mp4" type="video/mp4">
+            </video>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 第二屏：24s 产品演示视频监视器 -->
-  <section class="section-band video-band" id="demo-video">
+  <!-- 核心特性 Bento -->
+  <section class="section" id="features">
     <div class="wrap">
-      <div class="video-top">
-        <div>
-          <h2>24 秒看懂 TwiceTodo 完整工作流</h2>
-        </div>
-        <p>从平时 100% 隐身桌面、双击 Alt 瞬呼吐纸、Ctrl + Enter 撕票投递，到连续热敏长卷盖红章与 Obsidian 锚点实时同步。</p>
+      <div class="sec-head">
+        <div class="sec-kicker">WHY TWICETODO</div>
+        <h2>专为键盘心流设计的桌面微交互</h2>
+        <p>把所有干扰藏在桌面之外，只在灵感闪现的那一秒悄然现身。</p>
       </div>
-
-      <div class="monitor-chassis">
-        <div class="monitor-bar">
-          <span><i class="led-dot"></i>DRT-VIEW // 1080P PRODUCT DEMO (00:24)</span>
-          <a href="./video/twicetodo-promo.html" target="_blank" rel="noopener">打开 60fps 交互动画原稿</a>
-        </div>
-        <div class="monitor-screen">
-          <video id="promo-video" controls playsinline preload="metadata" poster="./video/frames/kf-s2-receipt.jpg?v=2">
-            <source src="./video/TwiceTodo-Promo.mp4?v=2" type="video/mp4">
-            您的浏览器暂不支持内嵌 MP4 播放，请直接查看 <a href="./video/TwiceTodo-Promo.mp4?v=2" style="color:#ff9a52;">TwiceTodo-Promo.mp4</a>。
-          </video>
-        </div>
-        <div class="video-chapters" role="group" aria-label="视频章节快速跳转">
-          <button type="button" class="chap-btn" data-seek="0">
-            <span class="chap-time">00:00</span>
-            <span class="chap-name">隐身桌面与双击 Alt</span>
-          </button>
-          <button type="button" class="chap-btn" data-seek="4.5">
-            <span class="chap-time">00:04</span>
-            <span class="chap-name">灵动岛吐 Markdown 小票</span>
-          </button>
-          <button type="button" class="chap-btn" data-seek="10.4">
-            <span class="chap-time">00:10</span>
-            <span class="chap-name">撕票入箱与 3 秒撤回</span>
-          </button>
-          <button type="button" class="chap-btn" data-seek="15.0">
-            <span class="chap-time">00:15</span>
-            <span class="chap-name">长卷盖红章与 Obsidian 同步</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 第三屏：四步机械链路 -->
-  <section class="section-band" id="workflow">
-    <div class="wrap">
-      <div class="section-head">
-        <h2>一次不打断心流的四步微操作</h2>
-        <p class="section-note">从脑中闪过念头到归档进 Obsidian，不需要切窗口，也不用面对常驻桌面的便签堆。</p>
-      </div>
-      <div class="pipeline-grid">
-        <article class="pipe-cell">
-          <span class="pipe-idx">STEP 01</span>
-          <h3>平时彻底隐身</h3>
-          <p>待机时顶部灵动岛、打字机键盘与像素电脑邮箱全部隐藏，像素级鼠标穿透看门狗确保绝不误拦底层应用点击。</p>
-          <span class="kbd-tag">双击 Alt 瞬呼</span>
+      <div class="bento">
+        <article class="card">
+          <div class="card-icon">👻</div>
+          <h3>平时 100% 隐身零遮挡</h3>
+          <p>待机时屏幕不留任何便签或侧边栏，绝不遮挡代码、文档或拦截底层鼠标点击；未完成数安静停留在系统托盘。</p>
         </article>
-        <article class="pipe-cell">
-          <span class="pipe-idx">STEP 02</span>
-          <h3>敲字才开始吐纸</h3>
-          <p>未输入时不露任何空白残纸边。敲下首个字符（含中文拼音组字）或按 Tab 设提醒时，热敏小票才随步进马达滑出。</p>
-          <span class="kbd-tag">Markdown + 复选框</span>
+        <article class="card">
+          <div class="card-icon cyan">⚡</div>
+          <h3>双击 Alt · 440ms 对称圆球出入场</h3>
+          <p>原生 Win32 低级键盘钩子免疫中英文输入法与切窗粘连；唤出时由 46×46 发光圆球舒展成胶囊，收起后对称缩球上浮消失。</p>
         </article>
-        <article class="pipe-cell">
-          <span class="pipe-idx">STEP 03</span>
-          <h3>撕票入箱与 3 秒撤回</h3>
-          <p>按 Ctrl + Enter 伴随撕纸声将小票投递至像素电脑邮箱，紧贴图标旁悬停 3 秒支持随时撤回，吸入后自动退场隐身。</p>
-          <span class="kbd-tag">Ctrl + Enter</span>
+        <article class="card">
+          <div class="card-icon">🧾</div>
+          <h3>每日 NO.001 · Markdown 小票</h3>
+          <p>原生支持标题、加粗、代码块与可点击复选框；每日零点编号自动归零从 NO.001 起算，内置 4 套 WebAudio 实时合成机械键音。</p>
         </article>
-        <article class="pipe-cell">
-          <span class="pipe-idx">STEP 04</span>
-          <h3>连续长卷与盖红章</h3>
-          <p>投递后像素电脑自动现身接票，也可从系统托盘随时召唤。点击向下步进吐出齿孔连续热敏长卷，完成任务盖红章揉纸入箱。</p>
-          <span class="kbd-tag">连续长卷 / 零抽屉</span>
+        <article class="card">
+          <div class="card-icon cyan">🔁</div>
+          <h3>每周循环提醒 · 自动滚期</h3>
+          <p>自定义暗夜日历支持直接键盘输入时分及一~日多选循环；循环待办勾选「完成」时自动滚期至下一次匹配周几并重置子任务。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">✍️</div>
+          <h3>全端离线「霞鹜文楷」</h3>
+          <p>离线内嵌开源霞鹜文楷 Screen 与 Mono 字体，无需联网即可在灵动岛、小票、设置中心与托盘菜单享受温润清晰的排版。</p>
+        </article>
+        <article class="card">
+          <div class="card-icon cyan">🗂️</div>
+          <h3>Obsidian 自动分区同步</h3>
+          <p>纯本地原子落盘，一键绑定任意 Obsidian Vault，按「进行中 → 待办 → 已完成」自动写入每日日记或独立卡片，零侵入。</p>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- 第四屏：WebAudio 声学引擎试听台 -->
-  <section class="section-band" id="acoustics">
+  <!-- 下载稳定版 -->
+  <section class="section" id="download">
     <div class="wrap">
-      <div class="audio-deck">
-        <div>
-          <h2 style="font-family: var(--font-display); font-size: clamp(1.6rem, 1.1rem + 1.4vw, 2.25rem); font-weight: 800; line-height: 1.25; margin-bottom: 16px;">四套实时合成键音，<br>中英文敲击全联动。</h2>
-          <p style="font-size: 15px; color: var(--ink-muted); line-height: 1.75; margin-bottom: 18px;">
-            基于 WebAudio API 零音频文件实时合成。无论是英文直打还是中文拼音组字期间，物理键位都会同步触发键帽按压与对应声学反馈。点击右侧面板可直接试听并切换上方小票机的键音。
-          </p>
-          <p style="font-family: var(--font-mono); font-size: 13px; color: var(--ink);">当前选中：<strong id="selected-pack-text">打字机（清脆击锤）</strong></p>
-        </div>
-        <div class="audio-pads" role="group" aria-label="键音包试听">
-          <button type="button" class="sound-pad active" data-pack="typewriter">
-            <span class="pad-top"><span>PACK A</span><i class="pad-led"></i></span>
-            <span class="pad-title">机械打字机</span>
-            <span class="pad-desc">短促金属击锤噪声，搭配换行回车铃声</span>
-          </button>
-          <button type="button" class="sound-pad" data-pack="musicbox">
-            <span class="pad-top"><span>PACK B</span><i class="pad-led"></i></span>
-            <span class="pad-title">八音盒</span>
-            <span class="pad-desc">五声音阶清脆泛音，适合深夜安静记录</span>
-          </button>
-          <button type="button" class="sound-pad" data-pack="waterdrop">
-            <span class="pad-top"><span>PACK C</span><i class="pad-led"></i></span>
-            <span class="pad-title">清泉水滴</span>
-            <span class="pad-desc">高频上扫正弦波，轻盈无压迫感</span>
-          </button>
-          <button type="button" class="sound-pad" data-pack="marimba">
-            <span class="pad-top"><span>PACK D</span><i class="pad-led"></i></span>
-            <span class="pad-title">暖木马林巴</span>
-            <span class="pad-desc">低频木质共鸣腔，长文敲击不刺耳</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 第五屏：Obsidian 自动分区同步 -->
-  <section class="section-band" id="obsidian">
-    <div class="wrap">
-      <div class="obsidian-grid">
-        <div>
-          <h2 style="font-family: var(--font-display); font-size: clamp(1.6rem, 1.1rem + 1.4vw, 2.25rem); font-weight: 800; line-height: 1.25;">本地数据你说了算，<br>自动分区写入 Obsidian。</h2>
-          <div class="obs-points">
-            <div class="obs-row">
-              <h3>按日汇总模式（YYYY-MM-DD.md）</h3>
-              <p>在指定标题下自动按「进行中 → 待办（已到期优先）→ 已完成」动态分区，使用 HTML 注释锚点精准更新，绝不破坏原有日记段落。</p>
-            </div>
-            <div class="obs-row">
-              <h3>独立卡片模式（Dataview 就绪）</h3>
-              <p>每张小票生成带标准 YAML Frontmatter（id / serial / status / created / due）的独立 Markdown 文件，可直接被 Obsidian Dataview 检索汇总。</p>
-            </div>
-            <div class="obs-row">
-              <h3>原子落盘与自由目录迁移</h3>
-              <p>纯本地运行无云端依赖，所有写入经 .tmp → fsync → rename 原子替换，支持在设置中心一键更换存储路径。</p>
-            </div>
-          </div>
-        </div>
-        <div class="code-sheet">
-          <div class="code-bar">
-            <span>Vault/Daily/2026-12-11.md</span>
-            <span>Auto-Sync Mirror</span>
-          </div>
-<pre><code><span class="tok-h">## 🧾 双击待办</span>
-
-<span class="tok-h">### ⏳ 进行中</span>
-
-<span class="tok-c">&lt;!-- drt:start:ticket-001 --&gt;</span>
-- [ ] **NO.008** · `14:05` · ⏳ 进行中 · ⏰ 18:00
-  今日发版清单
-  - [x] Obsidian 分区同步
-  - [ ] 发布 v0.1.0-beta.1
-<span class="tok-c">&lt;!-- drt:end:ticket-001 --&gt;</span>
-
-<span class="tok-h">### 📌 待办</span>
-
-<span class="tok-c">&lt;!-- drt:start:ticket-002 --&gt;</span>
-- [ ] **NO.009** · `14:20`
-  整理下周迭代排期
-<span class="tok-c">&lt;!-- drt:end:ticket-002 --&gt;</span></code></pre>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 第六屏：快捷键规格表 + 下载仪表面板 -->
-  <section id="download">
-    <div class="wrap">
-      <div class="spec-dl-grid">
-        <div>
-          <h2 style="font-family: var(--font-display); font-size: 26px; font-weight: 800;">默认快捷键规格表</h2>
-          <p style="font-size: 14px; color: var(--ink-muted); margin-top: 6px;">全局呼出键可在设置中心自由重录为任意双击修饰键（Alt / Ctrl / Shift），不易与系统组合键冲突。</p>
-          <table class="spec-table">
-            <thead>
-              <tr>
-                <th>快捷键</th>
-                <th>动作说明</th>
-                <th>自定义</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>双击 Alt</code></td>
-                <td>同步唤出 / 收起灵动岛与机械打字机</td>
-                <td>支持</td>
-              </tr>
-              <tr>
-                <td><code>Tab</code></td>
-                <td>设定或切换当前小票的到期提醒时间</td>
-                <td>内置</td>
-              </tr>
-              <tr>
-                <td><code>Ctrl + Enter</code></td>
-                <td>撕票投递至邮箱（3 秒悬停可撤回）</td>
-                <td>内置</td>
-              </tr>
-              <tr>
-                <td><code>Esc</code></td>
-                <td>立即收起输入面板并无损保留草稿</td>
-                <td>内置</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="dl-panel">
-          <div class="dl-head">
-            <svg width="52" height="52" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#1e1b3a"/>
-              <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#fffbe9"/>
-              <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#fffbe9" opacity="0.45"/>
-              <path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="83" cy="20" r="5.5" fill="#f58434"/>
-            </svg>
-            <div>
-              <h2 style="font-size: 20px; font-weight: 800;">下载 TwiceTodo v0.1.0-beta.1</h2>
-              <p style="font-size: 13px; color: var(--ink-muted);">适用 Windows 10 / 11 (64-bit) · macOS 版本规划中</p>
-            </div>
-          </div>
-          <div class="dl-pkg-list">
-            <a class="dl-pkg" href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v0.1.0-beta.1" target="_blank" rel="noopener">
-              <div>
-                <strong>标准安装版（Setup.exe）</strong>
-                <span>NSIS 向导，支持自定义路径与开始菜单快捷方式</span>
-              </div>
-              <span class="pkg-act">GitHub Releases</span>
+      <div class="glow-ring" style="max-width:820px;margin:0 auto;">
+        <div class="glow-inner dl-box">
+          <img src="./assets/icon-512.png" alt="TwiceTodo">
+          <h2>立即体验 TwiceTodo v1.0.0 稳定版</h2>
+          <p>适用于 Windows 10 / 11 (64-bit) · 免费开源 · 覆盖安装自动无损保留已有待办数据</p>
+          <div class="hero-actions" style="justify-content:center;margin-bottom:0;">
+            <a class="btn-primary" href="https://github.com/yuxiang1987/TwiceTodo/releases/download/v1.0.0/TwiceTodo-v1.0.0-win-x64-Setup.exe">
+              ⬇ 下载 TwiceTodo-v1.0.0-win-x64-Setup.exe
             </a>
-            <a class="dl-pkg" href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v0.1.0-beta.1" target="_blank" rel="noopener">
-              <div>
-                <strong>绿色便携单文件版（Portable.exe）</strong>
-                <span>免安装双击即用，适合 U 盘或公司受限电脑</span>
-              </div>
-              <span class="pkg-act">GitHub Releases</span>
+            <a class="btn-ghost" href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.0.0" target="_blank" rel="noopener">
+              查看 GitHub Release 说明
             </a>
           </div>
-          <p class="smartscreen-note">
-            诚实提示：首个公开测试版暂未购买商业代码签名证书，Windows SmartScreen 首次运行时若提示拦截，选择「更多信息 → 仍要运行」即可。发布页附带 SHA256SUMS.txt 校验值。
-          </p>
+          <div class="dl-note">
+            注：独立开源软件未购置商业代码签名，若 Windows SmartScreen 提示，点击「更多信息 → 仍要运行」即可。
+          </div>
         </div>
       </div>
     </div>
@@ -1122,147 +774,66 @@
 </main>
 
 <footer>
-  <div class="wrap foot-inner">
-    <span>TwiceTodo（双击待办）· 基于 Electron + TypeScript + WebAudio API 独立构建</span>
-    <span><a href="https://github.com/yuxiang1987/TwiceTodo" target="_blank" rel="noopener">GitHub 仓库</a></span>
+  <div class="wrap">
+    <p>
+      TwiceTodo (双击待办) v1.0.0 ·
+      <a href="https://github.com/yuxiang1987/TwiceTodo" target="_blank" rel="noopener">GitHub 仓库</a> ·
+      <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.0.0" target="_blank" rel="noopener">Release v1.0.0</a>
+    </p>
   </div>
 </footer>
 
 <script>
-  let audioCtx = null;
-  let currentPack = "typewriter";
-  let ticketNum = 8;
-  let archiveCount = 7;
-  const packNames = {
-    typewriter: "打字机（清脆击锤）",
-    musicbox: "八音盒（五声泛音）",
-    waterdrop: "清泉水滴（上扫正弦）",
-    marimba: "暖木马林巴（木质共鸣）"
-  };
+(() => {
+  const hints = ["敲字即吐纸", "Tab 设提醒", "Ctrl+↵ 投递", "Esc 轻盈收起"];
+  let hi = 0;
+  const flipEl = document.getElementById("demoFlip");
+  setInterval(() => {
+    hi = (hi + 1) % hints.length;
+    flipEl.style.animation = "none";
+    void flipEl.offsetWidth;
+    flipEl.textContent = hints[hi];
+    flipEl.style.animation = "";
+  }, 1400);
 
-  function getAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-    return audioCtx;
+  const logo = document.getElementById("demoLogo");
+  const input = document.getElementById("demoInput");
+  input.addEventListener("input", () => {
+    logo.classList.add("tap");
+    setTimeout(() => logo.classList.remove("tap"), 90);
+  });
+
+  const dayNames = { 1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 0: "日" };
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const wkRow = document.getElementById("demoWkRow");
+  const recTag = document.getElementById("demoRecTag");
+  function syncRec() {
+    const active = order.filter((d) => wkRow.querySelector(`[data-d="${d}"]`).classList.contains("active"));
+    if (active.length === 0) recTag.textContent = "📅 单次提醒";
+    else if (active.length === 7) recTag.textContent = "🔁 每天 09:30";
+    else if (active.length === 5 && active.every((d) => d >= 1 && d <= 5)) recTag.textContent = "🔁 工作日 09:30";
+    else recTag.textContent = "🔁 每周" + active.map((d) => dayNames[d]).join("、") + " 09:30";
   }
-
-  function playKeySound(pack = currentPack) {
-    const ctx = getAudio();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    if (pack === "typewriter") {
-      osc.type = "square";
-      osc.frequency.setValueAtTime(190 + Math.random() * 60, now);
-      osc.frequency.exponentialRampToValueAtTime(55, now + 0.035);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now); osc.stop(now + 0.045);
-    } else if (pack === "musicbox") {
-      const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], now);
-      gain.gain.setValueAtTime(0.11, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now); osc.stop(now + 0.25);
-    } else if (pack === "waterdrop") {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(420, now);
-      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.08);
-      gain.gain.setValueAtTime(0.1, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now); osc.stop(now + 0.1);
-    } else {
-      const notes = [261.63, 293.66, 329.63, 392.0, 440.0];
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], now);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now); osc.stop(now + 0.17);
-    }
-  }
-
-  const inputEl = document.getElementById("receipt-input");
-  const paperEl = document.getElementById("receipt-paper");
-  const toastEl = document.getElementById("bench-toast");
-  const ticketNoEl = document.getElementById("ticket-no");
-  const archiveEl = document.getElementById("archive-count");
-
-  inputEl.addEventListener("keydown", (e) => {
-    playKeySound();
-    if (e.ctrlKey && e.key === "Enter") {
-      e.preventDefault();
-      tearTicket();
-    }
+  wkRow.addEventListener("click", (e) => {
+    const btn = e.target.closest(".demo-wk");
+    if (!btn) return;
+    btn.classList.toggle("active");
+    syncRec();
   });
 
-  document.querySelectorAll(".check-line").forEach((row) => {
-    row.addEventListener("click", () => {
-      row.classList.toggle("done");
-      const box = row.querySelector(".check-box");
-      box.textContent = row.classList.contains("done") ? "✓" : "";
-      playKeySound();
-      toastEl.textContent = row.classList.contains("done") ? "子任务已勾选并同步镜像" : "子任务已恢复待办";
-    });
+  let serial = 1, badge = 2;
+  const serialEl = document.getElementById("demoSerial");
+  const badgeEl = document.getElementById("demoBadge");
+  const toastEl = document.getElementById("demoToast");
+  document.getElementById("demoSubmit").addEventListener("click", () => {
+    badge += 1;
+    serial += 1;
+    badgeEl.textContent = String(badge);
+    serialEl.textContent = `NO.${String(serial).padStart(3, "0")} · 每日归零`;
+    toastEl.textContent = `✓ 已撕票投递至收件箱（${recTag.textContent}）`;
+    setTimeout(() => { toastEl.textContent = ""; }, 2600);
   });
-
-  function tearTicket() {
-    playKeySound("typewriter");
-    paperEl.classList.add("tearing");
-    toastEl.textContent = "已撕票投递至邮箱（3 秒内可撤回）";
-    setTimeout(() => {
-      ticketNum += 1;
-      archiveCount += 1;
-      ticketNoEl.textContent = "NO." + String(ticketNum).padStart(3, "0");
-      archiveEl.textContent = "已归档：" + archiveCount + " 张";
-      inputEl.value = "";
-      inputEl.placeholder = "新小票已就绪，继续敲字即刻吐纸...";
-      paperEl.classList.remove("tearing");
-      inputEl.focus();
-    }, 340);
-  }
-
-  document.getElementById("tear-btn").addEventListener("click", tearTicket);
-  document.querySelector('[data-key="ctrl"]').addEventListener("click", () => {
-    playKeySound();
-    inputEl.focus();
-    toastEl.textContent = "灵动岛已唤醒，直接开始输入";
-  });
-  document.querySelector('[data-key="tab"]').addEventListener("click", () => {
-    playKeySound();
-    toastEl.textContent = "已为当前小票设定 18:00 到期提醒";
-  });
-
-  document.querySelectorAll(".sound-pad").forEach((pad) => {
-    pad.addEventListener("click", () => {
-      document.querySelectorAll(".sound-pad").forEach((p) => p.classList.remove("active"));
-      pad.classList.add("active");
-      currentPack = pad.dataset.pack;
-      playKeySound(currentPack);
-      document.getElementById("selected-pack-text").textContent = packNames[currentPack];
-      document.getElementById("bench-sound-label").textContent = "键音：" + pad.querySelector(".pad-title").textContent;
-    });
-  });
-
-  // 视频章节快捷跳转
-  const promoVideo = document.getElementById("promo-video");
-  document.querySelectorAll(".chap-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const sec = parseFloat(btn.dataset.seek || "0");
-      if (promoVideo) {
-        promoVideo.currentTime = sec;
-        promoVideo.play().catch(() => {});
-      }
-    });
-  });
+})();
 </script>
 </body>
 </html>

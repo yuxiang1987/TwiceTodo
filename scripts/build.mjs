@@ -66,11 +66,24 @@ async function copyStaticAssets() {
   if (existsSync(commonSrc)) {
     const commonOut = path.join("dist", "renderer", "common");
     const entries = await readdir(commonSrc, { withFileTypes: true });
-    const cssFiles = entries.filter((e) => e.isFile() && e.name.endsWith(".css"));
-    if (cssFiles.length > 0) {
+    const commonFiles = entries.filter(
+      (e) => e.isFile() && /\.(css|png|svg|webp)$/i.test(e.name)
+    );
+    if (commonFiles.length > 0) {
       await mkdir(commonOut, { recursive: true });
-      for (const file of cssFiles) {
+      for (const file of commonFiles) {
         await cp(path.join(commonSrc, file.name), path.join(commonOut, file.name));
+      }
+    }
+    const fontsSrc = path.join(commonSrc, "fonts");
+    if (existsSync(fontsSrc)) {
+      const fontsOut = path.join(commonOut, "fonts");
+      await mkdir(fontsOut, { recursive: true });
+      const fontEntries = await readdir(fontsSrc, { withFileTypes: true });
+      for (const f of fontEntries) {
+        if (f.isFile() && /\.(ttf|woff2|otf)$/i.test(f.name)) {
+          await cp(path.join(fontsSrc, f.name), path.join(fontsOut, f.name));
+        }
       }
     }
   }

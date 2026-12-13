@@ -6,6 +6,7 @@ import type {
   MailboxDockAnchor,
   ObsidianSyncConfig,
   PaperThemeId,
+  RecurrenceRule,
   RollTabId,
   ThemeId,
   TodoStatus,
@@ -107,6 +108,7 @@ export interface IpcInvokeMap {
       dueAt: number | null;
       dueOffsetMs?: number | null;
       dueLabel: string;
+      recurrence?: RecurrenceRule | null;
       /** 当草稿源自 3s 悬停「撤回修改」时传入原流水号（如 "NO.006"），主进程直接复用而不重复递增 serialCounter */
       reuseSerial?: string | null;
       sourceBounds?: ScreenPoint; // 顶部灵动岛小票屏幕中心点，用于触发跨窗飞行入箱特效
@@ -139,6 +141,7 @@ export interface IpcInvokeMap {
       markdownText: string;
       dueAt: number | null;
       dueLabel: string;
+      recurrence?: RecurrenceRule | null;
     };
     res: { ok: true; ticket: TodoTicket } | { ok: false; reason?: "NOT_FOUND" | "EMPTY_TEXT" };
   };
@@ -215,7 +218,7 @@ export interface IpcSendMap {
   /** 关闭输入双舱时同步附带最终草稿快照，彻底消除 120ms 防抖未落盘导致的丢字竞态 */
   "session:close": {
     preserveDraft: boolean;
-    finalDraft?: Pick<DraftState, "markdownText" | "dueOffsetMs" | "dueAt" | "dueLabel">;
+    finalDraft?: Pick<DraftState, "markdownText" | "dueOffsetMs" | "dueAt" | "dueLabel" | "recurrence">;
   };
   /** island 窗捕获物理键盘按键后同步转发给底部 typewriter 窗仅播放键帽按压动画（音效由 island 单点播放） */
   "session:forward-key-visual": { code: string; key: string; isComposing: boolean };

@@ -15,3 +15,9 @@ Thumbs.db
 *.log
 *.tmp
 *.corrupt-*
+
+# Intermediate promo render artifacts & python cache
+scripts/__pycache__/
+website/video/TwiceTodo-Promo-v*.mp4
+website/video/bgm-v*.wav
+website/video/frames-v*/

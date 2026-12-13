@@ -478,13 +478,9 @@ describe("P3-T01: 演示种子数据集与五大用户旅程（A~E）自动化�
       expect(dueTicket?.status).toBe("due");
       expect(dueTicket?.dueNotified).toBe(true);
 
-      const mailboxRec = windows.get("mailbox");
+      const islandRec = windows.get("island");
       expect(
-        mailboxRec?.sent.some(
-          (m) =>
-            m.channel === "mailbox:command" &&
-            (m.payload as { type?: string }).type === "show-due-reminder"
-        )
+        islandRec?.sent.some((m) => m.channel === "ticket:due-alert")
       ).toBe(true);
 
       // 完成到期提醒票：固化 completedAt 与安全 creaseSeed，dismiss 后 1.1s 自动隐身

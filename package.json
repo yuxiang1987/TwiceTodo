@@ -1,8 +1,8 @@
 {
   "name": "desk-receipt-todo",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "灵动小票待办（Desk Receipt Todo）——跨平台拟物化桌面灵感与待办软件",
+  "description": "TwiceTodo（双击待办）—— 平时 100% 隐身桌面，双击 Alt 唤出黑曜石流光灵动岛，敲字即吐 Markdown 小票、支持每周循环提醒与 Obsidian 同步",
   "author": "Desk Receipt Todo Team",
   "main": "dist/main/index.cjs",
   "scripts": {

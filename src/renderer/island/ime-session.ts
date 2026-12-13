@@ -1,5 +1,12 @@
 // src/renderer/island/ime-session.ts
-import type { AppStateSnapshot, DraftState } from "../../shared/domain";
+import {
+  computeNextWeeklyDueAt,
+  formatWeeklyRecurrenceLabel,
+  sanitizeRecurrenceRule,
+  type AppStateSnapshot,
+  type DraftState,
+  type RecurrenceRule,
+} from "../../shared/domain";
 import type { IpcEventMap, IpcSendMap } from "../../shared/ipc-types";
 
 export interface ImeComposingCheckEvent {
@@ -91,7 +98,7 @@ export interface ResolvedDuePreset {
 
 export type DraftSavePayload = Pick<
   DraftState,
-  "markdownText" | "dueOffsetMs" | "dueAt" | "dueLabel"
+  "markdownText" | "dueOffsetMs" | "dueAt" | "dueLabel" | "recurrence"
 >;
 
 export const DRAFT_SAVE_DEBOUNCE_MS = 120;
@@ -510,6 +517,7 @@ export class ImeSessionController {
   public draftDueOffsetMs: number | null = null;
   public draftDueAt: number | null = null;
   public draftDueLabel = "";
+  public draftRecurrence: RecurrenceRule | null = null;
   public reuseSerial: string | null = null;
   public editingTicketId: string | null = null;
   public nextSerialPreview = "NO.001";
@@ -547,6 +555,7 @@ export class ImeSessionController {
       dueOffsetMs: this.draftDueOffsetMs,
       dueAt: this.draftDueAt,
       dueLabel: this.draftDueLabel,
+      recurrence: this.draftRecurrence,
     };
   }
 
@@ -587,8 +596,61 @@ export class ImeSessionController {
   public applyDuePreset(id: DuePresetId, now?: number): ResolvedDuePreset {
     const timestamp = now ?? this.callbacks.now?.() ?? Date.now();
     const resolved = resolveDuePreset(id, timestamp);
+    this.draftRecurrence = null;
     this.setDraftDue(resolved);
     this.timePickerOpen = false;
+    return resolved;
+  }
+
+  public setWeeklyRecurrence(
+    weekdays: readonly number[],
+    timeHHMM: string,
+    now?: number
+  ): ResolvedDuePreset | null {
+    const rule = sanitizeRecurrenceRule({ type: "weekly", weekdays, timeHHMM });
+    if (!rule) {
+      return null;
+    }
+    const timestamp = now ?? this.callbacks.now?.() ?? Date.now();
+    const nextDueAt = computeNextWeeklyDueAt(rule.weekdays, rule.timeHHMM, timestamp);
+    const dueLabel = formatWeeklyRecurrenceLabel(rule.weekdays, rule.timeHHMM);
+    this.draftRecurrence = rule;
+    const resolved: ResolvedDuePreset = {
+      dueAt: nextDueAt,
+      dueOffsetMs: nextDueAt !== null ? Math.max(0, nextDueAt - timestamp) : null,
+      dueLabel,
+    };
+    this.setDraftDue(resolved);
+    return resolved;
+  }
+
+  public setCustomDueDate(dueAt: number, now?: number): ResolvedDuePreset {
+    const timestamp = now ?? this.callbacks.now?.() ?? Date.now();
+    const d = new Date(dueAt);
+    const n = new Date(timestamp);
+    const pad = (v: number) => String(v).padStart(2, "0");
+    const timeStr = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const isSameDay =
+      d.getFullYear() === n.getFullYear() &&
+      d.getMonth() === n.getMonth() &&
+      d.getDate() === n.getDate();
+    const tomorrow = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+    const isTomorrow =
+      d.getFullYear() === tomorrow.getFullYear() &&
+      d.getMonth() === tomorrow.getMonth() &&
+      d.getDate() === tomorrow.getDate();
+    const dueLabel = isSameDay
+      ? `今天 ${timeStr}`
+      : isTomorrow
+        ? `明天 ${timeStr}`
+        : `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${timeStr}`;
+    const resolved: ResolvedDuePreset = {
+      dueAt,
+      dueOffsetMs: Math.max(0, dueAt - timestamp),
+      dueLabel,
+    };
+    this.draftRecurrence = null;
+    this.setDraftDue(resolved);
     return resolved;
   }
 
@@ -598,6 +660,7 @@ export class ImeSessionController {
     if (trimmed.length === 0) {
       this.draftDueOffsetMs = null;
       this.draftDueAt = null;
+      this.draftRecurrence = null;
     }
   }
 
@@ -616,6 +679,7 @@ export class ImeSessionController {
       this.draftDueOffsetMs = draft.dueOffsetMs ?? null;
       this.draftDueAt = draft.dueAt ?? null;
       this.draftDueLabel = (draft.dueLabel ?? "").trim();
+      this.draftRecurrence = sanitizeRecurrenceRule(draft.recurrence);
       const reuse = draft.reuseSerial?.trim();
       this.reuseSerial = reuse && reuse.length > 0 ? reuse : null;
       const editId = draft.editingTicketId?.trim();
@@ -635,6 +699,7 @@ export class ImeSessionController {
     this.draftDueOffsetMs = null;
     this.draftDueAt = null;
     this.draftDueLabel = "";
+    this.draftRecurrence = null;
     this.reuseSerial = null;
     this.editingTicketId = null;
   }

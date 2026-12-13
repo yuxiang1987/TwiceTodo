@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+<title>TwiceTodo · Launch Film v4 (One-Take Kinetic Thread)</title>
+<style>
+  @font-face {
+    font-family: "LXGW WenKai Screen";
+    src: url("../../src/renderer/common/fonts/LXGWWenKaiScreen.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "LXGW WenKai Mono";
+    src: url("../../src/renderer/common/fonts/LXGWWenKaiMono-Regular.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: block;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #050608;
+    font-family: "LXGW WenKai Screen", -apple-system, "PingFang SC", sans-serif;
+    color: #f8fafc;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #050608;
+    perspective: 1500px;
+  }
+
+  #bgCanvas { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 1; }
+  #threadCanvas { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 8; pointer-events: none; }
+  #fxCanvas { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 70; pointer-events: none; }
+
+  .vignette {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse 84% 80% at 50% 50%, transparent 40%, rgba(4, 5, 8, 0.80) 100%);
+  }
+
+  #camera {
+    position: absolute; inset: 0; z-index: 15;
+    transform-style: preserve-3d;
+    transform-origin: 50% 50%;
+    will-change: transform, filter;
+  }
+
+  .scene {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transform-style: preserve-3d;
+  }
+
+  .glow-ring {
+    position: relative; padding: 2px; border-radius: 30px;
+    background: conic-gradient(
+      from var(--ring-a, 24deg),
+      rgba(56, 189, 248, 0.94) 0deg,
+      rgba(129, 140, 248, 0.86) 110deg,
+      rgba(255, 91, 46, 0.98) 220deg,
+      rgba(56, 189, 248, 0.94) 360deg
+    );
+    box-shadow: 0 36px 96px rgba(0, 0, 0, 0.78), 0 0 64px rgba(255, 91, 46, 0.18);
+  }
+  .glow-ring.blue-mode {
+    box-shadow: 0 36px 96px rgba(0, 0, 0, 0.78), 0 0 76px rgba(56, 189, 248, 0.28);
+  }
+  .glow-ring.pill-ring { border-radius: 999px; }
+  .obsidian-body { background: rgba(9, 11, 17, 0.96); border-radius: 28px; overflow: hidden; }
+
+  /* ── 通用按钮高光扫射反馈 ── */
+  .cta-btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 12px 28px; border-radius: 99px;
+    background: linear-gradient(135deg, #ff7a4d, #ff5b2e);
+    color: #ffffff; font-size: 20px; font-weight: 700;
+    box-shadow: 0 10px 28px rgba(255, 91, 46, 0.45);
+    transform-origin: center center;
+  }
+  .cta-btn.confirmed {
+    background: linear-gradient(135deg, #34d399, #10b981);
+    box-shadow: 0 0 36px rgba(52, 211, 153, 0.65);
+  }
+  .cta-sheen {
+    position: absolute; top: 0; bottom: 0; width: 46%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.68), transparent);
+    transform: skewX(-24deg) translateX(-220%);
+    pointer-events: none;
+  }
+
+  /* ── SHOT 1: 3D 微距白色键帽双击 + Portal ── */
+  #s1Wrap { position: relative; display: flex; flex-direction: column; align-items: center; transform-style: preserve-3d; }
+  .keycap-stage { position: relative; width: 480px; height: 480px; display: flex; align-items: center; justify-content: center; transform-style: preserve-3d; }
+  .keycap-halo {
+    position: absolute; width: 520px; height: 520px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 91, 46, 0.38) 0%, rgba(255, 91, 46, 0.08) 46%, transparent 72%);
+    filter: blur(22px);
+  }
+  .keycap-ripple {
+    position: absolute; width: 300px; height: 300px; border-radius: 50%;
+    border: 4px solid rgba(255, 118, 72, 0.95); box-shadow: 0 0 42px rgba(255, 91, 46, 0.75); opacity: 0;
+  }
+  #heroKeycapImg { position: relative; width: 410px; height: 410px; object-fit: contain; filter: drop-shadow(0 46px 64px rgba(0, 0, 0, 0.82)); }
+  .tap-badge-row { margin-top: 26px; display: flex; gap: 16px; }
+  .tap-pill {
+    padding: 10px 28px; border-radius: 99px; background: rgba(12, 15, 24, 0.9);
+    border: 1.5px solid rgba(255, 255, 255, 0.16); font-family: "LXGW WenKai Mono", monospace;
+    font-size: 24px; font-weight: 700; color: #94a3b8;
+  }
+  .tap-pill.lit {
+    background: linear-gradient(135deg, #ff7a4d, #ff5b2e); border-color: rgba(255, 218, 198, 0.75);
+    color: #ffffff; box-shadow: 0 0 40px rgba(255, 91, 46, 0.75);
+  }
+
+  /* ── SHOT 2: Beat Drop 灵动岛 + Markdown 吐纸 ── */
+  .island-hero { width: 780px; transform-style: preserve-3d; }
+  .island-bar { height: 82px; padding: 0 18px 0 22px; display: flex; align-items: center; justify-content: space-between; }
+  .island-left { display: flex; align-items: center; gap: 14px; }
+  .island-alt-icon { width: 46px; height: 46px; display: block; }
+  .island-eq { display: inline-flex; align-items: center; gap: 4px; height: 22px; }
+  .island-eq i { display: block; width: 4px; border-radius: 3px; background: linear-gradient(180deg, #38bdf8, #ff5b2e); }
+  .island-brand { font-size: 24px; font-weight: 700; color: #f8fafc; display: inline-flex; align-items: center; gap: 10px; }
+  .island-brand .dot { color: #64748b; }
+  .island-brand .hint { color: #7dd3fc; font-weight: 500; }
+  .island-right { display: flex; align-items: center; gap: 10px; }
+  .island-pill {
+    height: 46px; padding: 0 14px 0 16px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+    display: inline-flex; align-items: center; gap: 10px; color: #e2e8f0;
+  }
+  .island-badge {
+    min-width: 28px; height: 28px; padding: 0 8px; border-radius: 99px;
+    background: #ff5b2e; color: #fff; font-family: "LXGW WenKai Mono", monospace;
+    font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .island-gear {
+    width: 46px; height: 46px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+    display: inline-flex; align-items: center; justify-content: center; color: #cbd5e1;
+  }
+  .receipt-sheet {
+    margin: 0 18px 18px; padding: 26px 30px 24px; border-radius: 22px;
+    background: #121622; border: 1px solid rgba(255, 255, 255, 0.10); overflow: hidden; transform-origin: top center;
+  }
+  .rcp-meta { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 1.5px dashed rgba(255, 255, 255, 0.12); margin-bottom: 18px; }
+  .rcp-serial { font-family: "LXGW WenKai Mono", monospace; font-size: 22px; font-weight: 700; color: #94a3b8; }
+  .rcp-serial span { color: #38bdf8; margin-left: 10px; font-size: 16px; padding: 3px 10px; border-radius: 99px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); }
+  .rcp-due-chip { padding: 7px 16px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); color: #cbd5e1; font-size: 18px; }
+  .rcp-md-h1 { font-size: 32px; font-weight: 700; color: #ffffff; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1.5px solid rgba(255, 255, 255, 0.14); }
+  .rcp-task { display: flex; align-items: center; gap: 14px; font-size: 25px; line-height: 1.65; color: #f1f5f9; margin: 8px 0; }
+  .rcp-chk { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.34); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; flex-shrink: 0; }
+  .rcp-chk.done { background: #38bdf8; border-color: #38bdf8; color: #06080d; box-shadow: 0 0 14px rgba(56, 189, 248, 0.6); }
+  .rcp-task.done .txt { text-decoration: line-through; color: #64748b; }
+  .caret { display: inline-block; width: 3px; height: 28px; background: #ff5b2e; margin-left: 3px; vertical-align: -5px; border-radius: 2px; box-shadow: 0 0 12px rgba(255, 91, 46, 0.85); }
+  .rcp-foot { margin-top: 22px; padding-top: 16px; border-top: 1px dashed rgba(255, 255, 255, 0.10); display: flex; align-items: center; justify-content: space-between; }
+  .rcp-foot-hint { font-size: 18px; color: #64748b; }
+
+  /* ── SHOT 3: 零件波浪飞入组装的每周循环组件（无硬切整块框！） ── */
+  .s3-stage { position: relative; width: 920px; height: 460px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; transform-style: preserve-3d; }
+  .s3-header-chip {
+    padding: 12px 28px; border-radius: 999px;
+    background: rgba(12, 16, 28, 0.94); border: 1.5px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc; font-size: 22px; font-weight: 700; letter-spacing: 0.04em;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65), 0 0 36px rgba(56,189,248,0.22);
+  }
+  .wk-wave-row { display: flex; align-items: center; gap: 16px; }
+  .wk-key {
+    width: 96px; height: 96px; border-radius: 22px;
+    background: rgba(14, 18, 30, 0.94); border: 1.5px solid rgba(255, 255, 255, 0.16);
+    color: #cbd5e1; font-size: 32px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 24px 54px rgba(0, 0, 0, 0.65);
+  }
+  .wk-key.active {
+    background: linear-gradient(145deg, #ff7a4d, #ff5b2e);
+    border-color: rgba(255, 220, 200, 0.78);
+    color: #ffffff;
+    box-shadow: 0 16px 44px rgba(255, 91, 46, 0.62);
+  }
+  .s3-controls-bar {
+    display: flex; align-items: center; gap: 24px;
+    padding: 16px 26px; border-radius: 24px;
+    background: rgba(12, 16, 28, 0.95); border: 1.5px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 28px 64px rgba(0,0,0,0.72);
+  }
+  .time-inputs { display: flex; align-items: center; gap: 10px; font-family: "LXGW WenKai Mono", monospace; font-size: 34px; font-weight: 700; color: #f8fafc; }
+  .time-box {
+    width: 82px; height: 56px; border-radius: 14px; border: 1.5px solid rgba(56, 189, 248, 0.65);
+    background: rgba(56, 189, 248, 0.14); display: flex; align-items: center; justify-content: center; color: #ffffff;
+  }
+
+  /* ── Match-Cut 跨镜飞行胶囊（从 Shot 3 直接飞成 Shot 4 的到期横条标签！） ── */
+  #flyingRecBadge {
+    position: absolute; z-index: 45;
+    left: 960px; top: 540px;
+    padding: 10px 22px; border-radius: 999px;
+    background: rgba(10, 14, 24, 0.96);
+    border: 1.5px solid rgba(56, 189, 248, 0.65);
+    color: #7dd3fc; font-size: 20px; font-weight: 700;
+    box-shadow: 0 0 32px rgba(56, 189, 248, 0.45);
+    opacity: 0; pointer-events: none; white-space: nowrap;
+  }
+
+  /* ── SHOT 4: 实时活动到期横条 + 发牌飞入收件箱 ── */
+  .s4-stack { position: relative; width: 1120px; height: 640px; transform-style: preserve-3d; }
+  .due-live-pill { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 800px; z-index: 30; }
+  .due-live-inner { height: 96px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; background: rgba(11, 13, 20, 0.97); border-radius: 28px; }
+  .due-live-left { display: flex; align-items: center; gap: 16px; }
+  .due-live-kicker { font-size: 17px; color: #7dd3fc; font-weight: 700; letter-spacing: 0.04em; }
+  .due-live-title { font-size: 25px; font-weight: 700; color: #ffffff; }
+  .due-live-btns { display: flex; gap: 12px; align-items: center; }
+  .due-later { padding: 10px 20px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); color: #cbd5e1; font-size: 18px; }
+
+  .inbox-slab { position: absolute; top: 160px; left: 50%; transform: translateX(-50%); width: 840px; }
+  .inbox-inner { padding: 24px 28px; background: rgba(11, 14, 22, 0.96); border-radius: 28px; }
+  .inbox-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px; border-radius: 16px; background: rgba(255, 255, 255, 0.05); margin-bottom: 18px; }
+  .inbox-tab { height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #94a3b8; }
+  .inbox-tab.active { background: rgba(255, 91, 46, 0.24); color: #ffffff; font-weight: 700; border: 1px solid rgba(255, 91, 46, 0.48); }
+  .inbox-card {
+    position: relative; overflow: hidden;
+    padding: 20px 24px; border-radius: 18px; background: #141928; border: 1px solid rgba(255, 255, 255, 0.10);
+    margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .inbox-card-l { display: flex; flex-direction: column; gap: 6px; }
+  .inbox-card-meta { font-family: "LXGW WenKai Mono", monospace; font-size: 16px; color: #7dd3fc; }
+  .inbox-card-txt { font-size: 23px; color: #f8fafc; font-weight: 600; }
+  .inbox-status-pill { padding: 7px 18px; border-radius: 99px; font-size: 17px; font-weight: 700; }
+  .pill-orange { background: rgba(255, 91, 46, 0.18); color: #ff9270; border: 1px solid rgba(255, 91, 46, 0.4); }
+  .pill-green { background: rgba(52, 211, 153, 0.22); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.55); box-shadow: 0 0 24px rgba(52, 211, 153, 0.4); }
+  .card-emerald-sweep {
+    position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.36), transparent);
+    transform: translateX(-120%);
+  }
+
+  /* ── SHOT 5: 流光丝高速穿越悬浮立体零件组（取代呆板大设置框！） ── */
+  .fly-stage { position: relative; width: 1920px; height: 1080px; transform-style: preserve-3d; }
+  .fly-node {
+    position: absolute; left: 50%; top: 50%;
+    display: flex; align-items: center; gap: 24px;
+    transform-style: preserve-3d;
+  }
+  .fly-keycap-pair { display: flex; align-items: center; gap: 22px; }
+  .fly-cap-card {
+    padding: 26px 40px; border-radius: 26px;
+    background: rgba(10, 13, 22, 0.96);
+    display: flex; align-items: center; gap: 20px;
+    font-size: 36px; font-weight: 700; color: #ffffff;
+    white-space: nowrap;
+  }
+  .fly-cap-sub { font-size: 20px; color: #94a3b8; font-weight: 500; margin-top: 4px; }
+  .kbd-3d {
+    padding: 14px 28px; border-radius: 18px;
+    background: linear-gradient(180deg, #fffdf8 0%, #ebe3d7 100%);
+    color: #ff5b2e; font-family: "LXGW WenKai Mono", monospace;
+    font-size: 30px; font-weight: 900;
+    box-shadow: 0 8px 0 #9f968b, 0 18px 36px rgba(0, 0, 0, 0.6);
+  }
+  .kbd-3d.pressed {
+    transform: translateY(6px);
+    box-shadow: 0 2px 0 #9f968b, 0 8px 18px rgba(255, 91, 46, 0.55);
+  }
+
+  /* ── SHOT 6: 螺旋收束 → 品牌落版 ── */
+  .outro-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+  .outro-icon-halo { position: relative; width: 290px; height: 290px; display: flex; align-items: center; justify-content: center; }
+  .outro-halo-ring {
+    position: absolute; inset: -36px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 91, 46, 0.44) 0%, rgba(56, 189, 248, 0.16) 48%, transparent 72%);
+    filter: blur(22px);
+  }
+  .outro-icon-img { position: relative; width: 256px; height: 256px; object-fit: contain; filter: drop-shadow(0 32px 64px rgba(0, 0, 0, 0.82)); }
+  .outro-brand { font-size: 66px; font-weight: 700; letter-spacing: 0.02em; color: #ffffff; text-shadow: 0 10px 40px rgba(0, 0, 0, 0.75); }
+  .outro-sub { font-size: 28px; color: #cbd5e1; letter-spacing: 0.08em; }
+  .outro-sub b { color: #ff7a4d; font-weight: 700; }
+
+  /* ── 光标与点击涟漪 ── */
+  #cursor { position: absolute; z-index: 90; width: 46px; height: 46px; pointer-events: none; opacity: 0; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6)); }
+  #clickRing {
+    position: absolute; z-index: 85; width: 88px; height: 88px; margin-left: -44px; margin-top: -44px;
+    border-radius: 50%; border: 4px solid #ff5b2e; box-shadow: 0 0 32px rgba(255, 91, 46, 0.9);
+    pointer-events: none; opacity: 0;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bgCanvas" width="1920" height="1080"></canvas>
+  <div class="vignette"></div>
+  <!-- 贯穿全屏的液态流光导引线 Canvas -->
+  <canvas id="threadCanvas" width="1920" height="1080"></canvas>
+
+  <div id="camera">
+    <!-- SHOT 1 (0.000s ~ 3.750s): 白色 3D 键帽双击 + Portal 穿越 -->
+    <section class="scene" id="scene1">
+      <div id="s1Wrap">
+        <div class="keycap-stage">
+          <div class="keycap-halo"></div>
+          <div class="keycap-ripple" id="s1Ripple1"></div>
+          <div class="keycap-ripple" id="s1Ripple2"></div>
+          <img id="heroKeycapImg" src="../../build/icons/icon-512.png" alt="TwiceTodo Keycap" />
+        </div>
+        <div class="tap-badge-row">
+          <div class="tap-pill" id="tapPill1">ALT ①</div>
+          <div class="tap-pill" id="tapPill2">ALT ②</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 2 (3.750s ~ 7.350s): 灵动岛 + 吐纸 + 2.0x 推进到「撕票投递」触发流光丝 -->
+    <section class="scene" id="scene2">
+      <div class="island-hero" id="s2Wrap">
+        <div class="glow-ring" id="s2Ring">
+          <div class="obsidian-body">
+            <div class="island-bar">
+              <div class="island-left">
+                <img class="island-alt-icon" id="s2AltIcon" src="../../src/renderer/common/brand-icon.svg" alt="" />
+                <span class="island-eq"><i style="height:10px"></i><i style="height:18px"></i><i style="height:13px"></i></span>
+                <span class="island-brand"><span>TwiceTodo</span><span class="dot">·</span><span class="hint" id="s2Hint">敲字即吐纸</span></span>
+              </div>
+              <div class="island-right">
+                <span class="island-pill">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                  <span class="island-badge" id="s2Badge">2</span>
+                </span>
+                <span class="island-gear">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </span>
+              </div>
+            </div>
+            <div class="receipt-sheet" id="s2Sheet">
+              <div class="rcp-meta">
+                <div class="rcp-serial">NO.001 <span>每日归零</span></div>
+                <div class="rcp-due-chip">📅 设提醒日期</div>
+              </div>
+              <div class="rcp-md-h1" id="s2H1"></div>
+              <div class="rcp-task done" id="s2Task1" style="opacity:0"><span class="rcp-chk done">✓</span><span class="txt">上线 TwiceTodo 官网与宣传片</span></div>
+              <div class="rcp-task" id="s2Task2" style="opacity:0"><span class="rcp-chk"></span><span class="txt" id="s2Task2Txt"></span></div>
+              <div class="rcp-foot">
+                <span class="rcp-foot-hint">Tab 设循环提醒 · Esc 轻盈收起</span>
+                <span class="cta-btn" id="s2Cta"><span class="cta-sheen" id="s2Sheen"></span><span id="s2CtaTxt">撕票投递 · Ctrl+↵</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 3 (7.100s ~ 11.150s): 零件波浪飞入的每周循环组件（光丝贯穿，点击「确定循环」粒子爆裂） -->
+    <section class="scene" id="scene3">
+      <div class="s3-stage" id="s3Stage">
+        <div class="s3-header-chip" id="s3Head">🔁 每周循环提醒 · 2026年12月</div>
+        <div class="wk-wave-row">
+          <div class="wk-key" id="wk0">一</div>
+          <div class="wk-key" id="wk1">二</div>
+          <div class="wk-key" id="wk2">三</div>
+          <div class="wk-key" id="wk3">四</div>
+          <div class="wk-key" id="wk4">五</div>
+          <div class="wk-key" id="wk5">六</div>
+          <div class="wk-key" id="wk6">日</div>
+        </div>
+        <div class="s3-controls-bar" id="s3Ctrl">
+          <div class="time-inputs">
+            <div class="time-box">09</div>
+            <span>:</span>
+            <div class="time-box">30</div>
+          </div>
+          <span class="cta-btn" id="s3Apply"><span class="cta-sheen" id="s3Sheen"></span><span id="s3ApplyTxt">确定循环</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 4 (10.850s ~ 14.950s): Match-Cut 无缝接管到期横条 + 发牌飞入收件箱 + 翡翠绿滚期波纹 -->
+    <section class="scene" id="scene4">
+      <div class="s4-stack" id="s4Stack">
+        <div class="due-live-pill" id="s4DuePill">
+          <div class="glow-ring" id="s4DueRing">
+            <div class="due-live-inner">
+              <div class="due-live-left">
+                <img class="island-alt-icon" src="../../src/renderer/common/brand-icon.svg" alt="" />
+                <div>
+                  <div class="due-live-kicker" id="s4Kicker">⏰ 到期提醒 · 🔁 每周一、三、五 09:30</div>
+                  <div class="due-live-title">晨会进度同步 &amp; 核对本周排期</div>
+                </div>
+              </div>
+              <div class="due-live-btns">
+                <span class="due-later">稍后</span>
+                <span class="cta-btn" id="s4DoneBtn" style="padding:10px 24px;font-size:18px"><span class="cta-sheen" id="s4Sheen"></span><span id="s4DoneTxt">完成</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inbox-slab" id="s4Inbox">
+          <div class="glow-ring" id="s4InboxRing">
+            <div class="inbox-inner">
+              <div class="inbox-tabs">
+                <div class="inbox-tab active">待办 · 2</div>
+                <div class="inbox-tab">进行中 · 1</div>
+                <div class="inbox-tab">已完成 · 4</div>
+                <div class="inbox-tab">全部 · 7</div>
+              </div>
+              <div class="inbox-card" id="s4Card1">
+                <div class="card-emerald-sweep" id="s4Sweep"></div>
+                <div class="inbox-card-l">
+                  <div class="inbox-card-meta">NO.001 · 🔁 每周一、三、五 09:30</div>
+                  <div class="inbox-card-txt">晨会进度同步 &amp; 核对本周排期</div>
+                </div>
+                <span class="inbox-status-pill pill-orange" id="s4Card1Pill">待办</span>
+              </div>
+              <div class="inbox-card" id="s4Card2">
+                <div class="inbox-card-l">
+                  <div class="inbox-card-meta">NO.002 · 今天 18:00</div>
+                  <div class="inbox-card-txt">发布 TwiceTodo 新版 Windows 安装包</div>
+                </div>
+                <span class="inbox-status-pill pill-green">已完成</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 5 (14.600s ~ 18.750s): 流光丝高速穿越 2 组立体悬浮零件 + 螺旋收束 -->
+    <section class="scene" id="scene5">
+      <div class="fly-stage">
+        <!-- 零件组 A：立体悬浮双击 Alt 实体键帽 -->
+        <div class="fly-node" id="flyNodeA">
+          <div class="glow-ring" id="flyRingA">
+            <div class="fly-cap-card">
+              <div class="fly-keycap-pair">
+                <span class="kbd-3d" id="flyKbd1">Alt</span>
+                <span style="color:#ff7a4d;font-size:32px">+</span>
+                <span class="kbd-3d" id="flyKbd2">Alt</span>
+              </div>
+              <div>
+                <div>全局隐身 · 零秒直达</div>
+                <div class="fly-cap-sub">平时 100% 隐藏桌面，零遮挡</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 零件组 B：霞鹜文楷 + Obsidian .md 对接芯片 -->
+        <div class="fly-node" id="flyNodeB">
+          <div class="glow-ring blue-mode" id="flyRingB">
+            <div class="fly-cap-card">
+              <img class="island-alt-icon" style="width:54px;height:54px" src="../../src/renderer/common/brand-icon.svg" alt="" />
+              <div>
+                <div>霞鹜文楷 · Obsidian 本地同步</div>
+                <div class="fly-cap-sub">离线 Markdown 永久掌控自己的数据</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 6 (18.750s ~ 21.000s): 螺旋能量聚合 → 3D 白色键帽品牌落版 -->
+    <section class="scene" id="scene6">
+      <div class="outro-wrap" id="s6Wrap">
+        <div class="outro-icon-halo">
+          <div class="outro-halo-ring"></div>
+          <img class="outro-icon-img" src="../../build/icons/icon-512.png" alt="TwiceTodo" />
+        </div>
+        <div class="outro-brand">TwiceTodo</div>
+        <div class="outro-sub"><b>双击 Alt</b> · 灵感即刻落纸</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Match-Cut 跨镜飞行胶囊 -->
+  <div id="flyingRecBadge">🔁 每周一、三、五 09:30</div>
+
+  <!-- 电影级前层特效：点击粒子火花 + 放射速度线 + 变形光斑 + 螺旋收束粒子 -->
+  <canvas id="fxCanvas" width="1920" height="1080"></canvas>
+
+  <div id="clickRing"></div>
+  <svg id="cursor" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M7 4L7 25L12.6 19.6L16.5 27.5L19.8 25.9L15.9 18L23.5 18L7 4Z" fill="#0b0d14" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+  </svg>
+</div>
+
+<script>
+(() => {
+  const BEAT = 60 / 128; // 0.46875s
+  const bgCanvas = document.getElementById("bgCanvas");
+  const bgCtx = bgCanvas.getContext("2d");
+  const threadCanvas = document.getElementById("threadCanvas");
+  const threadCtx = threadCanvas.getContext("2d");
+  const fxCanvas = document.getElementById("fxCanvas");
+  const fxCtx = fxCanvas.getContext("2d");
+
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const seg = (t, s, e) => clamp((t - s) / (e - s));
+  const easeOutExpo = (t) => { const x = clamp(t); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); };
+  const easeInExpo = (t) => { const x = clamp(t); return x === 0 ? 0 : Math.pow(2, 10 * x - 10); };
+  const easeOutBack = (t) => { const x = clamp(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  const easeInOutCubic = (t) => { const x = clamp(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+
+  // 果冻按钮弹性按压曲线：按下缩至 0.88 -> 反弹 1.06 -> 回到 1.0
+  function jellyPressScale(p) {
+    if (p <= 0 || p >= 1) return 1;
+    if (p < 0.28) return lerp(1, 0.88, p / 0.28);
+    if (p < 0.68) return lerp(0.88, 1.06, (p - 0.28) / 0.40);
+    return lerp(1.06, 1.0, (p - 0.68) / 0.32);
+  }
+
+  function getBeatPulse(t) {
+    if (t < 3.75 || t >= 18.75) return 0;
+    const phase = ((t - 3.75) % BEAT) / BEAT;
+    return Math.exp(-phase * 6.5);
+  }
+
+  // 1. 随鼓点呼吸的丝绸光浪背景
+  function drawSilkWaves(t, blueMix, beatPulse) {
+    bgCtx.fillStyle = "#050608";
+    bgCtx.fillRect(0, 0, 1920, 1080);
+
+    const r1 = Math.round(lerp(255, 16, blueMix));
+    const g1 = Math.round(lerp(76, 156, blueMix));
+    const b1 = Math.round(lerp(38, 250, blueMix));
+    const r2 = Math.round(lerp(185, 34, blueMix));
+    const g2 = Math.round(lerp(26, 92, blueMix));
+    const b2 = Math.round(lerp(22, 240, blueMix));
+
+    const energy = 1 + beatPulse * 0.42;
+    const grad = bgCtx.createRadialGradient(
+      960 + Math.sin(t * 0.85) * 240,
+      540 + Math.cos(t * 0.65) * 110,
+      30, 960, 540, 1180 + beatPulse * 140
+    );
+    grad.addColorStop(0, `rgba(${r1},${g1},${b1},${(0.36 * energy).toFixed(3)})`);
+    grad.addColorStop(0.46, `rgba(${r2},${g2},${b2},${(0.16 * energy).toFixed(3)})`);
+    grad.addColorStop(1, "rgba(5,6,8,0)");
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, 1920, 1080);
+
+    bgCtx.save();
+    bgCtx.globalCompositeOperation = "screen";
+    for (let i = 0; i < 5; i++) {
+      const phase = t * (0.72 + i * 0.12) + i * 1.18;
+      const baseY = 210 + i * 160;
+      bgCtx.beginPath();
+      bgCtx.moveTo(-120, baseY + Math.sin(phase) * 95);
+      for (let x = 0; x <= 2040; x += 120) {
+        const y = baseY + Math.sin(x * 0.0024 + phase) * (100 + i * 18 + beatPulse * 14) + Math.cos(x * 0.0012 - phase * 0.75) * 58;
+        bgCtx.lineTo(x, y);
+      }
+      bgCtx.lineTo(2040, 1280);
+      bgCtx.lineTo(-120, 1280);
+      bgCtx.closePath();
+
+      const lg = bgCtx.createLinearGradient(0, baseY - 120, 0, baseY + 340);
+      const a = (0.22 - i * 0.026) * energy;
+      lg.addColorStop(0, `rgba(${r1},${g1},${b1},${Math.min(0.65, a * 1.4).toFixed(3)})`);
+      lg.addColorStop(0.32, `rgba(${r2},${g2},${b2},${Math.min(0.45, a * 0.75).toFixed(3)})`);
+      lg.addColorStop(1, "rgba(5,6,8,0)");
+      bgCtx.fillStyle = lg;
+      bgCtx.fill();
+
+      bgCtx.beginPath();
+      for (let x = -60; x <= 1980; x += 60) {
+        const y = baseY + Math.sin(x * 0.0024 + phase) * (100 + i * 18 + beatPulse * 14) + Math.cos(x * 0.0012 - phase * 0.75) * 58;
+        if (x === -60) bgCtx.moveTo(x, y);
+        else bgCtx.lineTo(x, y);
+      }
+      bgCtx.strokeStyle = `rgba(${Math.min(255, r1 + 45)},${Math.min(255, g1 + 48)},${Math.min(255, b1 + 48)},${Math.min(0.7, (0.34 - i * 0.04) * energy).toFixed(3)})`;
+      bgCtx.lineWidth = 2.4 + beatPulse * 1.2;
+      bgCtx.stroke();
+    }
+    bgCtx.restore();
+  }
+
+  // 2. 贯穿后半段（6.56s ~ 18.75s）的一镜到底液态流光导引线（Kinetic Light Thread）
+  function drawKineticThread(t, blueMix, beatPulse) {
+    threadCtx.clearRect(0, 0, 1920, 1080);
+    if (t < 6.56 || t > 18.85) return;
+
+    const fadeIn = easeOutExpo(seg(t, 6.56, 6.95));
+    const spiralP = seg(t, 17.55, 18.75);
+
+    threadCtx.save();
+    threadCtx.globalCompositeOperation = "lighter";
+
+    if (spiralP <= 0) {
+      // 贯穿全屏的流动波浪光轨（随时间向右持续奔涌，无缝串联日历 -> 到期横条 -> 悬浮键帽芯片）
+      const scroll = (t - 6.56) * 520;
+      const headX = t < 7.45 ? lerp(1210, 1980, easeOutExpo(seg(t, 6.56, 7.45))) : 1980;
+      const startX = t < 7.45 ? lerp(1210, -60, easeOutExpo(seg(t, 6.85, 7.45))) : -60;
+
+      const drawRibbon = (width, alpha, isCore) => {
+        threadCtx.beginPath();
+        let first = true;
+        for (let x = startX; x <= headX; x += 24) {
+          // 中段光轨根据场景重心优雅起伏（Shot 3 在中部 540，Shot 4 抬升到顶部横条 260，Shot 5 居中 540）
+          const shot4Lift = clamp(easeInOutCubic(seg(t, 10.3, 11.2)) - easeInOutCubic(seg(t, 14.2, 15.0)), 0, 1);
+          const centerY = lerp(540, 265, shot4Lift);
+          const wave = Math.sin((x + scroll) * 0.0042) * 82 + Math.cos((x - scroll * 0.6) * 0.0022) * 34;
+          const y = centerY + wave;
+          if (first) { threadCtx.moveTo(x, y); first = false; }
+          else threadCtx.lineTo(x, y);
+        }
+        const lg = threadCtx.createLinearGradient(0, 0, 1920, 0);
+        if (isCore) {
+          lg.addColorStop(0, `rgba(255, 255, 255, ${(alpha * fadeIn).toFixed(3)})`);
+          lg.addColorStop(0.5, `rgba(${blueMix > 0.5 ? "180,240,255" : "255,220,190"}, ${(alpha * fadeIn).toFixed(3)})`);
+          lg.addColorStop(1, `rgba(255, 255, 255, ${(alpha * fadeIn).toFixed(3)})`);
+        } else {
+          lg.addColorStop(0, `rgba(255, 91, 46, ${(alpha * fadeIn).toFixed(3)})`);
+          lg.addColorStop(0.5, `rgba(56, 189, 248, ${(alpha * fadeIn).toFixed(3)})`);
+          lg.addColorStop(1, `rgba(255, 110, 62, ${(alpha * fadeIn).toFixed(3)})`);
+        }
+        threadCtx.strokeStyle = lg;
+        threadCtx.lineWidth = width;
+        threadCtx.lineCap = "round";
+        threadCtx.stroke();
+      };
+
+      // 外辉光 + 中流光 + 细白核心
+      drawRibbon(28 + beatPulse * 12, 0.16, false);
+      drawRibbon(10 + beatPulse * 4, 0.45, false);
+      drawRibbon(2.6, 0.92, true);
+
+      // 沿流光丝奔涌的 18 颗发光微尘粒子
+      for (let i = 0; i < 18; i++) {
+        const px = ((i * 137 + scroll * (1.1 + (i % 3) * 0.22)) % 2020) - 50;
+        if (px < startX || px > headX) continue;
+        const shot4Lift = clamp(easeInOutCubic(seg(t, 10.3, 11.2)) - easeInOutCubic(seg(t, 14.2, 15.0)), 0, 1);
+        const py = lerp(540, 265, shot4Lift) + Math.sin((px + scroll) * 0.0042) * 82 + Math.cos((px - scroll * 0.6) * 0.0022) * 34 + Math.sin(t * 5 + i) * 26;
+        const rad = 2.5 + (i % 3) * 1.8;
+        threadCtx.beginPath();
+        threadCtx.arc(px, py, rad, 0, Math.PI * 2);
+        threadCtx.fillStyle = i % 2 === 0 ? "rgba(125,211,252,0.85)" : "rgba(255,140,95,0.88)";
+        threadCtx.fill();
+      }
+    } else {
+      // 17.55s ~ 18.75s：流光丝急速螺旋收束成能量环，将所有光点吸回屏幕正中央！
+      const sp = easeInOutCubic(spiralP);
+      const radius = lerp(520, 24, sp);
+      const rot = sp * Math.PI * 3.8;
+      threadCtx.translate(960, 540);
+
+      for (let arm = 0; arm < 3; arm++) {
+        threadCtx.beginPath();
+        for (let k = 0; k <= 40; k++) {
+          const frac = k / 40;
+          const a = rot + arm * ((Math.PI * 2) / 3) + frac * 2.4;
+          const r = radius * (0.25 + 0.95 * frac);
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (k === 0) threadCtx.moveTo(x, y);
+          else threadCtx.lineTo(x, y);
+        }
+        threadCtx.strokeStyle = arm % 2 === 0 ? "rgba(255, 105, 58, 0.85)" : "rgba(56, 189, 248, 0.85)";
+        threadCtx.lineWidth = lerp(8, 3, sp);
+        threadCtx.lineCap = "round";
+        threadCtx.stroke();
+      }
+
+      // 28 颗向中心汇聚的光点
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2 + sp * 3.2;
+        const dist = lerp(780 + (i % 4) * 90, 12, easeInExpo(spiralP));
+        threadCtx.beginPath();
+        threadCtx.arc(Math.cos(a) * dist, Math.sin(a) * dist, lerp(5, 2, sp), 0, Math.PI * 2);
+        threadCtx.fillStyle = i % 2 === 0 ? "#ff8052" : "#7dd3fc";
+        threadCtx.fill();
+      }
+    }
+
+    threadCtx.restore();
+  }
+
+  // 3. 按钮粒子迸射火花 + Portal 速度线 + Beat-Drop 闪白冲击波
+  function drawParticlesBurst(x, y, p, colorRgb, count = 14) {
+    if (p <= 0 || p >= 1) return;
+    fxCtx.save();
+    fxCtx.globalCompositeOperation = "lighter";
+    const ep = easeOutExpo(p);
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + (i % 3) * 0.18;
+      const speed = 70 + (i % 4) * 38;
+      const px = x + Math.cos(ang) * speed * ep;
+      const py = y + Math.sin(ang) * speed * ep + p * p * 24;
+      const sz = lerp(6.5, 1.2, p);
+      fxCtx.beginPath();
+      fxCtx.arc(px, py, sz, 0, Math.PI * 2);
+      fxCtx.fillStyle = i % 3 === 0
+        ? `rgba(255,255,255,${(1 - p).toFixed(3)})`
+        : `rgba(${colorRgb},${(1 - p).toFixed(3)})`;
+      fxCtx.fill();
+    }
+    fxCtx.restore();
+  }
+
+  function drawCinemaFx(t) {
+    fxCtx.clearRect(0, 0, 1920, 1080);
+
+    // 放射状速度线 + 变形光斑 (3.15s~3.98s Portal Drop & 18.40s~19.05s Outro聚合爆发)
+    const drawSpeedBurst = (p, colorHex) => {
+      if (p <= 0 || p >= 1) return;
+      fxCtx.save();
+      fxCtx.translate(960, 540);
+      fxCtx.globalCompositeOperation = "lighter";
+      const intensity = Math.sin(p * Math.PI);
+      for (let i = 0; i < 44; i++) {
+        const ang = (i / 44) * Math.PI * 2 + (i % 3) * 0.04;
+        const rInner = lerp(40, 260, p) + (i % 5) * 35;
+        const rOuter = rInner + lerp(140, 680, easeOutExpo(p)) + (i % 4) * 90;
+        fxCtx.beginPath();
+        fxCtx.moveTo(Math.cos(ang) * rInner, Math.sin(ang) * rInner);
+        fxCtx.lineTo(Math.cos(ang) * rOuter, Math.sin(ang) * rOuter);
+        fxCtx.strokeStyle = i % 3 === 0 ? `rgba(255,255,255,${(intensity * 0.55).toFixed(3)})` : `rgba(${colorHex},${(intensity * 0.65).toFixed(3)})`;
+        fxCtx.lineWidth = i % 4 === 0 ? 3.2 : 1.6;
+        fxCtx.stroke();
+      }
+      fxCtx.rotate(-0.18);
+      const flareW = lerp(120, 1800, easeOutExpo(p));
+      const fg = fxCtx.createLinearGradient(-flareW / 2, 0, flareW / 2, 0);
+      fg.addColorStop(0, "rgba(255,91,46,0)");
+      fg.addColorStop(0.35, `rgba(${colorHex},${(intensity * 0.7).toFixed(3)})`);
+      fg.addColorStop(0.5, `rgba(255,255,255,${(intensity * 0.95).toFixed(3)})`);
+      fg.addColorStop(0.65, `rgba(${colorHex},${(intensity * 0.7).toFixed(3)})`);
+      fg.addColorStop(1, "rgba(255,91,46,0)");
+      fxCtx.fillStyle = fg;
+      fxCtx.fillRect(-flareW / 2, -5, flareW, 10);
+      fxCtx.restore();
+    };
+    drawSpeedBurst(seg(t, 3.15, 3.98), "255, 110, 62");
+    drawSpeedBurst(seg(t, 18.45, 19.12), "255, 110, 62");
+
+    // 强拍冲击波
+    const drops = [
+      { at: 3.75, rgb: "255, 115, 65", flash: 0.42 },
+      { at: 18.75, rgb: "255, 120, 70", flash: 0.45 },
+    ];
+    for (const d of drops) {
+      const p = seg(t, d.at, d.at + 0.44);
+      if (p > 0 && p < 1) {
+        const ep = easeOutExpo(p);
+        fxCtx.save();
+        fxCtx.globalCompositeOperation = "lighter";
+        fxCtx.beginPath();
+        fxCtx.arc(960, 540, lerp(60, 1140, ep), 0, Math.PI * 2);
+        fxCtx.strokeStyle = `rgba(${d.rgb}, ${((1 - p) * 0.85).toFixed(3)})`;
+        fxCtx.lineWidth = lerp(18, 2, ep);
+        fxCtx.stroke();
+        const fp = seg(t, d.at, d.at + 0.22);
+        if (fp < 1) {
+          fxCtx.fillStyle = `rgba(${d.rgb}, ${((1 - fp) * d.flash).toFixed(3)})`;
+          fxCtx.fillRect(0, 0, 1920, 1080);
+        }
+        fxCtx.restore();
+      }
+    }
+
+    // 按钮点击粒子火花（每次确定/完成点击都有爽脆粒子炸开！）
+    drawParticlesBurst(1210, 685, seg(t, 6.562, 7.12), "255, 125, 68", 16); // 撕票投递
+    drawParticlesBurst(628, 520, seg(t, 8.20, 8.62), "255, 120, 65", 10);  // 周一
+    drawParticlesBurst(852, 520, seg(t, 8.67, 9.09), "255, 120, 65", 10);  // 周三
+    drawParticlesBurst(1076, 520, seg(t, 9.14, 9.56), "255, 120, 65", 10); // 周五
+    drawParticlesBurst(1090, 678, seg(t, 9.844, 10.42), "56, 200, 255", 18); // 确定循环
+    drawParticlesBurst(1348, 290, seg(t, 12.656, 13.28), "52, 211, 153", 18); // 完成滚期
+  }
+
+  const camera = document.getElementById("camera");
+  const scenes = [1, 2, 3, 4, 5, 6].map((i) => document.getElementById("scene" + i));
+
+  const s1Wrap = document.getElementById("s1Wrap");
+  const s1Ripple1 = document.getElementById("s1Ripple1");
+  const s1Ripple2 = document.getElementById("s1Ripple2");
+  const tapPill1 = document.getElementById("tapPill1");
+  const tapPill2 = document.getElementById("tapPill2");
+
+  const s2Wrap = document.getElementById("s2Wrap");
+  const s2Ring = document.getElementById("s2Ring");
+  const s2AltIcon = document.getElementById("s2AltIcon");
+  const s2Hint = document.getElementById("s2Hint");
+  const s2Sheet = document.getElementById("s2Sheet");
+  const s2H1 = document.getElementById("s2H1");
+  const s2Task1 = document.getElementById("s2Task1");
+  const s2Task2 = document.getElementById("s2Task2");
+  const s2Task2Txt = document.getElementById("s2Task2Txt");
+  const s2Badge = document.getElementById("s2Badge");
+  const s2Cta = document.getElementById("s2Cta");
+  const s2CtaTxt = document.getElementById("s2CtaTxt");
+  const s2Sheen = document.getElementById("s2Sheen");
+
+  const s3Stage = document.getElementById("s3Stage");
+  const s3Head = document.getElementById("s3Head");
+  const s3Ctrl = document.getElementById("s3Ctrl");
+  const wks = [0, 1, 2, 3, 4, 5, 6].map((i) => document.getElementById("wk" + i));
+  const s3Apply = document.getElementById("s3Apply");
+  const s3ApplyTxt = document.getElementById("s3ApplyTxt");
+  const s3Sheen = document.getElementById("s3Sheen");
+
+  const flyingRecBadge = document.getElementById("flyingRecBadge");
+
+  const s4Stack = document.getElementById("s4Stack");
+  const s4DuePill = document.getElementById("s4DuePill");
+  const s4DueRing = document.getElementById("s4DueRing");
+  const s4Inbox = document.getElementById("s4Inbox");
+  const s4InboxRing = document.getElementById("s4InboxRing");
+  const s4Card1 = document.getElementById("s4Card1");
+  const s4Card2 = document.getElementById("s4Card2");
+  const s4Card1Pill = document.getElementById("s4Card1Pill");
+  const s4Sweep = document.getElementById("s4Sweep");
+  const s4DoneBtn = document.getElementById("s4DoneBtn");
+  const s4DoneTxt = document.getElementById("s4DoneTxt");
+  const s4Sheen = document.getElementById("s4Sheen");
+
+  const flyNodeA = document.getElementById("flyNodeA");
+  const flyNodeB = document.getElementById("flyNodeB");
+  const flyRingA = document.getElementById("flyRingA");
+  const flyRingB = document.getElementById("flyRingB");
+  const flyKbd1 = document.getElementById("flyKbd1");
+  const flyKbd2 = document.getElementById("flyKbd2");
+
+  const s6Wrap = document.getElementById("s6Wrap");
+  const cursor = document.getElementById("cursor");
+  const clickRing = document.getElementById("clickRing");
+
+  function setCursor(x, y, opacity, scale = 1) {
+    cursor.style.left = x + "px";
+    cursor.style.top = y + "px";
+    cursor.style.opacity = String(opacity);
+    cursor.style.transform = `scale(${scale})`;
+  }
+  function setClickRing(x, y, p, color = "#ff5b2e") {
+    if (p <= 0 || p >= 1) { clickRing.style.opacity = "0"; return; }
+    clickRing.style.left = x + "px";
+    clickRing.style.top = y + "px";
+    clickRing.style.borderColor = color;
+    clickRing.style.boxShadow = `0 0 32px ${color}`;
+    clickRing.style.opacity = String(1 - p);
+    clickRing.style.transform = `scale(${lerp(0.3, 1.95, easeOutExpo(p))})`;
+  }
+
+  function renderFrame(t) {
+    const beatPulse = getBeatPulse(t);
+    const blueMix = clamp(
+      easeInOutCubic(seg(t, 7.05, 7.65)) - easeInOutCubic(seg(t, 10.65, 11.25)) +
+      (easeInOutCubic(seg(t, 16.05, 16.45)) - easeInOutCubic(seg(t, 17.35, 17.85))) * 0.85,
+      0, 1
+    );
+
+    drawSilkWaves(t, blueMix, beatPulse);
+    drawKineticThread(t, blueMix, beatPulse);
+    drawCinemaFx(t);
+
+    const ringDeg = `${(t * 115) % 360}deg`;
+    [s2Ring, s4DueRing, s4InboxRing, flyRingA, flyRingB].forEach((r) => r.style.setProperty("--ring-a", ringDeg));
+
+    scenes.forEach((s) => { s.style.opacity = "0"; });
+    flyingRecBadge.style.opacity = "0";
+    setCursor(0, 0, 0);
+    setClickRing(0, 0, 0);
+
+    let camScale = 1 + beatPulse * 0.014;
+    let camX = 0, camY = 0, camRotZ = 0, camBlur = 0;
+
+    // ── SHOT 1 (0.000s ~ 3.750s): 白色 3D 键帽双击 + Portal 穿越（保留好评前段） ──
+    if (t < 3.75) {
+      const enter = easeOutExpo(seg(t, 0.0, 0.70));
+      const tap1 = t >= 1.36 && t <= 1.66 ? Math.sin(seg(t, 1.36, 1.66) * Math.PI) : 0;
+      const tap2 = t >= 1.84 && t <= 2.15 ? Math.sin(seg(t, 1.84, 2.15) * Math.PI) : 0;
+      const press = Math.max(tap1, tap2);
+      const portal = easeInExpo(seg(t, 2.65, 3.68));
+      scenes[0].style.opacity = String(1 - seg(t, 3.45, 3.72));
+
+      const rotX = lerp(28, 12, enter) + press * 10 - portal * 12;
+      const rotY = lerp(-26, 8, seg(t, 0, 2.6)) * (1 - portal);
+      const sc = lerp(1.42, 1.0, enter) * (1 - press * 0.09) * (1 + portal * 3.8);
+      s1Wrap.style.transform = `translateY(${(press * 30).toFixed(1)}px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+
+      camY += press * 8;
+      camRotZ += portal * 8;
+      camBlur = portal * 14;
+
+      const r1p = seg(t, 1.406, 2.00);
+      s1Ripple1.style.opacity = r1p > 0 && r1p < 1 ? String((1 - r1p) * 0.95) : "0";
+      s1Ripple1.style.transform = `scale(${lerp(0.8, 2.6, easeOutExpo(r1p))})`;
+      const r2p = seg(t, 1.875, 2.55);
+      s1Ripple2.style.opacity = r2p > 0 && r2p < 1 ? String((1 - r2p) * 0.98) : "0";
+      s1Ripple2.style.transform = `scale(${lerp(0.8, 3.2, easeOutExpo(r2p))})`;
+      tapPill1.className = t >= 1.406 ? "tap-pill lit" : "tap-pill";
+      tapPill2.className = t >= 1.875 ? "tap-pill lit" : "tap-pill";
+    }
+
+    // ── SHOT 2 (3.750s ~ 7.450s): 灵动岛 + 吐纸 + 推进到「撕票投递」触发流光丝 ──
+    if (t >= 3.75 && t < 7.55) {
+      const glideOut = easeInExpo(seg(t, 6.95, 7.50));
+      scenes[1].style.opacity = String(1 - seg(t, 7.22, 7.52));
+
+      const dropIn = easeOutBack(seg(t, 3.75, 4.28));
+      const rotY = lerp(-46, 0, easeOutExpo(seg(t, 3.75, 4.25))) + Math.sin(t * 1.4) * 3.5;
+      const rotX = lerp(16, 4, easeOutExpo(seg(t, 3.75, 4.25)));
+      s2Wrap.style.transform = `translateX(${(-glideOut * 1450).toFixed(1)}px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${lerp(0.76, 1.04, clamp(dropIn)).toFixed(3)})`;
+
+      const sheetOpen = easeOutExpo(seg(t, 3.88, 4.35));
+      const sheetRetract = easeInExpo(seg(t, 6.80, 7.18));
+      s2Sheet.style.transform = `scaleY(${(sheetOpen * (1 - sheetRetract)).toFixed(3)})`;
+      s2Sheet.style.opacity = String(clamp(sheetOpen * (1 - sheetRetract)));
+
+      const titleFull = "今天要做的事";
+      const tChars = Math.floor(seg(t, 4.20, 4.78) * titleFull.length);
+      s2H1.innerHTML = titleFull.slice(0, tChars) + (t >= 4.20 && t < 4.92 ? '<span class="caret"></span>' : "");
+      s2Task1.style.opacity = String(easeOutExpo(seg(t, 4.82, 5.15)));
+      s2Task2.style.opacity = String(easeOutExpo(seg(t, 5.10, 5.35)));
+      const task2Full = "每周一三五 09:30 晨会同步";
+      const kChars = Math.floor(seg(t, 5.18, 5.95) * task2Full.length);
+      s2Task2Txt.innerHTML = task2Full.slice(0, kChars) + (t >= 5.18 && t < 6.56 ? '<span class="caret"></span>' : "");
+
+      const isTyping = t >= 4.20 && t <= 5.95;
+      const pulse = isTyping ? Math.abs(Math.sin(t * 28)) : 0;
+      s2AltIcon.style.transform = `translateY(${(pulse * 2.5).toFixed(1)}px) scale(${(1 - pulse * 0.06).toFixed(3)})`;
+      s2Hint.textContent = t >= 6.56 ? "已投入收件箱 ✓" : isTyping ? "吐纸中" : "敲字即吐纸";
+      s2Badge.textContent = t >= 6.60 ? "3" : "2";
+
+      // 按钮触觉反馈：果冻弹压 + 高光扫射 + 变绿打勾
+      const btnP = seg(t, 6.562, 6.96);
+      s2Cta.style.transform = `scale(${jellyPressScale(btnP).toFixed(3)})`;
+      s2Cta.className = t >= 6.62 ? "cta-btn confirmed" : "cta-btn";
+      s2CtaTxt.textContent = t >= 6.62 ? "✓ 已投递" : "撕票投递 · Ctrl+↵";
+      s2Sheen.style.transform = `skewX(-24deg) translateX(${lerp(-220, 320, seg(t, 6.562, 6.90)).toFixed(0)}%)`;
+
+      const zoomIn = easeOutExpo(seg(t, 5.75, 6.45));
+      const zoomBack = easeInOutCubic(seg(t, 6.82, 7.35));
+      const punch = clamp(zoomIn - zoomBack, 0, 1);
+      camScale *= lerp(1.0, 1.92, punch);
+      camX = lerp(0, -340, punch);
+      camY = lerp(0, -210, punch);
+      camRotZ = lerp(0, -2.5, punch);
+      camBlur = Math.max(camBlur, glideOut * 12);
+
+      if (t >= 5.80 && t <= 6.95) {
+        const cp = easeOutExpo(seg(t, 5.80, 6.46));
+        setCursor(lerp(1520, 1210, cp), lerp(880, 685, cp), clamp(seg(t, 5.80, 5.98)) * (1 - seg(t, 6.76, 6.95)), t >= 6.54 && t <= 6.68 ? 0.84 : 1);
+        if (t >= 6.562) setClickRing(1210, 685, seg(t, 6.562, 6.92), "#ff7a4d");
+      }
+    }
+
+    // ── SHOT 3 (7.100s ~ 11.050s): 无缝滑入！7 枚星期胶囊波浪飞入 + 确定循环粒子爆发 ──
+    if (t >= 7.10 && t < 11.15) {
+      const leave = easeInExpo(seg(t, 10.45, 11.05));
+      scenes[2].style.opacity = String(clamp(seg(t, 7.10, 7.45)) * (1 - seg(t, 10.75, 11.10)));
+
+      // 顶部标题芯片从上方顺着光丝滑入，离开时向左飞走
+      const headIn = easeOutBack(seg(t, 7.25, 7.80));
+      s3Head.style.transform = `translate(${(-leave * 900).toFixed(1)}px, ${lerp(-180, 0, clamp(headIn)).toFixed(1)}px)`;
+
+      // 7 枚星期胶囊像钢琴键一样从右侧按波浪逐一飞入！
+      wks.forEach((el, idx) => {
+        const delay = 7.20 + idx * 0.055;
+        const pIn = easeOutBack(seg(t, delay, delay + 0.45));
+        const pOut = easeInExpo(seg(t, 10.35 + idx * 0.03, 10.90 + idx * 0.03));
+        const tx = lerp(1100, 0, clamp(pIn)) - pOut * 1350;
+        const ty = lerp(idx % 2 === 0 ? -90 : 90, 0, clamp(pIn)) + pOut * (idx % 2 === 0 ? -120 : 120);
+
+        // 点击果冻回弹：一(0)@8.20s, 三(2)@8.67s, 五(4)@9.14s
+        let tapP = 0;
+        if (idx === 0) tapP = seg(t, 8.20, 8.55);
+        else if (idx === 2) tapP = seg(t, 8.67, 9.02);
+        else if (idx === 4) tapP = seg(t, 9.14, 9.49);
+        const isLit = (idx === 0 && t >= 8.20) || (idx === 2 && t >= 8.67) || (idx === 4 && t >= 9.14);
+        el.className = isLit ? "wk-key active" : "wk-key";
+        const sc = jellyPressScale(tapP);
+        el.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+      });
+
+      // 底部时间 + 确定循环按钮从下方咬合滑入
+      const ctrlIn = easeOutBack(seg(t, 7.55, 8.10));
+      s3Ctrl.style.transform = `translate(${(-leave * 1050).toFixed(1)}px, ${lerp(220, 0, clamp(ctrlIn)).toFixed(1)}px)`;
+
+      // 「确定循环」按钮 @ 9.844s：果冻弹压 + 高光扫射 + 变绿打勾！
+      const applyP = seg(t, 9.844, 10.28);
+      s3Apply.style.transform = `scale(${jellyPressScale(applyP).toFixed(3)})`;
+      s3Apply.className = t >= 9.90 ? "cta-btn confirmed" : "cta-btn";
+      s3ApplyTxt.textContent = t >= 9.90 ? "✓ 已设定循环" : "确定循环";
+      s3Sheen.style.transform = `skewX(-24deg) translateX(${lerp(-220, 320, seg(t, 9.844, 10.22)).toFixed(0)}%)`;
+
+      // 光标依次点 一 -> 三 -> 五 -> 确定循环
+      if (t >= 7.80 && t <= 10.40) {
+        let cx = 628, cy = 520;
+        if (t < 8.20) {
+          const p = easeOutExpo(seg(t, 7.80, 8.18));
+          cx = lerp(420, 628, p); cy = lerp(760, 520, p);
+        } else if (t < 8.67) {
+          const p = easeOutExpo(seg(t, 8.26, 8.65));
+          cx = lerp(628, 852, p); cy = 520;
+        } else if (t < 9.14) {
+          const p = easeOutExpo(seg(t, 8.73, 9.12));
+          cx = lerp(852, 1076, p); cy = 520;
+        } else {
+          const p = easeOutExpo(seg(t, 9.24, 9.82));
+          cx = lerp(1076, 1090, p); cy = lerp(520, 678, p);
+        }
+        setCursor(cx, cy, clamp(seg(t, 7.80, 7.95)) * (1 - seg(t, 10.20, 10.40)));
+        if (t >= 8.20 && t < 8.55) setClickRing(628, 520, seg(t, 8.20, 8.55), "#ff7a4d");
+        else if (t >= 8.67 && t < 9.02) setClickRing(852, 520, seg(t, 8.67, 9.02), "#ff7a4d");
+        else if (t >= 9.14 && t < 9.49) setClickRing(1076, 520, seg(t, 9.14, 9.49), "#ff7a4d");
+        else if (t >= 9.844 && t < 10.25) setClickRing(1090, 678, seg(t, 9.844, 10.25), "#38bdf8");
+      }
+    }
+
+    // ── MATCH CUT 跨镜飞行胶囊 (10.10s ~ 11.40s): 从「确定循环」直接飞到上方吸附成到期横条标签！ ──
+    if (t >= 10.05 && t < 11.45) {
+      const flyP = easeInOutCubic(seg(t, 10.20, 11.20));
+      const fx = lerp(960, 875, flyP);
+      const fy = lerp(680, 265, flyP) - Math.sin(flyP * Math.PI) * 90;
+      const fsc = lerp(1.15, 0.85, flyP);
+      flyingRecBadge.style.left = fx + "px";
+      flyingRecBadge.style.top = fy + "px";
+      flyingRecBadge.style.transform = `translate(-50%, -50%) scale(${fsc.toFixed(3)})`;
+      flyingRecBadge.style.opacity = String(clamp(seg(t, 10.05, 10.25)) * (1 - seg(t, 11.20, 11.42)));
+    }
+
+    // ── SHOT 4 (10.950s ~ 15.000s): 到期横条无缝承接 + 收件箱卡片发牌飞入 + 翡翠绿滚期波纹 ──
+    if (t >= 10.95 && t < 15.05) {
+      const enter = easeOutExpo(seg(t, 11.00, 11.55));
+      const glideOut = easeInExpo(seg(t, 14.55, 15.00));
+      scenes[3].style.opacity = String(clamp(seg(t, 10.95, 11.25)) * (1 - seg(t, 14.75, 15.02)));
+
+      const rotX = lerp(16, 5, enter);
+      const rotY = lerp(-12, 8, seg(t, 11.0, 14.6));
+      s4Stack.style.transform = `translateX(${(-glideOut * 1450).toFixed(1)}px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${lerp(0.92, 1.04, enter).toFixed(3)})`;
+
+      // 到期横条在胶囊吸附瞬间展开
+      const dueIn = easeOutBack(seg(t, 11.05, 11.55));
+      s4DuePill.style.transform = `translateX(-50%) translateY(${lerp(-60, 0, clamp(dueIn)).toFixed(1)}px) scaleX(${lerp(0.55, 1.0, clamp(dueIn)).toFixed(3)})`;
+
+      // 收件箱 + 两张卡片像发牌一样从底部 Z 轴依次飞入！
+      const inboxIn = easeOutExpo(seg(t, 11.20, 11.70));
+      s4Inbox.style.transform = `translateX(-50%) translateY(${lerp(220, 0, inboxIn).toFixed(1)}px)`;
+      const c1In = easeOutBack(seg(t, 11.35, 11.82));
+      const c2In = easeOutBack(seg(t, 11.52, 11.98));
+      s4Card1.style.transform = `translateY(${lerp(80, 0, clamp(c1In)).toFixed(1)}px)`;
+      s4Card2.style.transform = `translateY(${lerp(110, 0, clamp(c2In)).toFixed(1)}px)`;
+
+      // 12.656s 点击「完成」-> 按钮果冻回弹 + 变绿打勾 + 翡翠绿光波扫过卡片 + 原地 3D 翻牌滚期！
+      const doneP = seg(t, 12.656, 13.10);
+      s4DoneBtn.style.transform = `scale(${jellyPressScale(doneP).toFixed(3)})`;
+      s4DoneBtn.className = t >= 12.70 ? "cta-btn confirmed" : "cta-btn";
+      s4DoneTxt.textContent = t >= 12.70 ? "✓ 已完成" : "完成";
+      s4Sheen.style.transform = `skewX(-24deg) translateX(${lerp(-220, 320, seg(t, 12.656, 13.02)).toFixed(0)}%)`;
+
+      const sweepP = seg(t, 12.72, 13.35);
+      s4Sweep.style.transform = `translateX(${lerp(-120, 140, easeOutExpo(sweepP)).toFixed(0)}%)`;
+      const flipP = seg(t, 12.78, 13.22);
+      const flipDeg = flipP > 0 && flipP < 1 ? Math.sin(flipP * Math.PI) * 18 : 0;
+      s4Card1.style.transform += ` rotateX(${flipDeg.toFixed(1)}deg)`;
+
+      if (t >= 12.88) {
+        s4Card1Pill.textContent = "已滚期至下周三 ↻";
+        s4Card1Pill.className = "inbox-status-pill pill-green";
+      } else {
+        s4Card1Pill.textContent = "待办";
+        s4Card1Pill.className = "inbox-status-pill pill-orange";
+      }
+
+      const zoom = clamp(easeOutExpo(seg(t, 12.20, 12.68)) - easeInOutCubic(seg(t, 13.50, 14.15)), 0, 1);
+      camScale *= lerp(1.0, 1.24, zoom);
+      camY = lerp(0, 75, zoom);
+      camBlur = Math.max(camBlur, glideOut * 12);
+
+      if (t >= 12.00 && t <= 13.45) {
+        const cp = easeOutExpo(seg(t, 12.00, 12.62));
+        setCursor(lerp(1540, 1348, cp), lerp(440, 290, cp), clamp(seg(t, 12.00, 12.16)) * (1 - seg(t, 13.20, 13.45)));
+        if (t >= 12.656) setClickRing(1348, 290, seg(t, 12.656, 13.08), "#34d399");
+      }
+    }
+
+    // ── SHOT 5 (14.650s ~ 18.750s): 流光丝高速穿越 2 组立体悬浮零件，零呆板大框！ ──
+    if (t >= 14.65 && t < 18.75) {
+      scenes[4].style.opacity = "1";
+
+      // 零件组 A（14.70s ~ 16.45s）：双击 Alt 立体实体键帽从右飞入、踩拍按下、向左飞出！
+      const aIn = easeOutExpo(seg(t, 14.75, 15.25));
+      const aOut = easeInExpo(seg(t, 15.95, 16.45));
+      const ax = lerp(1280, 0, aIn) - aOut * 1380;
+      const ay = lerp(-120, 0, aIn) + aOut * 120;
+      const aRotY = lerp(32, -4, aIn) - aOut * 28;
+      flyNodeA.style.transform = `translate(-50%, -50%) translate3d(${ax.toFixed(1)}px, ${ay.toFixed(1)}px, 0) rotateY(${aRotY.toFixed(1)}deg) scale(${lerp(0.85, 1.08, aIn).toFixed(3)})`;
+      flyNodeA.style.opacity = String(clamp(seg(t, 14.72, 14.95)) * (1 - seg(t, 16.25, 16.48)));
+      flyKbd1.className = t >= 15.28 && t <= 15.56 ? "kbd-3d pressed" : "kbd-3d";
+      flyKbd2.className = t >= 15.58 && t <= 15.88 ? "kbd-3d pressed" : "kbd-3d";
+
+      // 零件组 B（16.05s ~ 17.85s）：霞鹜文楷 + Obsidian 芯片迎面飞入、再被吸入中心螺旋！
+      const bIn = easeOutExpo(seg(t, 16.10, 16.60));
+      const bSuck = easeInExpo(seg(t, 17.45, 17.95));
+      const bx = lerp(1280, 0, bIn);
+      const by = lerp(140, 0, bIn);
+      const bSc = lerp(0.84, 1.06, bIn) * (1 - bSuck * 0.92);
+      const bRotZ = bSuck * 36;
+      flyNodeB.style.transform = `translate(-50%, -50%) translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) rotateY(${lerp(-28, 4, bIn).toFixed(1)}deg) rotateZ(${bRotZ.toFixed(1)}deg) scale(${bSc.toFixed(3)})`;
+      flyNodeB.style.opacity = String(clamp(seg(t, 16.08, 16.32)) * (1 - seg(t, 17.75, 17.98)));
+    }
+
+    // ── SHOT 6 (18.750s ~ 21.000s): 螺旋聚能爆发 → 3D 白色键帽品牌落版 ──
+    if (t >= 18.75) {
+      scenes[5].style.opacity = "1";
+      const land = easeOutBack(seg(t, 18.75, 19.35));
+      const floatY = Math.sin((t - 18.75) * 2.4) * 5;
+      s6Wrap.style.transform = `translateY(${(lerp(36, 0, clamp(land)) + floatY).toFixed(1)}px) scale(${lerp(1.26, 1.0, clamp(land)).toFixed(3)})`;
+      camBlur = (1 - easeOutExpo(seg(t, 18.75, 18.95))) * 8;
+    }
+
+    camera.style.transform = `translate3d(${camX.toFixed(1)}px, ${camY.toFixed(1)}px, 0) rotateZ(${camRotZ.toFixed(2)}deg) scale(${camScale.toFixed(4)})`;
+    camera.style.filter = camBlur > 0.25 ? `blur(${camBlur.toFixed(1)}px)` : "none";
+  }
+
+  let rafId = null;
+  window.seekTo = (t) => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    renderFrame(t);
+  };
+
+  document.fonts.ready.then(() => {
+    window.__ready = true;
+    renderFrame(0);
+    if (!window.__recording && !location.search.includes("record=1")) {
+      const t0 = performance.now();
+      const loop = (now) => {
+        renderFrame(((now - t0) / 1000) % 21.0);
+        rafId = requestAnimationFrame(loop);
+      };
+      rafId = requestAnimationFrame(loop);
+    }
+  });
+})();
+</script>
+</body>
+</html>

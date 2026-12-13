@@ -883,6 +883,8 @@ describe("P1-T05: 58px 圆形邮箱召唤与 44ms/34px 步进式齿孔相连连�
       if (!created.ok) return;
 
       const mailboxRec = windows.get("mailbox")!;
+      controller.toggleMailboxPin(true);
+      controller.toggleMailboxPin(false);
       expect(mailboxRec.visible).toBe(true);
 
       // 渲染层通知长卷展开
@@ -945,6 +947,8 @@ describe("P1-T05: 58px 圆形邮箱召唤与 44ms/34px 步进式齿孔相连连�
       if (!created.ok) return;
 
       const mailboxRec = windows.get("mailbox")!;
+      controller.toggleMailboxPin(true);
+      controller.toggleMailboxPin(false);
       expect(mailboxRec.visible).toBe(true);
 
       // 先清掉 stagingQueue，模拟到期卡收起后提交 done

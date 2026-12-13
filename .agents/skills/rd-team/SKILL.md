@@ -10,6 +10,12 @@ description: >-
 
 本技能将项目研发拆分为 **五大职能分类（Pods）**，共 **15 个精细化角色**（1 名总协调官 + **5 名分类负责人 Lead** + 9 名领域执行专员）。**每个职能分类均设有唯一负责人（Lead），专职方案合理性把控、代码评审与交付收口。**
 
+> **模型与调度引擎开关（随时可逆）**：[`routing.json`](./routing.json) + [`scripts/routing.mjs`](./scripts/routing.mjs)
+> - 查看当前模式：`node .agents/skills/rd-team/scripts/routing.mjs status`
+> - 切到多模型混编（Orca `omp` + Gemini 4 / MiniMax M4，默认 `--effort medium`）：`node .agents/skills/rd-team/scripts/routing.mjs use orca-omp`
+> - 一键切回原有内置模式（`invoke_subagent`，继承当前会话模型）：`node .agents/skills/rd-team/scripts/routing.mjs use native`
+> - 查询单角色路由：`node .agents/skills/rd-team/scripts/routing.mjs resolve <role> [--fallback]`
+
 ---
 
 ## 一、角色路由表（按任务按需加载参考手册）
@@ -42,15 +48,18 @@ description: >-
 1. 运行 `node .agents/skills/project-ledger/scripts/ledger.mjs brief`（或查看 `docs/project-ledger.json`），定位当前要执行的任务 `<TASK_ID>`，核验其 `dependsOn` 前置任务是否已全部 `done`。
 2. 确认无阻塞后，运行 `node .agents/skills/project-ledger/scripts/ledger.mjs start <TASK_ID> --actor "chief-coordinator"` 将台账状态置为 `in_progress`。
 
-### Step 1：总协调官定界与选组
-主 Agent（作为 `chief-coordinator`）识别本次任务涉及哪几个职能组，读取对应 `./references/pod-*.md`。
+### Step 1：总协调官定界、选组与读取路由开关
+主 Agent（作为 `chief-coordinator`）识别本次任务涉及哪几个职能组，读取对应 `./references/pod-*.md`，并检查 `./routing.json`（或运行 `node .agents/skills/rd-team/scripts/routing.mjs status`）确认当前调度模式（`native` 或 `orca-omp`）。
 
-### Step 2：定义并并行唤醒执行专员（Specialists）
-使用 `define_subagent` 注册所需专员（写代码角色开启 `EnableWriteTools: true`；纯评审/调研角色关闭写权限或限定只读审查），通过 `invoke_subagent` 并行派发互不重叠的文件模块任务。
-- 若多个专员同时修改同一仓库的不同模块，优先分配互不冲突的目录边界（如 `src/main/*` 归桌面组、`src/renderer/markdown/*` 归小票引擎专员、`src/renderer/audio/*` 归动效音效专员），或为写冲突高发任务设置 `Workspace: "share"` / `"branch"`。
+### Step 2：按开关模式唤醒执行专员（Specialists）
+- **当 `mode = "native"`（原有内置模式）**：使用 `define_subagent` + `invoke_subagent`（默认继承主会话模型）并行派发互不重叠的文件模块任务；写冲突高发任务可设 `Workspace: "share"` / `"branch"`。
+- **当 `mode = "orca-omp"`（多模型 Orca 混编模式）**：
+  - 门槛线：新功能模块、预计改动 >= 3 个文件、需并行隔离开发或正式 Lead 终审时，通过 `orca orchestration worker-start --environment local --agent omp --model <resolved-model> --effort medium` 派单（单批最多 4 个并行，写代码优先 `--worktree new-child`）；单文件小修小补、快速查代码、台账同步与分支合并留在主会话直接完成。
+  - 每个角色对应的精确模型由 `node .agents/skills/rd-team/scripts/routing.mjs resolve <role>` 确定（支持 `antigravity-cli/gemini-4-{carbon,neon,hydrogen}` 与 `minimax-code-cn/MiniMax-M4`）。
+- **所有图片生成与编辑工作（不受 `native` / `orca-omp` 文本模式影响）**：统一交给 **Gemini Hydrogen 生图模型（Nano Banana）**，通过 `image-generator` 子代理执行（如应用图标源图、托盘图标、OG 图、官网/README 配图），禁止交由 MiniMax 生成图片。
 
 ### Step 3：强制触发「分类负责人评审与收口」（Mandatory Lead Gate）
-专员返回代码或设计产出后，**不得直接向用户宣称完成**。必须调用对应分类的 **`*-lead` 负责人子 Agent**（或由负责人独立执行审查清单），传入专员改动摘要与文件路径，执行以下三项收口检查：
+专员返回代码或设计产出后，**不得直接向用户宣称完成**。必须按当前开关模式调用对应分类的 **`*-lead` 负责人**（`native` 走只读 `invoke_subagent`；`orca-omp` 走只读 Orca `omp` worker，**所有 Lead 评审收口统一使用 `antigravity-cli/gemini-4-carbon --effort medium`**），传入专员改动摘要与文件路径，执行以下三项收口检查：
 1. **合理性与一致性审查**：是否符合产品基线（零遮挡隐身、无抽屉、圆图标、三大件同色调）？是否有过度设计或架构割裂？
 2. **红线缺陷扫描**：逐条核对参考文件中的【负责人收口否决项（Veto Checklist）】。
 3. **签发收口结论**：输出结构化评审报告：

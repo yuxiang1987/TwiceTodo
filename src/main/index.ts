@@ -22,6 +22,7 @@ import {
   SOUND_PACK_IDS,
   THEME_IDS,
   TODO_STATUSES,
+  sanitizeRecurrenceRule,
   type AppSettings,
   type DraftState,
   type MailboxDockAnchor,
@@ -458,6 +459,7 @@ function parseTicketCreatePayload(
       ? payload.dueOffsetMs
       : null;
   const dueLabel = typeof payload.dueLabel === "string" ? payload.dueLabel : "";
+  const recurrence = sanitizeRecurrenceRule(payload.recurrence);
   const reuseSerial =
     typeof payload.reuseSerial === "string" ? payload.reuseSerial : null;
   const sourceBounds = parseScreenPoint(payload.sourceBounds);
@@ -467,6 +469,7 @@ function parseTicketCreatePayload(
     dueAt,
     dueOffsetMs,
     dueLabel,
+    recurrence,
     reuseSerial,
   };
   if (sourceBounds !== undefined) {
@@ -579,6 +582,9 @@ function parseSettingsUpdatePayload(payload: unknown): SettingsUpdatePatch | nul
   }
   if (typeof raw.hideTypewriter === "boolean") {
     patch.hideTypewriter = raw.hideTypewriter;
+  }
+  if (typeof raw.islandLingerSeconds === "number" && Number.isFinite(raw.islandLingerSeconds)) {
+    patch.islandLingerSeconds = Math.max(0, Math.min(30, Math.round(raw.islandLingerSeconds)));
   }
 
   if (isPlainRecord(raw.receiptFormat)) {
@@ -759,41 +765,6 @@ export class MainAppController {
         this.syncTicketToObsidianAsync(res.ticket);
         this.dueScheduler.reschedule();
         this.cancelMailboxAutoHide();
-        const wm = this.getWindowManager();
-        wm?.showMailbox();
-        if (wm) {
-          const display = wm.resolveMailboxDisplay();
-          const islandBounds = wm.computeBoundsFor("island", display);
-          const islandCenter: ScreenPoint = {
-            x: Math.round(islandBounds.x + islandBounds.width / 2),
-            y: Math.round(islandBounds.y + 110),
-          };
-          const mailboxStagingCenter: ScreenPoint =
-            wm.getMailboxOrbScreenCenter(display);
-          const snapshot = this.store.getSnapshot();
-          const flightPayload: FlightPayload = {
-            flightId: `tear-${res.ticket.id}-${Date.now()}`,
-            kind: "tear-to-mailbox",
-            fromScreen: req.sourceBounds ?? islandCenter,
-            toScreen: mailboxStagingCenter,
-            displayOrigin: { x: display.bounds.x, y: display.bounds.y },
-            paperTheme: snapshot.settings.receiptFormat.paperTheme,
-          };
-          wm.playFxFlight(flightPayload, display);
-        }
-        const ticket = res.ticket;
-        this.cancelPendingStagingTimer(ticket.id);
-        const stagingTimer = setTimeout(() => {
-          this.pendingStagingTimers.delete(ticket.id);
-          if (this.disposed) {
-            return;
-          }
-          this.getWindowManager()?.sendToWindow("mailbox", "mailbox:command", {
-            type: "show-staging-3s",
-            ticket,
-          });
-        }, STAGING_FLIGHT_DELAY_MS);
-        this.pendingStagingTimers.set(ticket.id, stagingTimer);
       }
       return res;
     });
@@ -812,7 +783,7 @@ export class MainAppController {
         this.dueScheduler.reschedule();
         this.store.setSessionOpen(true);
         this.getWindowManager()?.openInputSession(undefined, {
-          hideTypewriter: Boolean(this.store.getSnapshot().settings.hideTypewriter),
+          hideTypewriter: true,
         });
         this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_UNDO_MS);
       }
@@ -836,10 +807,9 @@ export class MainAppController {
           });
         }
         this.store.setSessionOpen(true);
-        this.store.setMailboxVisible(true);
         this.cancelMailboxAutoHide();
         this.getWindowManager()?.openInputSession(undefined, {
-          hideTypewriter: Boolean(this.store.getSnapshot().settings.hideTypewriter),
+          hideTypewriter: true,
         });
       }
       return res;
@@ -859,17 +829,17 @@ export class MainAppController {
           ? payload.dueAt
           : null;
       const dueLabel = typeof payload.dueLabel === "string" ? payload.dueLabel : "";
+      const recurrence = sanitizeRecurrenceRule(payload.recurrence);
       const res = this.store.updateTicketContent({
         ticketId: payload.ticketId,
         markdownText: payload.markdownText,
         dueAt,
         dueLabel,
+        recurrence,
       });
       if (res.ok) {
         this.syncTicketToObsidianAsync(res.ticket);
         this.dueScheduler.reschedule();
-        this.store.closeSession(false);
-        this.getWindowManager()?.closeInputSession();
         this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_UNDO_MS);
       }
       return res;
@@ -919,6 +889,7 @@ export class MainAppController {
       this.cancelPendingStagingTimer(payload.ticketId);
       const res = this.store.deleteTicket({ ticketId: payload.ticketId });
       if (res.ok) {
+        this.getWindowManager()?.cancelIslandBlurClose();
         this.dueScheduler.reschedule();
         this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_SWALLOW_MS);
         if (existingTicket) {
@@ -1274,12 +1245,9 @@ export class MainAppController {
 
     if (!hasAnyOverlayOpen) {
       this.store.setSessionOpen(true);
-      this.store.setMailboxVisible(true);
       this.cancelMailboxAutoHide();
-      // 先唤起圆形邮箱再唤起输入双舱，确保灵动岛最终稳稳持有前台键盘焦点
-      this.getWindowManager()?.showMailbox();
       this.getWindowManager()?.openInputSession(undefined, {
-        hideTypewriter: Boolean(this.store.getSnapshot().settings.hideTypewriter),
+        hideTypewriter: true,
       });
       return true;
     }
@@ -1506,12 +1474,7 @@ export class MainAppController {
   private handleDueBatch(batch: DueBatchPayload): void {
     this.cancelMailboxAutoHide();
     const wm = this.getWindowManager();
-    wm?.showMailbox();
-    wm?.sendToWindow("mailbox", "mailbox:command", {
-      type: "show-due-reminder",
-      ticket: batch.primary,
-      extraDueCount: batch.extraDueCount,
-    });
+    wm?.showIslandForDueAlert();
     wm?.broadcast("ticket:due-alert", {
       ticket: batch.primary,
       extraDueCount: batch.extraDueCount,

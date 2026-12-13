@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="mint" data-paper="warm">
+<html lang="zh-CN" data-theme="obsidian" data-paper="warm">
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
@@ -8,16 +8,18 @@
   <link rel="stylesheet" href="./tray-menu.css">
 </head>
 <body data-window="tray-menu">
-  <main class="tray-menu-shell" role="menu" aria-label="TwiceTodo 快捷菜单">
-    <header class="tray-menu-header">
-      <div class="tray-menu-brand">
-        <span class="tray-menu-logo" aria-hidden="true">🧾</span>
-        <span class="tray-menu-title">TwiceTodo</span>
-      </div>
-      <span class="tray-menu-badge" id="trayPendingBadge">待办 0</span>
-    </header>
-    <div class="tray-menu-list" id="trayMenuList"></div>
-  </main>
+  <div class="tray-menu-ring">
+    <main class="tray-menu-shell" role="menu" aria-label="TwiceTodo 快捷菜单">
+      <header class="tray-menu-header">
+        <div class="tray-menu-brand">
+          <img class="tray-menu-logo-img" src="../common/brand-icon.svg" width="24" height="24" style="display: block;" alt="">
+          <span class="tray-menu-title">TwiceTodo</span>
+        </div>
+        <span class="tray-menu-badge" id="trayPendingBadge">待办 0</span>
+      </header>
+      <div class="tray-menu-list" id="trayMenuList"></div>
+    </main>
+  </div>
   <script src="./index.js" defer></script>
 </body>
 </html>

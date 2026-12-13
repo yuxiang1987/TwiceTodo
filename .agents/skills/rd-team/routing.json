@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "mode": "orca-omp",
+  "availableModes": {
+    "native": "原有模式：全部使用当前会话内置 invoke_subagent（继承主会话模型，零冷启动开销）",
+    "orca-omp": "多模型混编模式：通过 Orca Orchestration (--agent omp) 按角色分派 Gemini 4 与 MiniMax M4"
+  },
+  "orcaOmp": {
+    "agent": "omp",
+    "defaultEffort": "medium",
+    "maxParallelWorkers": 4,
+    "dispatchThreshold": "新功能模块、预计改动 >= 3 个文件、需要并行隔离开发或正式 Lead 终审时走 Orca omp；单文件小修小补、快速查代码、台账读写与分支合并留在主会话直接完成。",
+    "models": {
+      "gemini_carbon": "antigravity-cli/gemini-4-carbon",
+      "gemini_neon": "antigravity-cli/gemini-4-neon",
+      "gemini_hydrogen": "antigravity-cli/gemini-4-hydrogen",
+      "minimax_m4": "minimax-code-cn/MiniMax-M4"
+    },
+    "imageGeneration": {
+      "provider": "gemini-hydrogen / nanobanana",
+      "executor": "image-generator",
+      "scope": "所有图片生成与编辑工作（应用图标 .ico/.icns 源图、托盘图标、OG 分享图、官网配图、README 视觉素材等）统一交给 Gemini Hydrogen 生图模型（Nano Banana / image-generator），禁止交由 MiniMax 生成图片。"
+    },
+    "roles": {
+      "chief-coordinator": {
+        "model": "gemini_carbon",
+        "effort": "medium",
+        "note": "任务拆解、跨组契约对齐、终局拍板"
+      },
+      "design-lead": {
+        "model": "gemini_carbon",
+        "effort": "medium",
+        "note": "视觉/动效/红线收口守门"
+      },
+      "skeuomorphic-ui-designer": {
+        "model": "minimax_m4",
+        "fallback": "gemini_neon",
+        "effort": "medium",
+        "note": "官网/品牌/视觉创意用 MiniMax M4；核心桌面拟物 CSS 可选 Neon"
+      },
+      "motion-audio-designer": {
+        "model": "gemini_neon",
+        "effort": "medium",
+        "note": "WebAudio 合成与动效曲线"
+      },
+      "frontend-lead": {
+        "model": "gemini_carbon",
+        "effort": "medium",
+        "note": "状态机竞态与 IME/长卷红线评审"
+      },
+      "input-typewriter-engineer": {
+        "model": "gemini_neon",
+        "effort": "medium",
+        "note": "跨窗 IME 与键盘联动"
+      },
+      "receipt-markdown-engineer": {
+        "model": "gemini_neon",
+        "fallback": "minimax_m4",
+        "effort": "medium",
+        "note": "核心长卷用 Neon；小票存图导出/独立官网用 MiniMax M4"
+      },
+      "desktop-lead": {
+        "model": "gemini_carbon",
+        "effort": "medium",
+        "note": "透明窗口/鼠标穿透/OS 权限把关"
+      },
+      "window-clickthrough-engineer": {
+        "model": "gemini_carbon",
+        "effort": "medium",
+        "note": "高危底层穿透与多屏 DPI"
+      },
+      "global-hook-os-engineer": {
+        "model": "gemini_carbon",
+        "effort": "medium",
+        "note": "C#/Swift 原生钩子与降级链路"
+      },
+      "data-lead": {
+        "model": "gemini_carbon",
+        "effort": "medium",
+        "note": "Schema 演进与原子写盘守门"
+      },
+      "storage-sync-engineer": {
+        "model": "gemini_neon",
+        "effort": "medium",
+        "note": "持久化、同步与 Webhook 集成"
+      },
+      "qa-release-lead": {
+        "model": "gemini_carbon",
+        "effort": "medium",
+        "note": "全量质量把关与发布终审（所有 Lead 评审统一由 Gemini 4 Carbon 负责）"
+      },
+      "test-verification-engineer": {
+        "model": "minimax_m4",
+        "fallback": "gemini_neon",
+        "effort": "medium",
+        "note": "单测批量扩充与内测报告整理等苦力活由 MiniMax M4 承担；复杂 E2E 断言可选 Neon"
+      },
+      "build-packaging-engineer": {
+        "model": "gemini_hydrogen",
+        "effort": "medium",
+        "note": "打包脚本、依赖检查、归档收尾"
+      }
+    }
+  }
+}

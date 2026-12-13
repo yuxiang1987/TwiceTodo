@@ -174,6 +174,13 @@ export const PAPER_THEME_IDS: readonly PaperThemeId[] = ["warm", "pure", "mint"]
 export const MAILBOX_HOTKEY_MODS: readonly MailboxHotkeyMod[] = ["Alt", "Shift"];
 export const ROLL_TAB_IDS: readonly RollTabId[] = ["pending", "doing", "done", "all"];
 
+/** 按周循环提醒规则（weekdays: 0=周日, 1=周一 ... 6=周六） */
+export interface RecurrenceRule {
+  readonly type: "weekly";
+  readonly weekdays: readonly number[];
+  readonly timeHHMM: string;
+}
+
 /** 核心待办小票实体 */
 export interface TodoTicket {
   /** UUID v4 唯一标识 */
@@ -190,8 +197,10 @@ export interface TodoTicket {
   updatedAt: number;
   /** 定时提醒目标时间戳 (Epoch ms)，未设提醒为 null */
   dueAt: number | null;
-  /** 人类可读提醒文案，如 "15:30" 或 "15分钟后" */
+  /** 人类可读提醒文案，如 "15:30" 或 "🔁 每周一、三、五 09:30" */
   dueLabel: string;
+  /** 可选按周循环规则；单次提醒为 null/undefined */
+  recurrence?: RecurrenceRule | null;
   /** 是否已触发过到期响铃（防休眠恢复重复响铃；重新设提醒时重置为 false） */
   dueNotified: boolean;
   /** 完成时间戳 (Epoch ms)；从 done 切回 pending/doing 时必须清空为 null！ */
@@ -248,7 +257,8 @@ export interface AppSettings {
   captureHotkey?: string; // 唤出打字机快捷键（默认 "DoubleAlt"，支持双击修饰键或自定义组合键）
   mailboxCustomHotkey?: string; // 召唤邮箱自定义快捷键（空字符串表示沿用 mailboxHotkey；支持 "Disabled" 关闭）
   openAtLogin: boolean; // 开机静默自启，默认 false
-  hideTypewriter?: boolean; // 精简录入模式：唤出小票时隐藏底部打字机键盘，默认 false
+  hideTypewriter?: boolean; // 精简录入模式：唤出小票时隐藏底部打字机键盘，默认 true
+  islandLingerSeconds?: number; // 收起小票/提交后灵动岛停留秒数，默认 5（0~30）
   receiptFormat: ReceiptFormatConfig; // 其中 brandText 写入 Store 时强制消毒裁剪为 <= 32 字符
   mailboxDock: MailboxDockAnchor;
   obsidianSync?: ObsidianSyncConfig; // Obsidian 本地 Markdown 单向镜像同步（默认关闭，向下兼容旧快照）
@@ -260,6 +270,7 @@ export interface DraftState {
   dueOffsetMs: number | null;
   dueAt: number | null;
   dueLabel: string;
+  recurrence?: RecurrenceRule | null;
   /** 若是从 3秒悬停确认态点击“撤回修改”退回的草稿，记录原待办 ID 与原流水号以便重投时无损复用流水号 */
   restoredFromTicketId: string | null;
   /** 若正在编辑已存在的历史待办，记录目标待办 ID（Ctrl+Enter 原地更新，Esc 放弃编辑并还原普通草稿） */
@@ -282,6 +293,8 @@ export interface StagingEntry {
 export interface PersistedStoreSchemaV1 {
   schemaVersion: 1;
   serialCounter: number;
+  /** 当前流水号所属本地自然日 (YYYY-MM-DD)，跨天自动归零从 NO.001 重计 */
+  serialDate?: string;
   tickets: TodoTicket[];
   settings: AppSettings;
   draft: DraftState;
@@ -307,4 +320,129 @@ export interface AppStateSnapshot {
 export function formatSerial(n: number): string {
   const safe = Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1;
   return `NO.${String(safe).padStart(3, "0")}`;
+}
+
+/** 本地自然日键（YYYY-MM-DD），用于每日流水号 NO.001 自动重置 */
+export function formatLocalDateKey(ts: number): string {
+  const d = new Date(ts);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+const WEEKDAY_CN: Readonly<Record<number, string>> = {
+  1: "一",
+  2: "二",
+  3: "三",
+  4: "四",
+  5: "五",
+  6: "六",
+  0: "日",
+};
+
+const WEEKDAY_DISPLAY_ORDER: readonly number[] = [1, 2, 3, 4, 5, 6, 0];
+
+/** 规范化周循环规则（去重并校验周几 [0..6] 与 HH:MM 时间） */
+export function sanitizeRecurrenceRule(raw: unknown): RecurrenceRule | null {
+  if (typeof raw !== "object" || raw === null) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (obj.type !== "weekly" || !Array.isArray(obj.weekdays)) {
+    return null;
+  }
+  const set = new Set<number>();
+  for (const w of obj.weekdays) {
+    if (typeof w === "number" && Number.isInteger(w) && w >= 0 && w <= 6) {
+      set.add(w);
+    }
+  }
+  if (set.size === 0) {
+    return null;
+  }
+  const weekdays = WEEKDAY_DISPLAY_ORDER.filter((d) => set.has(d));
+  const timeRaw = typeof obj.timeHHMM === "string" ? obj.timeHHMM.trim() : "";
+  const m = /^(\d{1,2}):(\d{1,2})$/.exec(timeRaw);
+  let timeHHMM = "09:00";
+  if (m) {
+    const hh = Number(m[1]);
+    const mm = Number(m[2]);
+    if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+      timeHHMM = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    }
+  }
+  return {
+    type: "weekly",
+    weekdays,
+    timeHHMM,
+  };
+}
+
+/** 计算严格晚于 afterTs 的最近一次匹配按周循环提醒时间戳 */
+export function computeNextWeeklyDueAt(
+  weekdays: readonly number[],
+  timeHHMM: string,
+  afterTs: number
+): number | null {
+  const validDays = new Set(
+    weekdays.filter((w) => Number.isInteger(w) && w >= 0 && w <= 6)
+  );
+  if (validDays.size === 0) {
+    return null;
+  }
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(timeHHMM.trim());
+  const hour = m ? Number(m[1]) : 9;
+  const minute = m ? Number(m[2]) : 0;
+
+  const base = new Date(afterTs);
+  for (let offset = 0; offset <= 7; offset += 1) {
+    const candidate = new Date(
+      base.getFullYear(),
+      base.getMonth(),
+      base.getDate() + offset,
+      hour,
+      minute,
+      0,
+      0
+    );
+    if (validDays.has(candidate.getDay()) && candidate.getTime() > afterTs) {
+      return candidate.getTime();
+    }
+  }
+  return null;
+}
+
+/** 格式化按周循环提醒人类可读标签（如 "每天 09:30" / "工作日 18:00" / "每周一、三、五 09:30"） */
+export function formatWeeklyRecurrenceLabel(
+  weekdays: readonly number[],
+  timeHHMM: string
+): string {
+  const ordered = WEEKDAY_DISPLAY_ORDER.filter((d) => weekdays.includes(d));
+  if (ordered.length === 0) {
+    return timeHHMM;
+  }
+  if (ordered.length === 7) {
+    return `每天 ${timeHHMM}`;
+  }
+  if (
+    ordered.length === 5 &&
+    ordered.every((d) => d >= 1 && d <= 5)
+  ) {
+    return `工作日 ${timeHHMM}`;
+  }
+  if (
+    ordered.length === 2 &&
+    ordered.includes(6) &&
+    ordered.includes(0)
+  ) {
+    return `周末 ${timeHHMM}`;
+  }
+  const names = ordered.map((d) => WEEKDAY_CN[d] ?? "").join("、");
+  return `每周${names} ${timeHHMM}`;
+}
+
+/** 循环待办滚动至下一次提醒时，将 Markdown 中的已勾选子任务 `- [x]` 重置为 `- [ ]` */
+export function resetMarkdownCheckboxes(md: string): string {
+  return md.replace(/^(\s*[-*]\s+\[)[xX](\](?:\s|$))/gm, "$1 $2");
 }

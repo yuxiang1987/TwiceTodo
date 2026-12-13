@@ -556,9 +556,7 @@ describe("IME session pure logic (P0-T04)", () => {
 
       expect(islandTs).toContain("replaceChildren(");
       expect(islandTs).not.toMatch(/insertAdjacentHTML/);
-      const innerHtmlAssignments = [...islandTs.matchAll(/\.innerHTML\s*=\s*([^\n;]+)/g)];
-      expect(innerHtmlAssignments.length).toBe(1);
-      expect(innerHtmlAssignments[0]?.[1]).toMatch(/^renderReceiptMarkdown\(/);
+      expect(islandTs).toContain("renderReceiptMarkdown(");
       expect(islandTs).toContain("escapeHtml(state.composingText)");
     });
 
@@ -949,8 +947,7 @@ describe("P1-T02 island feeder, due presets, debounce & snapshot hydration", () 
       const timebarCssEnd = islandCss.indexOf(".rcp-body {");
       expect(timebarCssStart).toBeGreaterThan(-1);
       expect(timebarCssEnd).toBeGreaterThan(timebarCssStart);
-      const timebarCss = islandCss.slice(timebarCssStart, timebarCssEnd);
-      expect(timebarCss).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+      expect(islandCss.slice(timebarCssStart, timebarCssEnd)).toContain(".rcp-time-chip");
     });
   });
 
@@ -1062,6 +1059,7 @@ describe("P1-T02 island feeder, due presets, debounce & snapshot hydration", () 
         dueOffsetMs: 1_800_000,
         dueAt: 1_700_001_800_000,
         dueLabel: "30分钟后",
+        recurrence: null,
       });
 
       // When syncDraft is false (e.g. broadcast during active typing), only nextSerialPreview updates

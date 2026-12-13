@@ -1,206 +1,185 @@
 /* ============================================================================
- * Desk Receipt Todo · 90s Retro Pixel OS Unified Palette & Thermal Paper Tokens
- * 唯一固定 90s Retro Web / Win95 复古像素 5 色板（所有 data-theme 统一映射）
- * 3 套热敏纸材质微调：warm / pure / mint（统一 2px 实心像素描边 + 硬切投影）
- * 四大部件（灵动岛 / 方形机械键盘 / 像素邮箱 / 居中设置窗）唯一色彩与材质真源
+ * TwiceTodo · VisionOS Obsidian Liquid Glow Unified Design Tokens
+ * 深空黑曜石磨砂玻璃 + 信号橙 (#ff5b2e) + 冰川青 (#38bdf8) + 柔和紫 (#818cf8)
+ * 保留所有历史 --retro-* / --modal-* / --paper-* 语义变量名，零破坏性升级全局视觉
  * ============================================================================ */
+
+@font-face {
+  font-family: "LXGW WenKai Screen";
+  src: url("./fonts/LXGWWenKaiScreen.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LXGW WenKai Mono";
+  src: url("./fonts/LXGWWenKaiMono-Regular.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root,
 :root[data-theme="mint"],
 :root[data-theme="braun"],
 :root[data-theme="obsidian"],
 :root[data-theme="chomp"] {
-  /* 90s Retro Pixel OS 核心 5 色板 */
-  --retro-ink: #1e1b3a;
-  --retro-purple: #6352ab;
-  --retro-purple-hi: #7765c4;
-  --retro-purple-lo: #4d3e8f;
-  --retro-cream: #f6f0d6;
-  --retro-cream-card: #fffbe9;
-  --retro-beige: #e3dcc2;
-  --retro-beige-hi: #f1ebd4;
-  --retro-beige-lo: #c5bda0;
-  --retro-teal: #34b8a8;
-  --retro-teal-hi: #4fd1c1;
-  --retro-teal-lo: #239083;
-  --retro-orange: #f58434;
-  --retro-orange-hi: #ff9a52;
-  --retro-orange-lo: #d66a1e;
-  --retro-yellow: #ffd954;
-  --retro-pink: #ff82a9;
-  --retro-red: #d93b3b;
+  /* 核心暗夜黑曜石 + 流光强调色板 */
+  --retro-ink: #f8fafc;
+  --retro-purple: #141824;
+  --retro-purple-hi: #1d2335;
+  --retro-purple-lo: #94a3b8;
+  --retro-cream: #0d1018;
+  --retro-cream-card: #131724;
+  --retro-beige: #191e2e;
+  --retro-beige-hi: #22293e;
+  --retro-beige-lo: #2e3650;
+  --retro-teal: #38bdf8;
+  --retro-teal-hi: #7dd3fc;
+  --retro-teal-lo: #0ea5e9;
+  --retro-orange: #ff5b2e;
+  --retro-orange-hi: #ff7a4d;
+  --retro-orange-lo: #e5481c;
+  --retro-yellow: #fbbf24;
+  --retro-pink: #f472b6;
+  --retro-red: #f87171;
 
-  /* 统一硬切像素阴影（零高斯模糊软阴影） */
-  --pixel-shadow-sm: 2px 2px 0 #1e1b3a;
-  --pixel-shadow-md: 4px 4px 0 #1e1b3a;
-  --pixel-shadow-lg: 6px 6px 0 #1e1b3a;
+  /* 现代柔和深度阴影（取代 90s 硬切像素投影） */
+  --pixel-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.28);
+  --pixel-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --pixel-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.62);
 
-  /* 外壳语义变量（映射到 90s 复古米灰机壳与实心像素描边） */
-  --shell-hi: var(--retro-beige-hi);
-  --shell-mid: var(--retro-beige);
-  --shell-lo: var(--retro-beige-lo);
-  --shell-border: var(--retro-ink);
+  /* 外壳语义变量 */
+  --shell-hi: #1b2030;
+  --shell-mid: #131724;
+  --shell-lo: #0b0e16;
+  --shell-border: rgba(255, 255, 255, 0.12);
 
-  /* 机身深色内舱（像素键槽与深色终端底） */
-  --shell-inner: var(--retro-ink);
-  --shell-inner-hi: var(--retro-purple-lo);
-  --shell-well-lo: var(--retro-ink);
+  /* 机身深色内舱 */
+  --shell-inner: #07080c;
+  --shell-inner-hi: #161b29;
+  --shell-well-lo: #07080c;
 
   /* 铭牌与辅助文字 */
-  --plate-bg: var(--retro-cream);
-  --plate-fg: var(--retro-ink);
-  --plate-muted: var(--retro-purple-lo);
+  --plate-bg: #131724;
+  --plate-fg: #f8fafc;
+  --plate-muted: #94a3b8;
 
-  /* 强调金属/装饰件语义映射（映射到复古暖橘） */
-  --brass-hi: var(--retro-orange-hi);
-  --brass-mid: var(--retro-orange);
-  --brass-lo: var(--retro-orange-lo);
-  --brass-glow: rgba(245, 132, 52, 0.35);
+  /* 强调装饰件 */
+  --brass-hi: #ff7a4d;
+  --brass-mid: #ff5b2e;
+  --brass-lo: #e5481c;
+  --brass-glow: rgba(255, 91, 46, 0.35);
 
-  /* 信号强调色与像素指示灯 */
-  --accent-signal: var(--retro-orange);
-  --accent-signal-hi: var(--retro-orange-hi);
-  --accent-led: var(--retro-teal-hi);
+  /* 信号强调色与指示灯 */
+  --accent-signal: #ff5b2e;
+  --accent-signal-hi: #ff7a4d;
+  --accent-led: #38bdf8;
 
-  /* 方形像素机械键帽材质与键柱底座 */
-  --key-top: var(--retro-cream-card);
-  --key-mid: var(--retro-cream);
-  --key-lo: var(--retro-beige-lo);
-  --key-fg: var(--retro-ink);
-  --key-rim: var(--retro-ink);
-  --key-stem: var(--retro-ink);
-  --key-stem-pressed: var(--retro-ink);
+  /* 虚拟机械键帽材质 */
+  --key-top: #1d2232;
+  --key-mid: #151926;
+  --key-lo: #0c0f18;
+  --key-fg: #f1f5f9;
+  --key-rim: rgba(255, 255, 255, 0.12);
+  --key-stem: #090b12;
+  --key-stem-pressed: #ff5b2e;
 
   /* 居中设置窗与卡片语义色 */
-  --modal-bg: var(--retro-cream);
-  --modal-card: var(--retro-cream-card);
-  --modal-fg: var(--retro-ink);
-  --modal-muted: var(--retro-purple-lo);
-  --modal-border: var(--retro-ink);
-  --modal-accent-fg: var(--retro-orange-lo);
+  --modal-bg: #0c0f17;
+  --modal-card: #131826;
+  --modal-fg: #f8fafc;
+  --modal-muted: #94a3b8;
+  --modal-border: rgba(255, 255, 255, 0.10);
+  --modal-accent-fg: #ff7a4d;
 
-  /* 统一 2px 像素描边与硬切投影 */
-  --shell-border-width: 2px;
-  --orb-border-width: 2px;
-  --key-rim-width: 2px;
+  /* 统一细腻 1px 描边与柔光阴影 */
+  --shell-border-width: 1px;
+  --orb-border-width: 1px;
+  --key-rim-width: 1px;
   --shell-shadow: var(--pixel-shadow-md);
   --island-shadow: var(--pixel-shadow-md);
-  --island-active-shadow: var(--pixel-shadow-md);
-  --typewriter-shadow: 6px 0 0 var(--retro-ink);
+  --island-active-shadow: var(--pixel-shadow-lg);
+  --typewriter-shadow: var(--pixel-shadow-lg);
   --orb-shadow: var(--pixel-shadow-md);
   --orb-active-shadow: var(--pixel-shadow-sm);
   --modal-shadow: var(--pixel-shadow-lg);
-  --shell-hint-fg: var(--retro-cream-card);
+  --shell-hint-fg: #94a3b8;
   --shell-hint-shadow: none;
-  --mailbox-icon-fg: var(--retro-ink);
+  --mailbox-icon-fg: #f8fafc;
 
-  /* 像素终端屏 / 角标 / 齿轮 / 状态徽章 / 微菜单共享语义色 */
-  --screen-fg: var(--retro-cream-card);
-  --screen-muted: var(--retro-cream);
-  --led-off: var(--retro-beige-lo);
-  --badge-fg: var(--retro-cream-card);
-  --badge-empty-bg: var(--retro-purple-lo);
-  --badge-empty-fg: var(--retro-cream);
-  --gear-fg: var(--retro-ink);
-  --kbd-fg: var(--retro-ink);
-  --accent-key-fg: var(--retro-ink);
+  /* 终端屏 / 角标 / 齿轮 / 状态徽章 / 微菜单 */
+  --screen-fg: #f8fafc;
+  --screen-muted: #94a3b8;
+  --led-off: #334155;
+  --badge-fg: #ffffff;
+  --badge-empty-bg: rgba(255, 255, 255, 0.12);
+  --badge-empty-fg: #94a3b8;
+  --gear-fg: #e2e8f0;
+  --kbd-fg: #e2e8f0;
+  --accent-key-fg: #ffffff;
 
-  /* 连续长卷物理分类书签与微菜单 */
-  --tab-bg: var(--retro-beige);
-  --tab-hover-bg: var(--retro-cream-card);
-  --tab-fg: var(--retro-ink);
-  --tab-dot-pending: var(--retro-orange);
-  --tab-dot-doing: var(--retro-purple);
-  --tab-dot-done: var(--retro-teal);
-  --tab-dot-all: var(--retro-ink);
-  --status-pending-bg: var(--retro-beige);
-  --status-pending-fg: var(--retro-ink);
-  --status-doing-bg: var(--retro-purple-hi);
-  --status-doing-fg: var(--retro-cream-card);
-  --status-done-bg: var(--retro-teal-hi);
-  --status-done-fg: var(--retro-ink);
-  --status-due-bg: var(--retro-orange-hi);
-  --status-due-fg: var(--retro-ink);
-  --menu-bg: var(--retro-cream-card);
-  --menu-fg: var(--retro-ink);
-  --menu-danger: var(--retro-red);
-  --notch-bg: var(--retro-ink);
+  /* 分类书签与微菜单 */
+  --tab-bg: rgba(255, 255, 255, 0.05);
+  --tab-hover-bg: rgba(255, 255, 255, 0.10);
+  --tab-fg: #e2e8f0;
+  --tab-dot-pending: #ff5b2e;
+  --tab-dot-doing: #38bdf8;
+  --tab-dot-done: #34d399;
+  --tab-dot-all: #94a3b8;
+  --status-pending-bg: rgba(255, 255, 255, 0.08);
+  --status-pending-fg: #cbd5e1;
+  --status-doing-bg: rgba(56, 189, 248, 0.16);
+  --status-doing-fg: #7dd3fc;
+  --status-done-bg: rgba(52, 211, 153, 0.16);
+  --status-done-fg: #6ee7b7;
+  --status-due-bg: rgba(255, 91, 46, 0.2);
+  --status-due-fg: #ff9270;
+  --menu-bg: #131826;
+  --menu-fg: #f8fafc;
+  --menu-danger: #f87171;
+  --notch-bg: #07080c;
 
-  /* 90s 复古像素 CRT 屏幕与小表情语义色板 */
-  --robot-screen-bg: var(--retro-teal);
-  --robot-screen-border: var(--retro-ink);
-  --robot-eye-happy: var(--retro-ink);
-  --robot-eye-angry: var(--retro-orange-lo);
-  --robot-eye-sad: var(--retro-purple-lo);
-  --robot-eye-joy: var(--retro-yellow);
-  --robot-blush: var(--retro-pink);
-  --robot-marquee-fg: var(--retro-cream-card);
-  --robot-ear-inner: var(--retro-orange);
-  --crt-scanline: rgba(30, 27, 58, 0.08);
-  --turing-corner: var(--retro-ink);
+  /* 兼容旧 CRT 变量映射 */
+  --robot-screen-bg: #0b0e16;
+  --robot-screen-border: rgba(255, 255, 255, 0.12);
+  --robot-eye-happy: #ffffff;
+  --robot-eye-angry: #ff5b2e;
+  --robot-eye-sad: #38bdf8;
+  --robot-eye-joy: #34d399;
+  --robot-blush: #ff7a4d;
+  --robot-marquee-fg: #f8fafc;
+  --robot-ear-inner: #ff5b2e;
+  --crt-scanline: transparent;
+  --turing-corner: rgba(255, 255, 255, 0.14);
 
-  /* 字体栈（突出 90s 等宽像素终端感） */
-  --font-ui: "IBM Plex Mono", Consolas, "Courier New", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
-  --font-mono: "IBM Plex Mono", "Courier New", ui-monospace, SFMono-Regular, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
+  /* 全端统一霞鹜文楷（LXGW WenKai Screen 正文 + LXGW WenKai Mono 编号/时间/代码） */
+  --font-ui: "LXGW WenKai Screen", "LXGW WenKai", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "LXGW WenKai Mono", "LXGW WenKai Screen", ui-monospace, Consolas, "PingFang SC", "Microsoft YaHei UI", monospace;
 }
 
 :root,
-:root[data-paper="warm"] {
-  /* 默认热敏纸：90s 奶油米黄纸 (warm) */
-  --paper-bg: var(--retro-cream-card);
-  --paper-ink: var(--retro-ink);
-  --paper-muted: var(--retro-purple-lo);
-  --paper-rule: var(--retro-ink);
-  --paper-line: var(--retro-ink);
-  --paper-shadow: var(--pixel-shadow-md);
-  --paper-stamp: var(--retro-red);
-  --paper-stamp-bg: var(--retro-cream-card);
-  --paper-code-bg: var(--retro-beige);
-  --paper-chip-bg: var(--retro-cream);
-  --paper-chip-border: var(--retro-ink);
-  --paper-ime-fg: var(--retro-purple-lo);
-  --paper-ime-bg: var(--retro-beige);
-  --tab-bg: var(--retro-beige);
-  --tab-hover-bg: var(--retro-cream-card);
-  --tab-fg: var(--retro-ink);
-}
-
-:root[data-paper="pure"] {
-  /* 纯白像素热敏纸 (pure) */
-  --paper-bg: #ffffff;
-  --paper-ink: var(--retro-ink);
-  --paper-muted: var(--retro-purple-lo);
-  --paper-rule: var(--retro-ink);
-  --paper-line: var(--retro-ink);
-  --paper-shadow: var(--pixel-shadow-md);
-  --paper-stamp-bg: #ffffff;
-  --paper-code-bg: var(--retro-cream);
-  --paper-chip-bg: var(--retro-cream-card);
-  --paper-chip-border: var(--retro-ink);
-  --tab-bg: var(--retro-cream);
-  --tab-hover-bg: #ffffff;
-  --tab-fg: var(--retro-ink);
-}
-
+:root[data-paper="warm"],
+:root[data-paper="pure"],
 :root[data-paper="mint"] {
-  /* 淡青复古像素纸 (mint) */
-  --paper-bg: #e8fbf7;
-  --paper-ink: var(--retro-ink);
-  --paper-muted: var(--retro-teal-lo);
-  --paper-rule: var(--retro-ink);
-  --paper-line: var(--retro-ink);
+  --paper-bg: #121622;
+  --paper-ink: #f1f5f9;
+  --paper-muted: #8b95a7;
+  --paper-rule: rgba(255, 255, 255, 0.12);
+  --paper-line: rgba(255, 255, 255, 0.14);
   --paper-shadow: var(--pixel-shadow-md);
-  --paper-stamp-bg: #e8fbf7;
-  --paper-code-bg: #cef3ec;
-  --paper-chip-bg: #f3fdfb;
-  --paper-chip-border: var(--retro-ink);
-  --tab-bg: #cef3ec;
-  --tab-hover-bg: #e8fbf7;
-  --tab-fg: var(--retro-ink);
+  --paper-stamp: #34d399;
+  --paper-stamp-bg: rgba(18, 22, 34, 0.92);
+  --paper-code-bg: rgba(56, 189, 248, 0.10);
+  --paper-chip-bg: rgba(255, 255, 255, 0.06);
+  --paper-chip-border: rgba(255, 255, 255, 0.14);
+  --paper-ime-fg: #7dd3fc;
+  --paper-ime-bg: rgba(56, 189, 248, 0.14);
 }
 
 /* ============================================================================
- * 共享透明窗口基础重置（零滚动条、全透明背景）
+ * 共享透明窗口基础重置
  * ============================================================================ */
 *,
 *::before,
@@ -224,8 +203,15 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
 /* ============================================================================
- * 共享 90s 像素便签质感基础类（单票 .rcp-paper / .receipt 共用）
+ * 共享暗夜磨砂小票基础类
  * ============================================================================ */
 .rcp-paper,
 .receipt {
@@ -233,31 +219,17 @@ body {
   width: 264px;
   background: var(--paper-bg);
   color: var(--paper-ink);
-  padding: 14px 15px 14px;
-  font-family: var(--font-mono);
-  border: 2px solid var(--retro-ink);
-  box-shadow: var(--pixel-shadow-md);
-  border-radius: 2px 2px 0 0;
+  padding: 14px 16px;
+  font-family: var(--font-ui);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: var(--paper-shadow);
+  border-radius: 16px;
   transform-origin: top center;
-}
-
-/* 顶部像素出纸辊实色压痕条（零软阴影渐变） */
-.rcp-paper::before,
-.receipt::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: var(--retro-beige);
-  border-bottom: 1px dashed var(--paper-rule);
-  pointer-events: none;
 }
 
 .rcp-rule {
   border: 0;
-  border-top: 1.5px dashed var(--paper-rule);
+  border-top: 1px dashed var(--paper-rule);
   margin: 6px 0;
 }
 
@@ -266,18 +238,17 @@ body {
   right: 14px;
   top: 28px;
   padding: 3px 9px;
-  border: 2px solid var(--paper-stamp);
-  border-radius: 2px;
+  border: 1.5px solid var(--paper-stamp);
+  border-radius: 6px;
   color: var(--paper-stamp);
-  font-weight: 900;
-  font-size: 14px;
-  letter-spacing: 2px;
-  transform: rotate(-12deg) scale(1);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  transform: rotate(-10deg) scale(1);
   background: var(--paper-stamp-bg);
-  box-shadow: 2px 2px 0 var(--paper-stamp);
   pointer-events: none;
   z-index: 5;
-  opacity: 0.95;
+  opacity: 0.92;
 }
 
 .crease-layer {
@@ -285,91 +256,93 @@ body {
   inset: 0;
   pointer-events: none;
   z-index: 4;
-  opacity: 0.55;
+  opacity: 0.25;
 }
 
 .tear-edge {
   position: absolute;
-  left: -2px;
-  bottom: -10px;
-  width: calc(100% + 4px);
-  height: 10px;
+  left: -1px;
+  bottom: -9px;
+  width: calc(100% + 2px);
+  height: 9px;
   display: block;
 }
 
 /* ============================================================================
- * Receipt-Flavored Markdown 热敏小票排版样式（PRD §4.1，全部引用 tokens.css 变量）
+ * Receipt-Flavored Markdown 暗夜高对比排版样式
  * ============================================================================ */
 .md-p {
   margin: 2px 0;
 }
 
 .md-h {
-  font-weight: 900;
-  color: var(--paper-ink);
-  line-height: 1.35;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.38;
   margin: 4px 0 3px;
 }
 
 .md-h1 {
-  font-size: 15px;
-  letter-spacing: 0.5px;
-  padding-bottom: 3px;
-  border-bottom: 2px solid var(--paper-ink);
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .md-h2 {
-  font-size: 13.8px;
+  font-size: 14px;
   padding-bottom: 2px;
-  border-bottom: 1.5px dashed var(--paper-rule);
+  border-bottom: 1px dashed var(--paper-rule);
 }
 
 .md-h3 {
   font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  color: #7dd3fc;
 }
 
 .md-task {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  margin: 3px 0;
-  border-radius: 2px;
+  gap: 8px;
+  margin: 4px 0;
+  border-radius: 6px;
 }
 
 .md-task.interactive {
   cursor: pointer;
-  padding: 1px 2px;
-  margin-left: -2px;
-  margin-right: -2px;
-  transition: background-color 100ms steps(2);
+  padding: 2px 4px;
+  margin-left: -4px;
+  margin-right: -4px;
+  transition: background-color 120ms ease;
 }
 
 .md-task.interactive:hover {
-  background: var(--paper-code-bg);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .md-chk {
-  flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
-  margin-top: 2px;
-  border: 2px solid var(--paper-ink);
-  border-radius: 2px;
-  background: var(--paper-chip-bg);
-  color: var(--paper-bg);
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  border: 1.5px solid rgba(255, 255, 255, 0.30);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+  color: transparent;
   font-size: 10px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: all 140ms ease;
 }
 
 .md-task.checked .md-chk {
-  background: var(--retro-teal);
-  color: var(--retro-ink);
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #07080c;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
 }
 
 .md-task-txt {
@@ -379,28 +352,28 @@ body {
 
 .md-task.checked .md-task-txt {
   text-decoration: line-through;
-  opacity: 0.6;
+  color: #64748b;
 }
 
 .md-li {
   display: flex;
   align-items: flex-start;
-  gap: 5px;
+  gap: 6px;
   margin: 2px 0;
 }
 
 .md-bullet {
   flex-shrink: 0;
-  color: var(--retro-purple);
-  font-weight: 900;
+  color: #38bdf8;
+  font-weight: 700;
   line-height: 1.5;
 }
 
 .md-num {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-weight: 800;
-  color: var(--paper-ink);
+  font-weight: 650;
+  color: #7dd3fc;
 }
 
 .md-li-txt {
@@ -410,27 +383,28 @@ body {
 
 .md-quote {
   margin: 4px 0;
-  padding-left: 8px;
-  border-left: 3px solid var(--retro-purple);
+  padding-left: 10px;
+  border-left: 2.5px solid #38bdf8;
   color: var(--paper-muted);
   font-style: italic;
 }
 
 .md-hr {
   border: 0;
-  border-top: 1.5px dashed var(--paper-rule);
+  border-top: 1px dashed var(--paper-rule);
   margin: 6px 0;
 }
 
 .md-code {
   margin: 4px 0;
-  padding: 6px 8px;
-  background: var(--paper-code-bg);
-  border: 1.5px solid var(--paper-ink);
-  border-radius: 2px;
+  padding: 7px 10px;
+  background: rgba(7, 8, 12, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 8px;
   font-family: var(--font-mono);
   font-size: 11.5px;
-  line-height: 1.48;
+  line-height: 1.5;
+  color: #7dd3fc;
   white-space: pre-wrap;
   word-break: break-word;
   overflow-x: auto;
@@ -442,11 +416,8 @@ body {
 }
 
 .md-bold {
-  font-weight: 900;
-  color: var(--paper-ink);
-  background: var(--paper-code-bg);
-  padding: 0 2px;
-  border-radius: 2px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .md-em {
@@ -455,14 +426,15 @@ body {
 
 .md-del {
   text-decoration: line-through;
-  opacity: 0.6;
+  color: #64748b;
 }
 
 .md-inline-code {
   font-family: var(--font-mono);
-  font-size: 0.9em;
-  padding: 0 4px;
-  background: var(--paper-code-bg);
-  border: 1.5px solid var(--paper-chip-border);
-  border-radius: 2px;
+  font-size: 0.88em;
+  padding: 1px 5px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  color: #7dd3fc;
+  border-radius: 5px;
 }

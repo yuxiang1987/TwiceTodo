@@ -768,7 +768,7 @@ export class HotkeyBridge {
       }
 
       case "ptr": {
-        this.fsm.poisonByPointer();
+        this.fsm.poisonByPointer(event.ts);
         break;
       }
 

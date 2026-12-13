@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TwiceTodo · 双竖线机器人眼睛 Logo 方案板</title>
+<style>
+  @property --g { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  :root {
+    --bg: #080a10;
+    --card: rgba(18, 21, 31, 0.82);
+    --border: rgba(255, 255, 255, 0.09);
+    --text-1: #f8fafc;
+    --text-2: #94a3b8;
+    --text-3: #64748b;
+    --accent: #ff6b3d;
+    --cyan: #38bdf8;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; background:
+      radial-gradient(900px 460px at 20% 0%, rgba(56,189,248,0.12), transparent 60%),
+      radial-gradient(800px 460px at 82% 100%, rgba(255,107,61,0.10), transparent 60%),
+      var(--bg);
+    color: var(--text-1); font-family: var(--font);
+    padding: 40px 48px 56px; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 30px; }
+  h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; }
+  .sub { font-size: 13.5px; color: var(--text-2); margin-top: 6px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 18px;
+    backdrop-filter: blur(20px);
+  }
+  .card.rec { border-color: rgba(56, 189, 248, 0.35); box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+
+  .hero-stage {
+    height: 210px; border-radius: 15px;
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.05), rgba(0,0,0,0.35));
+    border: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .hero-stage svg { width: 132px; height: 132px; filter: drop-shadow(0 18px 34px rgba(0,0,0,0.65)); }
+
+  /* Subtle live blink animation on hover or periodic */
+  .blink-eyes { transform-origin: 60px 60px; animation: blink 4.6s ease-in-out infinite; }
+  @keyframes blink {
+    0%, 44%, 48%, 100% { transform: scaleY(1); }
+    46% { transform: scaleY(0.12); }
+  }
+
+  .card-head { display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 16.5px; font-weight: 650; }
+  .pill {
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
+    background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.3);
+  }
+  .desc { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+
+  /* Multi-size & light/dark verification strip */
+  .sizes {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-radius: 12px;
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.05);
+  }
+  .sz-group { display: flex; align-items: center; gap: 12px; }
+  .sz-label { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+
+  /* Live capsule preview inside card */
+  .mini-cap-frame {
+    padding: 1.2px; border-radius: 13px;
+    background: conic-gradient(from var(--g), #ff6b3d, #38bdf8, #a78bfa, #ff6b3d);
+    animation: spinG 5s linear infinite;
+  }
+  @keyframes spinG { from { --g: 0deg; } to { --g: 360deg; } }
+  .mini-cap {
+    height: 40px; border-radius: 12px; background: #0d1018;
+    padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .mini-l { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #e2e8f0; font-weight: 500; }
+  .mini-badge {
+    font-size: 10.5px; font-weight: 650; padding: 2px 7px; border-radius: 99px;
+    background: var(--accent); color: #fff;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>TwiceTodo · 双竖线机器人眼睛 Logo 方案</h1>
+      <div class="sub">两道竖线 = Twice（双击）+ 极简 AI 助手双眸（支持真实眨眼与呼吸微光），适配 16px 托盘至 1024px 应用图标</div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Logo A -->
+    <div class="card rec">
+      <div class="hero-stage">
+        <svg viewBox="0 0 120 120" fill="none">
+          <defs>
+            <linearGradient id="bgA" x1="16" y1="10" x2="104" y2="112" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#171b26"/><stop offset="55%" stop-color="#0b0d14"/><stop offset="100%" stop-color="#07080d"/>
+            </linearGradient>
+            <linearGradient id="rimA" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ff6b3d"/><stop offset="48%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+            <linearGradient id="eLA" x1="43" y1="36" x2="43" y2="84" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#7dd3fc"/>
+            </linearGradient>
+            <linearGradient id="eRA" x1="77" y1="36" x2="77" y2="84" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#ff9270"/>
+            </linearGradient>
+            <filter id="gA" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#bgA)" stroke="url(#rimA)" stroke-width="2.5"/>
+          <path d="M 32 11 H 88 C 98 11 106 18 108 28 C 92 20 76 17 60 17 C 44 17 28 20 12 28 C 14 18 22 11 32 11 Z" fill="#ffffff" opacity="0.07"/>
+          <g class="blink-eyes" filter="url(#gA)">
+            <rect x="37" y="38" width="12" height="44" rx="6" fill="url(#eLA)"/>
+            <rect x="71" y="38" width="12" height="44" rx="6" fill="url(#eRA)"/>
+          </g>
+        </svg>
+      </div>
+      <div class="card-head">
+        <div class="card-title">方案 A · 流光黑曜石双眸</div>
+        <span class="pill">最契合流光版</span>
+      </div>
+      <div class="desc">深空黑镜机身配流光极细边框，左眼冰川青微光、右眼暖橙微光。与 Apple Intelligence 流光悬浮舱浑然一体，辨识度与科技感最强。</div>
+      <div class="sizes">
+        <div class="sz-group">
+          <img src="logo-eyes-a.svg" width="40" height="40" alt="40px" />
+          <img src="logo-eyes-a.svg" width="24" height="24" alt="24px" />
+          <img src="logo-eyes-a.svg" width="16" height="16" alt="16px" />
+        </div>
+        <span class="sz-label">40 / 24 / 16px</span>
+      </div>
+      <div class="mini-cap-frame">
+        <div class="mini-cap">
+          <div class="mini-l"><img src="logo-eyes-a.svg" width="22" height="22" alt="A" /><span>双击 Alt 记录灵感…</span></div>
+          <span class="mini-badge">3</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logo B -->
+    <div class="card">
+      <div class="hero-stage">
+        <svg viewBox="0 0 120 120" fill="none">
+          <defs>
+            <linearGradient id="bgB" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#131722"/><stop offset="100%" stop-color="#080a10"/>
+            </linearGradient>
+            <linearGradient id="vRim" x1="20" y1="24" x2="100" y2="96" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/><stop offset="100%" stop-color="#818cf8" stop-opacity="0.65"/>
+            </linearGradient>
+            <filter id="gB" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#bgB)" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+          <path d="M 28 30 H 92 A 12 12 0 0 1 104 42 V 82 L 94 75 L 84 82 L 72 75 L 60 82 L 48 75 L 36 82 L 26 75 L 16 82 V 42 A 12 12 0 0 1 28 30 Z" fill="#0d111b" stroke="url(#vRim)" stroke-width="2"/>
+          <g class="blink-eyes" filter="url(#gB)">
+            <rect x="40" y="42" width="11" height="28" rx="5.5" fill="#f8fafc"/>
+            <rect x="69" y="42" width="11" height="28" rx="5.5" fill="#38bdf8"/>
+          </g>
+          <circle cx="96" cy="24" r="6" fill="#ff6b3d"/>
+        </svg>
+      </div>
+      <div class="card-head">
+        <div class="card-title">方案 B · 锯齿面罩双眸</div>
+      </div>
+      <div class="desc">把「热敏小票锯齿」抽象成极简机器人发光面罩轮廓，里面亮起纯白 + 冰蓝两道竖线眼睛，右上角信号橙指示灯，兼顾“小票”与“AI 伴侣”。</div>
+      <div class="sizes">
+        <div class="sz-group">
+          <img src="logo-eyes-b.svg" width="40" height="40" alt="40px" />
+          <img src="logo-eyes-b.svg" width="24" height="24" alt="24px" />
+          <img src="logo-eyes-b.svg" width="16" height="16" alt="16px" />
+        </div>
+        <span class="sz-label">40 / 24 / 16px</span>
+      </div>
+      <div class="mini-cap-frame">
+        <div class="mini-cap">
+          <div class="mini-l"><img src="logo-eyes-b.svg" width="22" height="22" alt="B" /><span>双击 Alt 记录灵感…</span></div>
+          <span class="mini-badge">3</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logo C -->
+    <div class="card">
+      <div class="hero-stage">
+        <svg viewBox="0 0 120 120" fill="none">
+          <defs>
+            <linearGradient id="bgC" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#14161c"/><stop offset="100%" stop-color="#090a0e"/>
+            </linearGradient>
+            <linearGradient id="bR" x1="72" y1="30" x2="72" y2="90" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ff7a4d"/><stop offset="100%" stop-color="#ff5b2e"/>
+            </linearGradient>
+            <filter id="gC" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#bgC)" stroke="rgba(255,255,255,0.10)" stroke-width="2"/>
+          <g class="blink-eyes">
+            <rect x="35" y="34" width="16" height="52" rx="8" fill="#ffffff"/>
+            <rect x="69" y="34" width="16" height="52" rx="8" fill="url(#bR)" filter="url(#gC)"/>
+          </g>
+        </svg>
+      </div>
+      <div class="card-head">
+        <div class="card-title">方案 C · 极简纯几何双柱瞳</div>
+      </div>
+      <div class="desc">去掉一切装饰，只留两道黄金比例粗胶囊竖线：左白右橙，既是机器人双眼，也是「两次敲击」的抽象符号，在 16px 极小尺寸下最锐利。</div>
+      <div class="sizes">
+        <div class="sz-group">
+          <img src="logo-eyes-c.svg" width="40" height="40" alt="40px" />
+          <img src="logo-eyes-c.svg" width="24" height="24" alt="24px" />
+          <img src="logo-eyes-c.svg" width="16" height="16" alt="16px" />
+        </div>
+        <span class="sz-label">40 / 24 / 16px</span>
+      </div>
+      <div class="mini-cap-frame">
+        <div class="mini-cap">
+          <div class="mini-l"><img src="logo-eyes-c.svg" width="22" height="22" alt="C" /><span>双击 Alt 记录灵感…</span></div>
+          <span class="mini-badge">3</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

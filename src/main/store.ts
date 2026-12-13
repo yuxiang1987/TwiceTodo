@@ -30,7 +30,12 @@ import {
   SOUND_PACK_IDS,
   THEME_IDS,
   TODO_STATUSES,
+  computeNextWeeklyDueAt,
+  formatLocalDateKey,
   formatSerial,
+  formatWeeklyRecurrenceLabel,
+  resetMarkdownCheckboxes,
+  sanitizeRecurrenceRule,
   type AppSettings,
   type AppStateSnapshot,
   type DraftState,
@@ -42,6 +47,7 @@ import {
   type PersistedStoreSchemaV1,
   type ReceiptCustomField,
   type ReceiptFormatConfig,
+  type RecurrenceRule,
   type RollTabId,
   type SoundPackId,
   type StagingEntry,
@@ -238,7 +244,8 @@ export function createDefaultSettings(): AppSettings {
     captureHotkey: DEFAULT_CAPTURE_HOTKEY,
     mailboxCustomHotkey: DEFAULT_MAILBOX_HOTKEY,
     openAtLogin: false,
-    hideTypewriter: false,
+    hideTypewriter: true,
+    islandLingerSeconds: 5,
     receiptFormat: createDefaultReceiptFormat(),
     mailboxDock: createDefaultMailboxDock(),
     obsidianSync: createDefaultObsidianSync(),
@@ -392,6 +399,10 @@ function sanitizeSettings(raw: unknown, base = createDefaultSettings()): AppSett
     openAtLogin: "openAtLogin" in obj ? Boolean(obj.openAtLogin) : base.openAtLogin,
     hideTypewriter:
       "hideTypewriter" in obj ? Boolean(obj.hideTypewriter) : Boolean(base.hideTypewriter),
+    islandLingerSeconds:
+      typeof obj.islandLingerSeconds === "number" && Number.isFinite(obj.islandLingerSeconds)
+        ? clamp(Math.round(obj.islandLingerSeconds), 0, 30)
+        : (base.islandLingerSeconds ?? 5),
     receiptFormat: sanitizeReceiptFormat(obj.receiptFormat, base.receiptFormat),
     mailboxDock: sanitizeMailboxDock(obj.mailboxDock, base.mailboxDock),
     obsidianSync: sanitizeObsidianSync(obj.obsidianSync, baseObsidian),
@@ -427,6 +438,7 @@ function sanitizeTicket(raw: unknown, fallbackIndex: number, now: number): TodoT
   const dueAt =
     typeof raw.dueAt === "number" && Number.isFinite(raw.dueAt) ? raw.dueAt : null;
   const dueLabel = typeof raw.dueLabel === "string" ? raw.dueLabel : "";
+  const recurrence = sanitizeRecurrenceRule(raw.recurrence);
   const dueNotified = Boolean(raw.dueNotified);
   const completedAt =
     status === "done"
@@ -446,6 +458,7 @@ function sanitizeTicket(raw: unknown, fallbackIndex: number, now: number): TodoT
     updatedAt,
     dueAt,
     dueLabel,
+    ...(recurrence ? { recurrence } : {}),
     dueNotified,
     completedAt,
     creaseSeed,
@@ -465,6 +478,7 @@ function sanitizeDraft(raw: unknown, serialCounter: number, now: number): DraftS
     typeof raw.restoredFromTicketId === "string" && raw.restoredFromTicketId.trim().length > 0
       ? raw.restoredFromTicketId.trim()
       : null;
+  const recurrence = sanitizeRecurrenceRule(raw.recurrence);
   return {
     markdownText: typeof raw.markdownText === "string" ? raw.markdownText : "",
     dueOffsetMs:
@@ -473,6 +487,7 @@ function sanitizeDraft(raw: unknown, serialCounter: number, now: number): DraftS
         : null,
     dueAt: typeof raw.dueAt === "number" && Number.isFinite(raw.dueAt) ? raw.dueAt : null,
     dueLabel: typeof raw.dueLabel === "string" ? raw.dueLabel : "",
+    ...(recurrence ? { recurrence } : {}),
     restoredFromTicketId,
     reuseSerial,
     previewSerial: reuseSerial ?? defaultPreview,
@@ -635,7 +650,19 @@ export class ReceiptStore {
     };
   }
 
+  private ensureDailySerialCurrent(now: number): void {
+    const todayKey = formatLocalDateKey(now);
+    if (this.data.serialDate !== todayKey) {
+      this.data.serialDate = todayKey;
+      this.data.serialCounter = 0;
+      if (!this.data.draft.reuseSerial) {
+        this.data.draft.previewSerial = formatSerial(1);
+      }
+    }
+  }
+
   public getSnapshot(): AppStateSnapshot {
+    this.ensureDailySerialCurrent(this.now());
     const activeCount = this.data.tickets.reduce(
       (count, ticket) => (ticket.status !== "done" ? count + 1 : count),
       0
@@ -670,6 +697,7 @@ export class ReceiptStore {
     }
 
     const now = this.now();
+    this.ensureDailySerialCurrent(now);
     const candidateReuse = req.reuseSerial ?? this.data.draft.reuseSerial;
     const reuseSerial =
       typeof candidateReuse === "string" && candidateReuse.trim().length > 0
@@ -684,6 +712,17 @@ export class ReceiptStore {
       serial = formatSerial(this.data.serialCounter);
     }
 
+    const recurrence: RecurrenceRule | null = sanitizeRecurrenceRule(req.recurrence);
+    let dueAt =
+      typeof req.dueAt === "number" && Number.isFinite(req.dueAt) ? req.dueAt : null;
+    let dueLabel = typeof req.dueLabel === "string" ? req.dueLabel : "";
+    if (recurrence) {
+      if (dueAt === null || dueAt <= now) {
+        dueAt = computeNextWeeklyDueAt(recurrence.weekdays, recurrence.timeHHMM, now);
+      }
+      dueLabel = formatWeeklyRecurrenceLabel(recurrence.weekdays, recurrence.timeHHMM);
+    }
+
     const ticket: TodoTicket = {
       id: this.generateId(),
       serial,
@@ -691,8 +730,9 @@ export class ReceiptStore {
       status: "pending",
       createdAt: now,
       updatedAt: now,
-      dueAt: typeof req.dueAt === "number" && Number.isFinite(req.dueAt) ? req.dueAt : null,
-      dueLabel: typeof req.dueLabel === "string" ? req.dueLabel : "",
+      dueAt,
+      dueLabel,
+      ...(recurrence ? { recurrence } : {}),
       dueNotified: false,
       completedAt: null,
       creaseSeed: null,
@@ -732,6 +772,7 @@ export class ReceiptStore {
       dueOffsetMs: null,
       dueAt: ticket.dueAt,
       dueLabel: ticket.dueLabel,
+      recurrence: ticket.recurrence ?? null,
       restoredFromTicketId: ticket.id,
       editingTicketId: ticket.id,
       reuseSerial: ticket.serial,
@@ -754,9 +795,22 @@ export class ReceiptStore {
       return { ok: false, reason: "NOT_FOUND" };
     }
     const now = this.now();
+    const recurrence = sanitizeRecurrenceRule(req.recurrence);
+    let dueAt =
+      typeof req.dueAt === "number" && Number.isFinite(req.dueAt) ? req.dueAt : null;
+    let dueLabel = typeof req.dueLabel === "string" ? req.dueLabel.trim() : "";
+    if (recurrence) {
+      if (dueAt === null || dueAt <= now) {
+        dueAt = computeNextWeeklyDueAt(recurrence.weekdays, recurrence.timeHHMM, now);
+      }
+      dueLabel = formatWeeklyRecurrenceLabel(recurrence.weekdays, recurrence.timeHHMM);
+      ticket.recurrence = recurrence;
+    } else {
+      delete ticket.recurrence;
+    }
     ticket.markdownText = cleaned;
-    ticket.dueAt = typeof req.dueAt === "number" && Number.isFinite(req.dueAt) ? req.dueAt : null;
-    ticket.dueLabel = typeof req.dueLabel === "string" ? req.dueLabel.trim() : "";
+    ticket.dueAt = dueAt;
+    ticket.dueLabel = dueLabel;
     ticket.updatedAt = now;
     if (ticket.status !== "done") {
       if (ticket.dueAt === null || ticket.dueAt > now) {
@@ -805,7 +859,24 @@ export class ReceiptStore {
     ticket.updatedAt = now;
 
     if (req.status === "done") {
-      if (prevStatus !== "done") {
+      const rec = sanitizeRecurrenceRule(ticket.recurrence);
+      if (rec) {
+        // 按周循环待办：点「完成」时原地滚动到下一次匹配循环时间点，重置状态与 Markdown 勾选框
+        const nextDueAt = computeNextWeeklyDueAt(
+          rec.weekdays,
+          rec.timeHHMM,
+          Math.max(now, ticket.dueAt ?? 0)
+        );
+        ticket.status = "pending";
+        ticket.completedAt = null;
+        ticket.dueNotified = false;
+        ticket.dueAt = nextDueAt;
+        ticket.dueLabel = formatWeeklyRecurrenceLabel(rec.weekdays, rec.timeHHMM);
+        ticket.markdownText = resetMarkdownCheckboxes(ticket.markdownText);
+        this.ui.stagingQueue = this.ui.stagingQueue.filter(
+          (entry) => entry.ticketId !== ticket.id
+        );
+      } else if (prevStatus !== "done") {
         ticket.completedAt = now;
         ticket.creaseSeed = req.creaseSeed ?? ticket.creaseSeed ?? this.generateCreaseSeed();
       }
@@ -907,6 +978,7 @@ export class ReceiptStore {
       dueOffsetMs,
       dueAt: removed.dueAt,
       dueLabel: removed.dueLabel,
+      recurrence: removed.recurrence ?? null,
       restoredFromTicketId: removed.id,
       reuseSerial: removed.serial,
       previewSerial: removed.serial,
@@ -999,6 +1071,7 @@ export class ReceiptStore {
       ? Math.max(0, Math.min(Math.floor(delayMs), 60_000))
       : 2000;
     const now = this.now();
+    this.ensureDailySerialCurrent(now);
 
     this.data.serialCounter += 1;
     const serial = formatSerial(this.data.serialCounter);
@@ -1078,6 +1151,10 @@ export class ReceiptStore {
           dueOffsetMs: finalDraft.dueOffsetMs,
           dueAt: finalDraft.dueAt,
           dueLabel: finalDraft.dueLabel,
+          recurrence:
+            finalDraft.recurrence !== undefined
+              ? sanitizeRecurrenceRule(finalDraft.recurrence)
+              : this.data.draft.recurrence ?? null,
           previewSerial: reuseSerial ?? formatSerial(this.data.serialCounter + 1),
           updatedAt: now,
         };
@@ -1361,6 +1438,11 @@ export class ReceiptStore {
     const tickets: TodoTicket[] = [];
     let maxSerialNum = 0;
 
+    const todayKey = formatLocalDateKey(now);
+    let todayMaxSerial = 0;
+    let todayTicketCount = 0;
+    let todayHasLowSerial = false;
+    let hasTodayTicket = false;
     for (let i = 0; i < rawTickets.length; i += 1) {
       const sanitized = sanitizeTicket(rawTickets[i], i + 1, now);
       if (sanitized) {
@@ -1369,6 +1451,16 @@ export class ReceiptStore {
         if (parsedNum > maxSerialNum) {
           maxSerialNum = parsedNum;
         }
+        if (formatLocalDateKey(sanitized.createdAt) === todayKey) {
+          hasTodayTicket = true;
+          todayTicketCount += 1;
+          if (parsedNum >= 1 && parsedNum <= 10) {
+            todayHasLowSerial = true;
+          }
+          if (parsedNum > todayMaxSerial) {
+            todayMaxSerial = parsedNum;
+          }
+        }
       }
     }
 
@@ -1376,13 +1468,38 @@ export class ReceiptStore {
       typeof raw.serialCounter === "number" && Number.isFinite(raw.serialCounter)
         ? Math.max(0, Math.floor(raw.serialCounter))
         : 0;
-    const serialCounter = Math.max(rawCounter, maxSerialNum);
+    const rawSerialDate =
+      typeof raw.serialDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.serialDate)
+        ? raw.serialDate
+        : null;
+    let serialCounter: number;
+    if (rawSerialDate !== null) {
+      if (rawSerialDate === todayKey) {
+        // 若当日仅残留旧版累计大号（例如升级前创建的 NO.053，当日无 001~010），自动归零为今日从 NO.001 起算
+        const isLegacyCumulativeLeak =
+          !todayHasLowSerial && todayTicketCount <= 5 && rawCounter > todayTicketCount + 10;
+        serialCounter = isLegacyCumulativeLeak ? 0 : Math.max(rawCounter, todayMaxSerial);
+      } else {
+        serialCounter = todayMaxSerial;
+      }
+    } else {
+      // 兼容旧版未记录 serialDate 的数据：当日无票或仅为旧累计大号时归零；演示种子(<=10)保持原编号
+      const isLegacyCumulativeLeak =
+        !todayHasLowSerial && todayTicketCount <= 5 && rawCounter > todayTicketCount + 10;
+      serialCounter =
+        isLegacyCumulativeLeak
+          ? 0
+          : tickets.length === 0 || hasTodayTicket
+            ? Math.max(rawCounter, maxSerialNum)
+            : 0;
+    }
     const settings = sanitizeSettings(raw.settings);
     const draft = sanitizeDraft(raw.draft, serialCounter, now);
 
     return {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       serialCounter,
+      serialDate: todayKey,
       tickets,
       settings,
       draft,

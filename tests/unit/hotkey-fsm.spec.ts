@@ -225,6 +225,62 @@ describe("ModifierDoubleTapDetector (FSM)", () => {
     expect(triggered).toEqual([]);
   });
 
+  it("auto-recovers after Alt+Tab / window switch drops Tab or AltLeft keyup", () => {
+    const triggered: ModifierGroup[] = [];
+    const fsm = new ModifierDoubleTapDetector({
+      onTrigger: (mod) => triggered.push(mod),
+    });
+
+    // Scenario 1: Alt+Tab window switch drops Tab keyup
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 0 });
+    fsm.feed({ type: "keydown", code: "Tab", timestamp: 40 });
+    // Tab keyup is swallowed by Windows Task Switcher!
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 140 });
+
+    // 500ms later in the newly focused window, user double-taps Alt immediately
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 500 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 560 });
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 680 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 740 });
+    expect(triggered).toEqual(["Alt"]);
+
+    // Scenario 2: Alt+Tab / UAC switch drops AltLeft keyup itself
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 2000 });
+    // AltLeft keyup is lost across window switch!
+    // 750ms later, user double-taps Alt cleanly -> should trigger on first double-tap (not require 3-4 taps)
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 2750 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 2810 });
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 2930 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 2990 });
+    expect(triggered).toEqual(["Alt", "Alt"]);
+  });
+
+  it("triggers cleanly while typing with Windows IME (VK_PACKET/VK_PROCESSKEY) and key rollover", () => {
+    const triggered: ModifierGroup[] = [];
+    const fsm = new ModifierDoubleTapDetector({
+      onTrigger: (mod) => triggered.push(mod),
+    });
+
+    // Scenario 1: IME injects VK_PACKET (Key_231) / VK_PROCESSKEY (Key_229) without keyup while typing
+    fsm.feed({ type: "keydown", code: "Key_229", timestamp: 0 });
+    fsm.feed({ type: "keydown", code: "Key_231", timestamp: 30 });
+    // User immediately double-taps Alt 50ms later
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 80 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 140 });
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 240 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 300 });
+    expect(triggered).toEqual(["Alt"]);
+
+    // Scenario 2: Fast typing key rollover (KeyN still held for 20ms when user starts first Alt tap)
+    fsm.feed({ type: "keydown", code: "KeyN", timestamp: 1000 });
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 1030 });
+    fsm.feed({ type: "keyup", code: "KeyN", timestamp: 1050 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 1090 });
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 1180 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 1240 });
+    expect(triggered).toEqual(["Alt", "Alt"]);
+  });
+
   it("strictly suppresses simultaneous Ctrl+Shift IME switching", () => {
     const triggered: ModifierGroup[] = [];
     const fsm = new ModifierDoubleTapDetector({

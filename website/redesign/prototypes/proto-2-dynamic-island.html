@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案 B · 苹果风贴顶单灵动岛 — TwiceTodo 原型</title>
+<style>
+  :root {
+    --island: #09090b;
+    --island-border: rgba(255, 255, 255, 0.14);
+    --island-text: #fafafa;
+    --island-muted: #8e8e93;
+    --paper: #ffffff;
+    --paper-2: #f7f7f9;
+    --ink: #111113;
+    --ink-2: #52525b;
+    --ink-3: #8e8e93;
+    --accent: #ff5b2e;
+    --accent-soft: rgba(255, 91, 46, 0.12);
+    --green: #16a34a;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: var(--font-sans); color: var(--ink);
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+
+  .desktop {
+    position: relative; width: 100vw; height: 100vh;
+    background:
+      radial-gradient(960px 520px at 50% 0%, rgba(255, 255, 255, 0.92), transparent 68%),
+      linear-gradient(180deg, #f3f5f9 0%, #e4e8f0 100%);
+    overflow: hidden;
+  }
+
+  /* Subtle background macOS/Win workspace */
+  .bg-canvas {
+    position: absolute; inset: 54px 72px 72px 72px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(17, 17, 19, 0.06);
+    border-radius: 16px;
+    display: grid; grid-template-columns: 240px 1fr;
+    overflow: hidden; opacity: 0.72; pointer-events: none;
+  }
+  .bg-nav { border-right: 1px solid rgba(17,17,19,0.06); padding: 24px 18px; display:flex; flex-direction:column; gap:12px; }
+  .bg-doc { padding: 32px 44px; display:flex; flex-direction:column; gap:14px; }
+  .bar { height: 10px; border-radius: 6px; background: rgba(17, 17, 19, 0.07); }
+
+  /* Dynamic Island anchored at top center */
+  .island-anchor {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 30;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  /* Obsidian Apple Island Shell */
+  .island-shell {
+    background: var(--island);
+    border: 1px solid var(--island-border);
+    box-shadow:
+      0 22px 54px rgba(0, 0, 0, 0.28),
+      0 4px 14px rgba(0, 0, 0, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    color: var(--island-text);
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+
+  /* Mode: Compact / Capture / Inbox / Live Due */
+  .island-shell.mode-capture,
+  .island-shell.mode-inbox,
+  .island-shell.mode-settings {
+    width: 440px;
+    border-radius: 24px;
+  }
+  .island-shell.mode-due {
+    width: 410px;
+    border-radius: 99px;
+  }
+
+  /* Top Capsule Header inside Island */
+  .island-top {
+    height: 48px;
+    padding: 0 12px 0 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .island-brand {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 13px; font-weight: 600; letter-spacing: -0.01em;
+  }
+  .island-brand svg { width: 20px; height: 20px; }
+  .island-status {
+    font-size: 12px; color: var(--island-muted); font-weight: 450;
+  }
+  .island-controls { display: flex; align-items: center; gap: 6px; }
+  .pill-btn {
+    height: 30px; padding: 0 10px; border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e4e4e7; font-size: 12px; font-weight: 550;
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .pill-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+  .pill-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pill-btn.icon-only { width: 30px; padding: 0; justify-content: center; }
+  .dot-count {
+    min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px;
+    background: var(--accent); color: #fff;
+    font-size: 11px; font-weight: 650;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .pill-btn.active .dot-count { background: rgba(0, 0, 0, 0.25); }
+
+  /* Inner Paper Drawerless Sheet mounted directly inside Island bottom */
+  .island-body {
+    background: #faf9f6;
+    color: var(--ink);
+    margin: 0 6px 6px;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 #ffffff;
+    animation: expandIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes expandIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Capture Sheet inside Island */
+  .capture-sheet { padding: 16px 18px 14px; }
+  .capture-input {
+    width: 100%; border: none; outline: none; background: transparent;
+    font-size: 15px; font-weight: 600; color: var(--ink);
+    font-family: var(--font-sans);
+    margin-bottom: 10px;
+  }
+  .capture-lines {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 10px 0 12px;
+    border-top: 1px dashed rgba(17, 17, 19, 0.12);
+    border-bottom: 1px dashed rgba(17, 17, 19, 0.12);
+  }
+  .task-row {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 13.5px; color: var(--ink); cursor: pointer;
+  }
+  .ck {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1.5px solid #c7c7cc;
+    background: #ffffff;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.14s ease;
+  }
+  .ck svg { opacity: 0; transition: opacity 0.12s ease; }
+  .task-row.done .ck { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .task-row.done .ck svg { opacity: 1; }
+  .task-row.done span { text-decoration: line-through; color: #71717a; }
+
+  .capture-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 11px;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 99px;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 12px; font-weight: 600;
+  }
+  .send-pill {
+    border: none; background: var(--island); color: #fff;
+    height: 30px; padding: 0 14px; border-radius: 99px;
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .send-pill:hover { background: var(--accent); }
+
+  /* Inbox inside Island */
+  .inbox-sheet { padding: 12px 14px 14px; }
+  .apple-seg {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: #efeff4; padding: 3px; border-radius: 10px;
+    margin-bottom: 12px;
+  }
+  .apple-seg button {
+    border: none; background: transparent; padding: 6px;
+    border-radius: 8px; font-size: 12.5px; font-weight: 550; color: var(--ink-2);
+    cursor: pointer;
+  }
+  .apple-seg button.active {
+    background: #fff; color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .note-card {
+    padding: 11px 12px; border-radius: 12px;
+    background: var(--paper-2);
+    margin-bottom: 8px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .note-card:last-child { margin-bottom: 0; }
+  .note-top { display: flex; align-items: center; justify-content: space-between; }
+  .note-meta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+  .note-ops { display: flex; align-items: center; gap: 6px; }
+  .op-btn {
+    border: none; background: transparent; color: var(--ink-3);
+    width: 24px; height: 24px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .op-btn:hover { background: rgba(17,17,19,0.08); color: var(--ink); }
+  .op-tag {
+    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+    background: #fff; color: var(--ink-2); border: 1px solid rgba(17,17,19,0.08);
+  }
+  .op-tag.done { color: var(--green); background: rgba(22, 163, 74, 0.10); border-color: transparent; }
+  .note-title { font-size: 13.5px; font-weight: 550; color: var(--ink); line-height: 1.45; }
+
+  /* Live Activity Due Bar (Pure iOS Dynamic Island Style!) */
+  .live-due {
+    height: 54px; padding: 0 10px 0 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .live-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .pulse-ring {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(255, 91, 46, 0.22); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .live-text { min-width: 0; }
+  .live-kicker { font-size: 10.5px; color: var(--accent); font-weight: 650; }
+  .live-title { font-size: 13px; color: #fff; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .live-ok {
+    border: none; background: var(--accent); color: #fff;
+    height: 30px; padding: 0 12px; border-radius: 99px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .live-later {
+    border: none; background: rgba(255,255,255,0.12); color: #e4e4e7;
+    height: 30px; padding: 0 10px; border-radius: 99px;
+    font-size: 12px; font-weight: 550; cursor: pointer;
+  }
+
+  /* Settings Sheet inside Island */
+  .set-sheet { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .set-line { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+  .sw { width: 36px; height: 20px; border-radius: 99px; background: #d4d4d8; position: relative; cursor: pointer; }
+  .sw.on { background: var(--accent); }
+  .sw::after { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .15s; }
+  .sw.on::after { transform: translateX(16px); }
+
+  /* Bottom Taskbar */
+  .taskbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 44px;
+    background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(18px);
+    border-top: 1px solid rgba(17,17,19,0.06);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+  }
+  .tb-info { font-size: 12px; color: var(--ink-2); }
+  .tray { font-size: 12px; color: var(--ink); font-weight: 550; display: flex; align-items: center; gap: 7px; }
+  .tray-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+  /* Demo Switcher */
+  .demo-bar {
+    position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.90); backdrop-filter: blur(18px);
+    border: 1px solid rgba(17, 17, 19, 0.10); border-radius: 99px;
+    padding: 5px; display: flex; align-items: center; gap: 4px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); z-index: 40;
+  }
+  .demo-tag { font-size: 12px; font-weight: 650; padding: 0 12px 0 10px; border-right: 1px solid rgba(17,17,19,0.10); }
+  .demo-btn {
+    border: none; background: transparent; padding: 6px 12px; border-radius: 99px;
+    font-size: 12px; font-weight: 550; color: var(--ink-2); cursor: pointer;
+  }
+  .demo-btn.active { background: var(--island); color: #fff; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="desktop">
+  <div class="bg-canvas">
+    <div class="bg-nav">
+      <div class="bar" style="width:58%"></div>
+      <div class="bar" style="width:80%"></div>
+      <div class="bar" style="width:66%"></div>
+      <div class="bar" style="width:48%; margin-top:16px"></div>
+      <div class="bar" style="width:72%"></div>
+    </div>
+    <div class="bg-doc">
+      <div class="bar" style="width:36%; height:16px"></div>
+      <div class="bar" style="width:84%"></div>
+      <div class="bar" style="width:76%"></div>
+      <div class="bar" style="width:64%"></div>
+      <div class="bar" style="width:82%; margin-top:14px"></div>
+      <div class="bar" style="width:58%"></div>
+    </div>
+  </div>
+
+  <!-- Prototype B: Top-Center Apple Single Dynamic Island -->
+  <div class="island-anchor">
+    <div class="island-shell mode-capture" id="islandShell">
+      <!-- Standard Top Bar (hidden in Live Activity Due mode) -->
+      <div class="island-top" id="islandTop">
+        <div class="island-brand">
+          <svg viewBox="0 0 100 100" fill="none">
+            <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#ffffff"/>
+            <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#09090b"/>
+            <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#09090b" opacity="0.35"/>
+            <path d="M 32 54 L 42 63.5 L 64 43" stroke="#16a34a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="83" cy="20" r="6" fill="#ff5b2e"/>
+          </svg>
+          <span>TwiceTodo</span>
+          <span class="island-status" id="statusLabel">吐纸中</span>
+        </div>
+        <div class="island-controls">
+          <button class="pill-btn" id="btnInbox" onclick="toggleMode('inbox')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <span class="dot-count">3</span>
+          </button>
+          <button class="pill-btn icon-only" id="btnSet" onclick="toggleMode('settings')" title="设置">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode: Live Activity Due (compact horizontal black pill) -->
+      <div class="live-due hidden" id="viewDue">
+        <div class="live-left">
+          <div class="pulse-ring">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <div class="live-text">
+            <div class="live-kicker">21:30 到期</div>
+            <div class="live-title">评审 TwiceTodo 极简改版稿</div>
+          </div>
+        </div>
+        <div class="live-actions">
+          <button class="live-later" onclick="setMode('capture')">稍后</button>
+          <button class="live-ok" onclick="setMode('inbox')">完成</button>
+        </div>
+      </div>
+
+      <!-- Mode: Capture Sheet -->
+      <div class="island-body" id="viewCapture">
+        <div class="capture-sheet">
+          <input class="capture-input" value="重构客户端为苹果风单灵动岛" placeholder="输入待办内容，支持 Markdown…" />
+          <div class="capture-lines">
+            <div class="task-row done" onclick="this.classList.toggle('done')">
+              <div class="ck"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <span>收件箱直接嵌在灵动岛右侧胶囊</span>
+            </div>
+            <div class="task-row" onclick="this.classList.toggle('done')">
+              <div class="ck"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <span>到期提醒用 iOS 实时活动横条展示</span>
+            </div>
+            <div class="task-row" onclick="this.classList.toggle('done')">
+              <div class="ck"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <span>保留 Obsidian 自动同步与机械音效</span>
+            </div>
+          </div>
+          <div class="capture-foot">
+            <span class="chip">今天 21:30</span>
+            <button class="send-pill" onclick="setMode('inbox')">撕票投递 · Ctrl+↵</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode: Inbox Sheet -->
+      <div class="island-body hidden" id="viewInbox">
+        <div class="inbox-sheet">
+          <div class="apple-seg" style="grid-template-columns: repeat(4, 1fr);">
+            <button onclick="segClick(this)">待办 3</button>
+            <button onclick="segClick(this)">进行中 1</button>
+            <button onclick="segClick(this)">已完成 5</button>
+            <button class="active" onclick="segClick(this)">全部 9</button>
+          </div>
+          <div class="note-card">
+            <div class="note-top">
+              <span class="note-meta">NO.042 · 20:35</span>
+              <div class="note-ops">
+                <button class="op-btn" onclick="setMode('capture')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                <button class="op-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+                <span class="op-tag">待办</span>
+              </div>
+            </div>
+            <div class="note-title">重构客户端为苹果风单灵动岛</div>
+          </div>
+          <div class="note-card">
+            <div class="note-top">
+              <span class="note-meta">NO.041 · 16:20</span>
+              <div class="note-ops">
+                <button class="op-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                <button class="op-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+                <span class="op-tag">进行中</span>
+              </div>
+            </div>
+            <div class="note-title">核对 v0.2.0 Windows 安装包图标与启动速度</div>
+          </div>
+          <div class="note-card">
+            <div class="note-top">
+              <span class="note-meta">NO.039 · 昨天</span>
+              <div class="note-ops"><span class="op-tag done">已完成</span></div>
+            </div>
+            <div class="note-title" style="color:var(--ink-3); text-decoration:line-through">发布官网至 twicetodo.vercel.app</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode: Settings Sheet -->
+      <div class="island-body hidden" id="viewSettings">
+        <div class="set-sheet">
+          <div class="set-line"><span style="font-weight:650">双击 Alt 唤出灵动岛</span><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-line"><span>显示底部虚拟键盘</span><div class="sw" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-line"><span>机械打字机音效</span><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="set-line"><span>Obsidian 自动归档</span><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="taskbar">
+    <div class="tb-info">方案 B · 苹果风贴顶单灵动岛（iOS / macOS 实时活动胶囊风）</div>
+    <div class="tray"><span class="tray-dot"></span><span>TwiceTodo · 3 项待办</span></div>
+  </div>
+
+  <div class="demo-bar">
+    <span class="demo-tag">方案 B 交互演示</span>
+    <button class="demo-btn active" data-state="capture" onclick="setMode('capture')">敲字展开</button>
+    <button class="demo-btn" data-state="inbox" onclick="setMode('inbox')">收件箱清单</button>
+    <button class="demo-btn" data-state="due" onclick="setMode('due')">实时活动提醒</button>
+    <button class="demo-btn" data-state="settings" onclick="setMode('settings')">设置中心</button>
+  </div>
+</div>
+
+<script>
+  const shell = document.getElementById('islandShell');
+  const topBar = document.getElementById('islandTop');
+  const statusLabel = document.getElementById('statusLabel');
+  const views = {
+    capture: document.getElementById('viewCapture'),
+    inbox: document.getElementById('viewInbox'),
+    due: document.getElementById('viewDue'),
+    settings: document.getElementById('viewSettings')
+  };
+  const labels = { capture: '吐纸中', inbox: '收件箱', settings: '设置' };
+
+  function setMode(m) {
+    shell.className = 'island-shell mode-' + m;
+    topBar.classList.toggle('hidden', m === 'due');
+    Object.keys(views).forEach(k => views[k].classList.toggle('hidden', k !== m));
+    if (labels[m]) statusLabel.textContent = labels[m];
+    document.getElementById('btnInbox').classList.toggle('active', m === 'inbox');
+    document.getElementById('btnSet').classList.toggle('active', m === 'settings');
+    document.querySelectorAll('.demo-btn').forEach(b => b.classList.toggle('active', b.dataset.state === m));
+  }
+  function toggleMode(m) {
+    setMode(views[m].classList.contains('hidden') ? m : 'capture');
+  }
+  function segClick(el) {
+    el.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+  const init = new URLSearchParams(location.search).get('state');
+  if (init && views[init]) setMode(init);
+</script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1440, initial-scale=1.0">
+<title>TwiceTodo · 配色重设计方向板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* ===== 三套方向：每套 = 1 组中性灰阶 + 1 个强调色，彻底收敛到「两色系」 ===== */
+  body[data-dir="1"] {
+    --page: #F2F1EE; --desk: #E7E5E0; --surface: #FFFFFF; --surface-2: #F5F4F1;
+    --line: #E6E4DF; --text: #18181B; --text-2: #71717A;
+    --accent: #FF5B2E; --accent-ink: #FFFFFF; --accent-soft: #FFE8E0;
+    --island: #18181B; --island-text: #FAFAFA;
+    --pc-body: #FFFFFF; --pc-body-2: #E4E3DF; --pc-screen: #18181B; --pc-face: #FAFAFA; --pc-slot: #D4D2CC;
+    --icon-bg: #18181B; --logo-body: #FFFFFF; --logo-bars: #18181B; --logo-check: #FF5B2E;
+    --shadow: 0 1px 2px rgba(24,24,27,.06), 0 8px 24px rgba(24,24,27,.08);
+  }
+  body[data-dir="2"] {
+    --page: #EFEBE3; --desk: #E5E0D6; --surface: #FBF9F4; --surface-2: #F3EFE7;
+    --line: #E3DDD1; --text: #262522; --text-2: #7A766D;
+    --accent: #3E7C6B; --accent-ink: #FFFFFF; --accent-soft: #E1ECE7;
+    --island: #262522; --island-text: #FBF9F4;
+    --pc-body: #FBF9F4; --pc-body-2: #DDD7CB; --pc-screen: #3E7C6B; --pc-face: #FBF9F4; --pc-slot: #D3CCBE;
+    --icon-bg: #3E7C6B; --logo-body: #FBF9F4; --logo-bars: #262522; --logo-check: #3E7C6B;
+    --shadow: 0 1px 2px rgba(38,37,34,.05), 0 10px 28px rgba(38,37,34,.08);
+  }
+  body[data-dir="3"] {
+    --page: #0B0C0F; --desk: #121317; --surface: #1B1C21; --surface-2: #23252B;
+    --line: #2D2F36; --text: #ECECEE; --text-2: #8B8D96;
+    --accent: #6EE7B7; --accent-ink: #0B0C0F; --accent-soft: rgba(110,231,183,.14);
+    --island: #000000; --island-text: #ECECEE;
+    --pc-body: #23252B; --pc-body-2: #2D2F36; --pc-screen: #0B0C0F; --pc-face: #6EE7B7; --pc-slot: #3A3D45;
+    --icon-bg: #0B0C0F; --logo-body: #ECECEE; --logo-bars: #0B0C0F; --logo-check: #6EE7B7;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.45);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1440px; height: 900px; overflow: hidden; }
+  body {
+    background: var(--page);
+    color: var(--text);
+    font-family: "Inter", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .mono { font-family: "JetBrains Mono", Consolas, monospace; }
+
+  /* 头部 */
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+  .head-tag { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 6px; letter-spacing: .02em; }
+  .head h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .head p { font-size: 14px; color: var(--text-2); margin-top: 6px; max-width: 46em; }
+  .swatches { display: flex; gap: 8px; }
+  .sw { display: flex; flex-direction: column; gap: 6px; width: 92px; }
+  .sw i { display: block; height: 44px; border-radius: 10px; border: 1px solid var(--line); }
+  .sw b { font-size: 12px; font-weight: 600; }
+  .sw span { font-size: 12px; color: var(--text-2); }
+
+  /* 主体 */
+  .main { flex: 1; display: grid; grid-template-columns: 920px 1fr; gap: 20px; min-height: 0; }
+  .stage {
+    position: relative;
+    background: var(--desk);
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .cap { position: absolute; font-size: 12px; font-weight: 600; color: var(--text-2); }
+
+  /* 灵动岛 */
+  .island {
+    position: absolute; left: 70px; top: 46px; width: 380px; height: 42px;
+    background: var(--island); color: var(--island-text);
+    border-radius: 999px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 12px;
+    box-shadow: var(--shadow);
+  }
+  .island .logo { width: 20px; height: 20px; }
+  .island .title { font-size: 13px; font-weight: 600; flex: 1; }
+  .island .title em { font-style: normal; opacity: .55; font-weight: 500; }
+  .island .clock { font-size: 12px; opacity: .7; }
+  .island .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+  .receipt {
+    position: absolute; left: 100px; top: 98px; width: 320px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 16px 18px 18px;
+  }
+  .r-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-2); padding-bottom: 10px; border-bottom: 1px dashed var(--line); margin-bottom: 12px; }
+  .r-title { font-size: 17px; font-weight: 700; margin-bottom: 10px; letter-spacing: -0.01em; }
+  .task { display: flex; align-items: center; gap: 9px; font-size: 14px; margin-bottom: 8px; }
+  .cb { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--text-2); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+  .cb.on { background: var(--accent); border-color: var(--accent); }
+  .cb.on::after { content: ""; width: 8px; height: 4px; border-left: 2px solid var(--accent-ink); border-bottom: 2px solid var(--accent-ink); transform: rotate(-45deg) translate(1px,-1px); }
+  .task.done span { color: var(--text-2); text-decoration: line-through; }
+  .due { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
+  .caret { display: inline-block; width: 2px; height: 16px; background: var(--accent); vertical-align: -3px; margin-left: 2px; }
+
+  .keys { position: absolute; left: 100px; top: 372px; display: flex; gap: 8px; }
+  .kbd { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--text); box-shadow: 0 1px 0 var(--line); }
+  .kbd.hot { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  /* 邮箱电脑 */
+  .pc { position: absolute; right: 64px; top: 22px; width: 132px; height: 118px; }
+  .pc svg { width: 100%; height: 100%; overflow: visible; }
+
+  /* 历史长卷 */
+  .roll { position: absolute; right: 34px; top: 150px; width: 384px; display: grid; grid-template-columns: 78px 1fr; gap: 8px; }
+  .tabs { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+  .tab { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--text-2); background: transparent; }
+  .tab b { font-size: 12px; font-weight: 600; opacity: .8; }
+  .tab.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  .tab.on b { color: var(--accent); opacity: 1; }
+  .paper { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .seg { padding: 14px 16px 14px; }
+  .seg + .seg { border-top: 1px dashed var(--line); }
+  .seg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .seg-no { font-size: 13px; font-weight: 700; }
+  .seg-no small { display: block; font-size: 12px; font-weight: 500; color: var(--text-2); margin-top: 2px; }
+  .acts { display: flex; align-items: center; gap: 4px; }
+  .ib { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); background: var(--surface-2); }
+  .ib svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 投递后 3 秒撤回悬停卡 */
+  .toast { position: absolute; left: 100px; top: 470px; width: 320px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; }
+  .toast-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
+  .toast-top a { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; }
+  .toast p { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+  .bar { height: 3px; border-radius: 3px; background: var(--line); margin-top: 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 62%; background: var(--accent); border-radius: 3px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text); }
+  .pill.doing { background: var(--accent-soft); color: var(--accent); }
+  .pill.done { background: transparent; color: var(--text-2); border: 1px solid var(--line); }
+  .seg-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .seg.is-done .seg-title { color: var(--text-2); text-decoration: line-through; }
+  .stamp { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--accent); }
+  .stamp i { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); display: inline-flex; align-items: center; justify-content: center; }
+  .stamp i::after { content: ""; width: 7px; height: 3.5px; border-left: 2px solid var(--accent-ink); border-bottom: 2px solid var(--accent-ink); transform: rotate(-45deg) translate(1px,-1px); }
+
+  /* 右侧栏 */
+  .side { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+  .card h3 { font-size: 13px; font-weight: 700; color: var(--text-2); margin-bottom: 14px; }
+  .icons { display: flex; align-items: flex-end; gap: 18px; }
+  .appicon { border-radius: 23%; background: var(--icon-bg); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .appicon svg { width: 72%; height: 72%; }
+  .icons figcaption { font-size: 12px; color: var(--text-2); text-align: center; margin-top: 6px; }
+  .wordmark { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .wordmark svg { width: 30px; height: 30px; }
+  .wordmark b { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+  .wordmark span { font-size: 13px; color: var(--text-2); }
+
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; font-size: 14px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row span.sub { font-size: 12px; color: var(--text-2); }
+  .switch { width: 36px; height: 20px; border-radius: 999px; background: var(--line); position: relative; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { left: 18px; }
+  .segctl { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; }
+  .segctl i { font-style: normal; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; color: var(--text-2); }
+  .segctl i.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .slider { width: 130px; height: 4px; border-radius: 4px; background: var(--line); position: relative; }
+  .slider::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 65%; background: var(--accent); border-radius: 4px; }
+  .slider::after { content: ""; position: absolute; left: calc(65% - 8px); top: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); }
+  .hk { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; background: var(--surface-2); }
+</style>
+</head>
+<body data-dir="1">
+  <header class="head">
+    <div>
+      <div class="head-tag" id="tag">方向 01</div>
+      <h1 id="name">石墨 × 信号橙</h1>
+      <p id="desc"></p>
+    </div>
+    <div class="swatches" id="swatches"></div>
+  </header>
+
+  <section class="main">
+    <div class="stage">
+      <div class="cap" style="left:72px; top:18px;">灵动岛 · 敲字吐票</div>
+      <div class="island">
+        <svg class="logo" viewBox="0 0 100 100" fill="none"><use href="#logo"/></svg>
+        <span class="title">TwiceTodo <em>· 敲字即吐纸</em></span>
+        <span class="pulse"></span>
+        <span class="clock mono">20:16</span>
+      </div>
+      <div class="receipt">
+        <div class="r-meta"><span class="mono">NO.026 · 20:16</span><span class="due" style="margin:0;">18:00 提醒</span></div>
+        <div class="r-title">发布 TwiceTodo 新配色<span class="caret"></span></div>
+        <div class="task done"><span class="cb on"></span><span>收敛到两色系</span></div>
+        <div class="task"><span class="cb"></span><span>重画右上角邮箱电脑</span></div>
+        <div class="task"><span class="cb"></span><span>同步图标与官网</span></div>
+      </div>
+      <div class="keys"><span class="kbd hot">双击 Alt</span><span class="kbd">Tab 提醒</span><span class="kbd">Ctrl + Enter 投递</span></div>
+
+      <div class="cap" style="left:102px; top:444px;">投递后 · 悬停撤回</div>
+      <div class="toast">
+        <div class="toast-top"><span>NO.026 已投递</span><a>撤回修改</a></div>
+        <p>鼠标移入暂停倒计时 · 3 秒后自动收进邮箱</p>
+        <div class="bar"><i></i></div>
+      </div>
+      <div class="toast" style="top:590px;">
+        <div class="toast-top"><span>18:00 到期提醒</span><a>稍后 10 分钟</a></div>
+        <p>发布 TwiceTodo 新配色 · 2 / 3 子任务未完成</p>
+        <div class="keys" style="position:static; margin-top:12px;"><span class="kbd hot">标记完成</span><span class="kbd">收起</span></div>
+      </div>
+
+      <div class="cap" style="right:64px; top:4px;">邮箱电脑</div>
+      <div class="pc">
+        <svg viewBox="0 0 132 118">
+          <rect x="8" y="10" width="112" height="78" rx="18" style="fill:var(--pc-body)" />
+          <rect x="8" y="10" width="112" height="78" rx="18" fill="none" style="stroke:var(--line)" stroke-width="1.5"/>
+          <rect x="18" y="20" width="92" height="52" rx="10" style="fill:var(--pc-screen)" />
+          <circle cx="50" cy="42" r="4.5" style="fill:var(--pc-face)" />
+          <circle cx="78" cy="42" r="4.5" style="fill:var(--pc-face)" />
+          <path d="M54 53 Q64 61 74 53" fill="none" style="stroke:var(--pc-face)" stroke-width="3.5" stroke-linecap="round"/>
+          <rect x="46" y="78" width="36" height="4" rx="2" style="fill:var(--pc-slot)" />
+          <rect x="56" y="88" width="16" height="12" style="fill:var(--pc-body-2)" />
+          <rect x="36" y="100" width="56" height="9" rx="4.5" style="fill:var(--pc-body)" />
+          <rect x="36" y="100" width="56" height="9" rx="4.5" fill="none" style="stroke:var(--line)" stroke-width="1.5"/>
+          <circle cx="118" cy="12" r="11" style="fill:var(--accent)" />
+          <text x="118" y="16.5" text-anchor="middle" font-size="13" font-weight="700" font-family="Inter, sans-serif" style="fill:var(--accent-ink)">2</text>
+          <circle cx="14" cy="94" r="10" style="fill:var(--surface); stroke:var(--line)" stroke-width="1.5"/>
+          <circle cx="14" cy="94" r="3.5" fill="none" style="stroke:var(--text-2)" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <div class="roll">
+        <div class="tabs">
+          <div class="tab on">待办 <b>2</b></div>
+          <div class="tab">进行中 <b>1</b></div>
+          <div class="tab">已完成 <b>3</b></div>
+          <div class="tab">全部 <b>6</b></div>
+        </div>
+        <div class="paper">
+          <div class="seg">
+            <div class="seg-head">
+              <div class="seg-no mono">NO.025<small>12/12 19:40</small></div>
+              <div class="acts"><span class="ib"><svg viewBox="0 0 16 16"><path d="M3 11.5 10.6 3.9l1.5 1.5L4.5 13H3z"/></svg></span><span class="ib"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></span><span class="pill">待办</span></div>
+            </div>
+            <div class="seg-title">整理下周 macOS 打包排期</div>
+            <div class="task"><span class="cb"></span><span>签名证书申请</span></div>
+            <div class="task" style="margin-bottom:0;"><span class="cb"></span><span>Universal 包体测试</span></div>
+          </div>
+          <div class="seg">
+            <div class="seg-head">
+              <div class="seg-no mono">NO.024<small>12/12 18:05</small></div>
+              <div class="acts"><span class="ib"><svg viewBox="0 0 16 16"><path d="M3 11.5 10.6 3.9l1.5 1.5L4.5 13H3z"/></svg></span><span class="ib"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></span><span class="pill doing">进行中</span></div>
+            </div>
+            <div class="seg-title">Obsidian 分区同步回归</div>
+            <span class="due">今天 22:00</span>
+          </div>
+          <div class="seg is-done">
+            <div class="seg-head">
+              <div class="seg-no mono">NO.021<small>12/11 00:40</small></div>
+              <div class="acts"><span class="ib"><svg viewBox="0 0 16 16"><path d="M3 11.5 10.6 3.9l1.5 1.5L4.5 13H3z"/></svg></span><span class="ib"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></span><span class="pill done">已完成</span></div>
+            </div>
+            <div class="seg-title">维护小票代办软件的 Bug</div>
+            <span class="stamp"><i></i>已于 12/12 15:20 完成</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <h3>应用图标 · 标志</h3>
+        <div class="icons">
+          <figure><div class="appicon" style="width:96px;height:96px;"><svg viewBox="0 0 100 100" fill="none"><use href="#logo"/></svg></div><figcaption>1024</figcaption></figure>
+          <figure><div class="appicon" style="width:56px;height:56px;"><svg viewBox="0 0 100 100" fill="none"><use href="#logo"/></svg></div><figcaption>64</figcaption></figure>
+          <figure><div class="appicon" style="width:32px;height:32px;"><svg viewBox="0 0 100 100" fill="none"><use href="#logo"/></svg></div><figcaption>32</figcaption></figure>
+        </div>
+        <div class="wordmark">
+          <svg viewBox="0 0 100 100" fill="none"><use href="#logo-plain"/></svg>
+          <b>TwiceTodo</b><span>双击待办</span>
+        </div>
+      </div>
+      <div class="card" style="flex:1;">
+        <h3>设置中心</h3>
+        <div class="row"><span>唤出打字机</span><span class="hk">双击 Alt</span></div>
+        <div class="row"><span>纸张底色</span><span class="segctl"><i class="on">默认</i><i>暖纸</i><i>护眼</i></span></div>
+        <div class="row"><span>锯齿撕口</span><span class="switch on"></span></div>
+        <div class="row"><span>主音量 <span class="sub">· 打字机</span></span><span class="slider"></span></div>
+        <div class="row"><span>开机静默自启</span><span class="switch"></span></div>
+        <div class="row"><span>键音</span><span class="segctl"><i class="on">打字机</i><i>音符</i><i>水滴</i><i>木琴</i></span></div>
+        <div class="row"><span>Obsidian 自动同步 <span class="sub">· 按日汇总</span></span><span class="switch on"></span></div>
+        <div class="row"><span>自定义字段</span><span class="hk">项目: TwiceTodo</span></div>
+      </div>
+    </aside>
+  </section>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <!-- Logo 02 v2 几何保持不变，仅按方向重新着色 -->
+      <g id="logo">
+        <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" style="fill:var(--logo-body)"/>
+        <rect x="31" y="29" width="24" height="5.5" rx="2.75" style="fill:var(--logo-bars)"/>
+        <rect x="31" y="38.5" width="15" height="5" rx="2.5" style="fill:var(--logo-bars)" opacity=".35"/>
+        <path d="M 32 54 L 42 63.5 L 64 43" style="stroke:var(--logo-check)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="83" cy="20" r="6.5" style="fill:var(--logo-check)"/>
+      </g>
+      <g id="logo-plain">
+        <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" style="fill:var(--text)"/>
+        <rect x="31" y="29" width="24" height="5.5" rx="2.75" style="fill:var(--surface)"/>
+        <rect x="31" y="38.5" width="15" height="5" rx="2.5" style="fill:var(--surface)" opacity=".45"/>
+        <path d="M 32 54 L 42 63.5 L 64 43" style="stroke:var(--accent)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="83" cy="20" r="6.5" style="fill:var(--accent)"/>
+      </g>
+    </defs>
+  </svg>
+
+<script>
+  const DIRS = {
+    "1": {
+      tag: "方向 01 · 中性冷静",
+      name: "石墨 × 信号橙",
+      desc: "近白纸面 + 石墨黑文字，全站只留一个信号橙：只出现在「该点这里 / 已完成 / 提醒」三处。灵动岛和邮箱屏幕用纯黑，像一台安静的精密小仪器。",
+      sw: [["#FFFFFF","纸面"],["#F5F4F1","次级面"],["#71717A","辅助文字"],["#18181B","主文字 / 灵动岛"],["#FF5B2E","唯一强调色"]],
+    },
+    "2": {
+      tag: "方向 02 · 温润安静",
+      name: "纸白 × 松石绿",
+      desc: "暖调米白纸面 + 炭灰文字，强调色换成低饱和松石绿，像无印良品的文具。整体温度最暖、最不刺眼，适合长时间挂在桌面角落。",
+      sw: [["#FBF9F4","纸面"],["#F3EFE7","次级面"],["#7A766D","辅助文字"],["#262522","主文字 / 灵动岛"],["#3E7C6B","唯一强调色"]],
+    },
+    "3": {
+      tag: "方向 03 · 深色专注",
+      name: "夜幕 × 薄荷",
+      desc: "整套深色界面，只用一抹薄荷绿点亮完成状态、提醒和电脑表情。和深色 IDE / 编辑器放在一起毫无违和，晚上记待办不晃眼。",
+      sw: [["#1B1C21","纸面"],["#23252B","次级面"],["#8B8D96","辅助文字"],["#ECECEE","主文字"],["#6EE7B7","唯一强调色"]],
+    },
+  };
+  const d = new URLSearchParams(location.search).get("d") || "1";
+  const cfg = DIRS[d] || DIRS["1"];
+  document.body.dataset.dir = d;
+  document.getElementById("tag").textContent = cfg.tag;
+  document.getElementById("name").textContent = cfg.name;
+  document.getElementById("desc").textContent = cfg.desc;
+  document.getElementById("swatches").innerHTML = cfg.sw
+    .map(([hex, label]) => `<div class="sw"><i style="background:${hex}"></i><b>${label}</b><span class="mono">${hex}</span></div>`)
+    .join("");
+</script>
+</body>
+</html>

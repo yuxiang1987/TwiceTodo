@@ -20,6 +20,9 @@ function renderTrayMenu(payload: TrayMenuPayload): void {
   const bridge: ReceiptBridge | undefined = window.receiptBridge;
 
   for (const item of payload.items) {
+    if (item.id === "toggle-mailbox") {
+      continue;
+    }
     if (item.type === "separator") {
       const hr = document.createElement("hr");
       hr.className = "tray-menu-sep";

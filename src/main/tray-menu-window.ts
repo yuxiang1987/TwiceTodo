@@ -11,15 +11,18 @@ import type { TrayAnchorBounds } from "./tray";
 import type { DisplayLike, ScreenLike, WindowBounds } from "./windows";
 
 export const TRAY_MENU_WIDTH_PX = 276;
-export const TRAY_MENU_HEADER_HEIGHT_PX = 38;
-export const TRAY_MENU_ITEM_HEIGHT_PX = 34;
-export const TRAY_MENU_SEP_HEIGHT_PX = 11;
-export const TRAY_MENU_CHROME_PAD_PX = 24;
+export const TRAY_MENU_HEADER_HEIGHT_PX = 44;
+export const TRAY_MENU_ITEM_HEIGHT_PX = 38;
+export const TRAY_MENU_SEP_HEIGHT_PX = 12;
+export const TRAY_MENU_CHROME_PAD_PX = 28;
 export const TRAY_MENU_EDGE_GAP_PX = 8;
 
 export function estimateTrayMenuHeight(payload: TrayMenuPayload): number {
   let bodyHeight = 0;
   for (const item of payload.items) {
+    if (item.id === "toggle-mailbox") {
+      continue;
+    }
     if (item.type === "separator") {
       bodyHeight += TRAY_MENU_SEP_HEIGHT_PX;
     } else {

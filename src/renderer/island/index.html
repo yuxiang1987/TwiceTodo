@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="mint" data-paper="warm">
+<html lang="zh-CN" data-theme="obsidian" data-paper="warm">
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
@@ -18,76 +18,59 @@
     aria-label="Receipt IME input"
   ></textarea>
 
-  <main id="islandRoot" class="island-wrap" data-face-mood="standby" aria-live="polite">
-    <section id="islandCapsule" class="dynamic-island" data-hit-solid>
-      <div class="island-screen">
-        <div class="island-left">
-          <span class="island-led-ring" aria-hidden="true">
-            <span class="island-dot" hidden></span>
-            <svg class="island-brand-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#fffbe9" stroke="#1e1b3a" stroke-width="5" stroke-linejoin="round"/>
-              <rect x="31" y="29" width="24" height="5.5" rx="2.75" fill="#1e1b3a"/>
-              <rect x="31" y="38.5" width="15" height="5" rx="2.5" fill="#6352ab" opacity="0.65"/>
-              <path d="M 32 54 L 42 63.5 L 64 43" stroke="#34b8a8" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="83" cy="20" r="6.5" fill="#f58434" stroke="#1e1b3a" stroke-width="3.5"/>
-            </svg>
-          </span>
-          <span id="islandFace" class="island-face" aria-hidden="true">
-            <svg class="island-face-svg" viewBox="0 0 18 14" shape-rendering="crispEdges">
-              <!-- 待机微笑 (standby) -->
-              <g class="island-mood island-mood-standby">
-                <g class="island-eyes-blink">
-                  <rect x="3" y="3" width="3" height="4" class="island-eye-happy" />
-                  <rect x="12" y="3" width="3" height="4" class="island-eye-happy" />
-                </g>
-                <rect x="1" y="8" width="2" height="2" class="island-blush-px" />
-                <rect x="15" y="8" width="2" height="2" class="island-blush-px" />
-                <rect x="7" y="10" width="4" height="1" class="island-eye-happy" />
-                <rect x="6" y="9" width="1" height="1" class="island-eye-happy" />
-                <rect x="11" y="9" width="1" height="1" class="island-eye-happy" />
-              </g>
-              <!-- 敲字开心波浪 (typing) -->
-              <g class="island-mood island-mood-typing">
-                <rect x="2" y="5" width="1" height="1" class="island-eye-joy" />
-                <rect x="3" y="4" width="2" height="1" class="island-eye-joy" />
-                <rect x="5" y="5" width="1" height="1" class="island-eye-joy" />
-                <rect x="12" y="5" width="1" height="1" class="island-eye-joy" />
-                <rect x="13" y="4" width="2" height="1" class="island-eye-joy" />
-                <rect x="15" y="5" width="1" height="1" class="island-eye-joy" />
-                <rect x="1" y="8" width="2" height="2" class="island-blush-px" />
-                <rect x="15" y="8" width="2" height="2" class="island-blush-px" />
-                <rect x="6" y="9" width="6" height="1" class="island-eye-joy" />
-                <rect x="7" y="10" width="4" height="2" class="island-eye-joy" />
-              </g>
-              <!-- IME 组字专注 (composing) -->
-              <g class="island-mood island-mood-composing">
-                <rect x="3" y="3" width="3" height="4" class="island-eye-focus" />
-                <rect x="4" y="4" width="1" height="1" class="island-eye-shine" />
-                <rect x="12" y="3" width="3" height="4" class="island-eye-focus" />
-                <rect x="13" y="4" width="1" height="1" class="island-eye-shine" />
-                <rect x="1" y="8" width="2" height="2" class="island-blush-px" />
-                <rect x="15" y="8" width="2" height="2" class="island-blush-px" />
-                <rect x="8" y="9" width="2" height="2" class="island-eye-focus" />
-              </g>
-            </svg>
-          </span>
-          <span class="island-eq" id="islandEq" aria-hidden="true">
-            <i></i><i></i><i></i>
-          </span>
-          <span id="islandStatus" class="island-title">TwiceTodo · 敲字即吐纸</span>
+  <main id="islandRoot" class="island-wrap" data-face-mood="standby" data-island-mode="capture" aria-live="polite">
+    <div class="island-aura" aria-hidden="true"></div>
+    <div id="islandRing" class="island-ring">
+      <section id="islandCapsule" class="dynamic-island" data-hit-solid>
+        <!-- 标准顶栏（敲字态 & 收件箱态共用） -->
+        <div id="islandTopBar" class="island-screen">
+          <div class="island-left">
+            <span id="islandEyeHost" class="island-eye-host" aria-hidden="true"></span>
+            <span class="island-eq" id="islandEq" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <span id="islandStatus" class="island-title">TwiceTodo · 敲字即吐纸</span>
+          </div>
+          <div class="island-right">
+            <span id="islandClock" class="island-clock" hidden>--:--</span>
+            <button id="btnIslandInbox" type="button" class="island-pill-btn" title="收件箱清单">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+                <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+              </svg>
+              <span id="islandInboxBadge" class="island-badge">0</span>
+            </button>
+            <button id="btnIslandSettings" type="button" class="island-pill-btn icon-only" title="设置中心">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </button>
+          </div>
         </div>
-        <div class="island-right">
-          <span id="islandClock" class="island-clock">--:--</span>
-          <span class="island-win-btns" aria-hidden="true">
-            <span class="island-win-btn">_</span>
-            <span class="island-win-btn">×</span>
-          </span>
-        </div>
-      </div>
-      <div id="islandSlot" class="island-slot-bar" aria-hidden="true"></div>
-    </section>
 
-    <section id="feederViewport" class="ticket-feeder-viewport" aria-label="Receipt feeder viewport"></section>
+        <!-- 实时活动到期提醒横条（Live Activity Due Mode） -->
+        <div id="islandDueBar" class="island-due-bar" hidden>
+          <div class="due-left">
+            <span id="dueEyeOrb" class="due-orb" aria-hidden="true"></span>
+            <div class="due-copy">
+              <div id="dueKicker" class="due-kicker">到期提醒</div>
+              <div id="dueTitle" class="due-title">待办已到期</div>
+            </div>
+          </div>
+          <div class="due-actions">
+            <button id="btnDueLater" type="button" class="due-btn-later">稍后</button>
+            <button id="btnDueDone" type="button" class="due-btn-done">完成</button>
+          </div>
+        </div>
+
+        <!-- 敲字出票视口（未敲字时严格三归零） -->
+        <section id="feederViewport" class="ticket-feeder-viewport" aria-label="Receipt feeder viewport"></section>
+
+        <!-- 收件箱清单视口（单灵动岛内丝滑切换，零独立抽屉窗口） -->
+        <section id="inboxViewport" class="island-inbox-viewport" aria-label="Inbox tickets" hidden></section>
+      </section>
+    </div>
   </main>
 
   <script src="./index.js" defer></script>

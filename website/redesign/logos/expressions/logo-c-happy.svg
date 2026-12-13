@@ -1,0 +1,23 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <title>TwiceTodo Logo C — 开心 · 撕票完成</title>
+  <defs>
+    <linearGradient id="bgC" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#151821"/>
+      <stop offset="100%" stop-color="#090a0e"/>
+    </linearGradient>
+    <linearGradient id="orangeBar" x1="77" y1="28" x2="77" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff8052"/>
+      <stop offset="100%" stop-color="#ff5b2e"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#bgC)" stroke="rgba(255,255,255,0.11)" stroke-width="2"/>
+      <path d="M 31 66 Q 43 44 55 66" stroke="#ffffff" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <path d="M 65 66 Q 77 44 89 66" stroke="url(#orangeBar)" stroke-width="12" stroke-linecap="round" fill="none" filter="url(#glow)"/>
+</svg>

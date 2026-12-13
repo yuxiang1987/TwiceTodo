@@ -1,0 +1,40 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 温润暖灰 PBT 立体侧面 -->
+    <linearGradient id="kbSide" x1="16" y1="3" x2="16" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ded6cb"/>
+      <stop offset="55%" stop-color="#c4bab0"/>
+      <stop offset="100%" stop-color="#9e9489"/>
+    </linearGradient>
+    <!-- 奶油白主顶面 -->
+    <linearGradient id="kbTop" x1="16" y1="3" x2="16" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffef9"/>
+      <stop offset="68%" stop-color="#faf5ec"/>
+      <stop offset="100%" stop-color="#ede5d8"/>
+    </linearGradient>
+    <!-- 键面微凹光感 -->
+    <radialGradient id="kbDish" cx="50%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#efe7da" stop-opacity="0.25"/>
+    </radialGradient>
+    <!-- 信号橙红立体字色 -->
+    <linearGradient id="altInk" x1="14" y1="10" x2="14" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff7a48"/>
+      <stop offset="100%" stop-color="#f2441d"/>
+    </linearGradient>
+  </defs>
+  <!-- 键帽厚底座（带极细深暖灰描边，浅/深色任务栏均清晰立体） -->
+  <rect x="1.5" y="2.5" width="29" height="27.5" rx="8.5" fill="url(#kbSide)" stroke="rgba(30,27,24,0.28)" stroke-width="1"/>
+  <!-- 底部轻微阴影折线增强 Q 弹厚度 -->
+  <path d="M4.5 25.5 C9 28.2 23 28.2 27.5 25.5" stroke="rgba(68,58,48,0.28)" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- 饱满奶油白顶面 -->
+  <rect x="3.5" y="3.2" width="25" height="21" rx="6.6" fill="url(#kbTop)" stroke="rgba(255,255,255,0.96)" stroke-width="0.9"/>
+  <!-- 微微内凹键帽窝 -->
+  <rect x="5" y="4.6" width="22" height="17.8" rx="5.4" fill="url(#kbDish)"/>
+  <!-- 顶边柔光高光线 -->
+  <path d="M8.5 4.4 H23.5" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.95"/>
+  <!-- 主字 ALT（圆润粗体 + 信号橙红渐变） -->
+  <text x="14.2" y="17.7" text-anchor="middle" font-family="'Arial Rounded MT Bold', 'SF Pro Rounded', 'Nunito', 'Microsoft YaHei UI', system-ui, sans-serif" font-size="9.2" font-weight="900" letter-spacing="-0.3" fill="url(#altInk)" stroke="#2b1c14" stroke-width="0.55" paint-order="stroke">ALT</text>
+  <!-- 右上角冰川青 ² 上标彩蛋（代表 Twice 双击） -->
+  <text x="24.2" y="11.4" text-anchor="middle" font-family="'Arial Rounded MT Bold', 'SF Pro Rounded', system-ui, sans-serif" font-size="6.4" font-weight="900" fill="#25b8f8" stroke="#162838" stroke-width="0.45" paint-order="stroke">2</text>
+</svg>

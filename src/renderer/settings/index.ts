@@ -299,6 +299,8 @@ export function createSettingsController(
   const selMailboxKey = doc.getElementById("selMailboxKey") as HTMLSelectElement | null;
   const chkOpenAtLogin = doc.getElementById("chkOpenAtLogin") as HTMLInputElement | null;
   const chkHideTypewriter = doc.getElementById("chkHideTypewriter") as HTMLInputElement | null;
+  const selIslandLinger = doc.getElementById("selIslandLinger") as HTMLSelectElement | null;
+  const customSelectSyncers: Array<() => void> = [];
   const previewBox = doc.getElementById("fmtPreviewBox");
   const btnTriggerDemoDue = doc.getElementById("btnTriggerDemoDue");
   const storagePathDisplay = doc.getElementById("storagePathDisplay");
@@ -500,6 +502,12 @@ export function createSettingsController(
     }
     if (chkHideTypewriter) {
       chkHideTypewriter.checked = Boolean(settings.hideTypewriter);
+    }
+    if (selIslandLinger) {
+      selIslandLinger.value = String(settings.islandLingerSeconds ?? 5);
+    }
+    for (const syncFn of customSelectSyncers) {
+      syncFn();
     }
 
     const obs = settings.obsidianSync ?? getDefaultObsidianSync();
@@ -1249,6 +1257,102 @@ export function createSettingsController(
           draft.openAtLogin = openAtLogin;
         },
         { openAtLogin }
+      );
+    });
+
+    function enhanceSelectControl(selectEl: HTMLSelectElement | null): void {
+      if (!selectEl || !selectEl.parentElement || typeof doc.createElement !== "function") {
+        return;
+      }
+      const options = Array.from(selectEl.options ?? []);
+      if (options.length === 0) {
+        return;
+      }
+      selectEl.hidden = true;
+
+      const wrap = doc.createElement("div");
+      wrap.className = "custom-select-wrap";
+
+      const trigger = doc.createElement("button");
+      trigger.type = "button";
+      trigger.className = "custom-select-trigger";
+      const labelSpan = doc.createElement("span");
+      const chevron = doc.createElement("span");
+      chevron.className = "custom-select-chevron";
+      chevron.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+      trigger.append(labelSpan, chevron);
+
+      const menu = doc.createElement("div");
+      menu.className = "custom-select-menu";
+      menu.hidden = true;
+
+      const optBtns: Array<{ value: string; text: string; btn: HTMLButtonElement }> = [];
+      for (const opt of options) {
+        const btn = doc.createElement("button");
+        btn.type = "button";
+        btn.className = "custom-select-opt";
+        btn.textContent = opt.textContent ?? opt.value;
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          selectEl.value = opt.value;
+          menu.hidden = true;
+          wrap.classList.remove("open");
+          syncUI();
+          selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        menu.appendChild(btn);
+        optBtns.push({ value: opt.value, text: opt.textContent ?? opt.value, btn });
+      }
+
+      const syncUI = (): void => {
+        const current = optBtns.find((o) => o.value === selectEl.value) ?? optBtns[0];
+        if (current) {
+          labelSpan.textContent = current.text;
+        }
+        for (const item of optBtns) {
+          item.btn.classList.toggle("selected", item.value === selectEl.value);
+        }
+      };
+
+      trigger.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const willOpen = menu.hidden;
+        doc.querySelectorAll(".custom-select-wrap.open").forEach((el) => {
+          el.classList.remove("open");
+          const m = el.querySelector(".custom-select-menu");
+          if (m instanceof HTMLElement) m.hidden = true;
+        });
+        menu.hidden = !willOpen;
+        wrap.classList.toggle("open", willOpen);
+      });
+
+      listen(doc, "click", () => {
+        menu.hidden = true;
+        wrap.classList.remove("open");
+      });
+
+      wrap.append(trigger, menu);
+      selectEl.parentElement.insertBefore(wrap, selectEl.nextSibling);
+      customSelectSyncers.push(syncUI);
+      syncUI();
+    }
+
+    enhanceSelectControl(selIslandLinger);
+    enhanceSelectControl(selObsidianMode);
+
+    listen(selIslandLinger, "change", () => {
+      if (!selIslandLinger) {
+        return;
+      }
+      const parsed = Number.parseInt(selIslandLinger.value, 10);
+      const islandLingerSeconds = Number.isFinite(parsed)
+        ? Math.max(0, Math.min(30, parsed))
+        : 5;
+      applyOptimisticUpdate(
+        (draft) => {
+          draft.islandLingerSeconds = islandLingerSeconds;
+        },
+        { islandLingerSeconds }
       );
     });
 

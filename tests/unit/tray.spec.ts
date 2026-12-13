@@ -440,7 +440,7 @@ describe("TrayController & System Tray Fallback Menu (P1-T06)", () => {
     expect(items[6]).toEqual({ type: "separator" });
     expect(items[7]).toMatchObject({
       type: "normal",
-      label: "退出灵动小票待办",
+      label: "退出 TwiceTodo",
     });
 
     items[0]?.click?.();
@@ -685,7 +685,7 @@ describe("TrayController & System Tray Fallback Menu (P1-T06)", () => {
 
     trayCtrl.start();
     const quitItem = menuMock.latest()[7];
-    expect(quitItem?.label).toBe("退出灵动小票待办");
+    expect(quitItem?.label).toBe("退出 TwiceTodo");
 
     // 连续触发两次退出，验证顺序与幂等
     quitItem?.click?.();

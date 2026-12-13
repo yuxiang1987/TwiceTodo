@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案 A · 中上部悬浮出纸舱 — TwiceTodo 原型</title>
+<style>
+  :root {
+    --bg-wall-1: #e8ecf2;
+    --bg-wall-2: #d6dde8;
+    --shell-bg: rgba(20, 21, 24, 0.90);
+    --shell-border: rgba(255, 255, 255, 0.12);
+    --shell-text: #f5f5f7;
+    --shell-muted: #9898a0;
+    --paper-bg: #faf9f6;
+    --paper-card: #ffffff;
+    --paper-border: rgba(20, 21, 24, 0.08);
+    --ink: #16171a;
+    --ink-2: #52545c;
+    --ink-3: #8c8f98;
+    --accent: #ff5b2e;
+    --accent-soft: rgba(255, 91, 46, 0.12);
+    --green: #1f9d6c;
+    --green-soft: rgba(31, 157, 108, 0.12);
+    --blue: #2563eb;
+    --shadow-lg: 0 28px 70px rgba(15, 23, 42, 0.24), 0 6px 18px rgba(15, 23, 42, 0.10);
+    --shadow-paper: 0 22px 48px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  /* Realistic quiet desktop backdrop */
+  .desktop {
+    position: relative;
+    width: 100vw; height: 100vh;
+    background:
+      radial-gradient(1000px 640px at 18% 12%, rgba(255, 255, 255, 0.85), transparent 65%),
+      radial-gradient(900px 620px at 84% 80%, rgba(203, 213, 225, 0.72), transparent 60%),
+      linear-gradient(155deg, #eef1f6 0%, #dce2ec 52%, #cfd8e6 100%);
+    overflow: hidden;
+  }
+
+  /* Subtle background app window (shows zero-clutter desktop context) */
+  .bg-app {
+    position: absolute;
+    inset: 42px 84px 72px 84px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 16px;
+    box-shadow: 0 18px 50px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0.78;
+    pointer-events: none;
+  }
+  .bg-app-bar {
+    height: 40px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    display: flex; align-items: center; padding: 0 16px; gap: 10px;
+    background: rgba(255, 255, 255, 0.55);
+  }
+  .dots { display: flex; gap: 7px; }
+  .dots span { width: 10px; height: 10px; border-radius: 50%; background: #d4d8e0; }
+  .bg-tabs { display: flex; gap: 8px; margin-left: 14px; }
+  .bg-tab {
+    height: 24px; padding: 0 12px; border-radius: 6px;
+    background: rgba(15, 23, 42, 0.05); color: #64748b;
+    font-size: 12px; display: flex; align-items: center;
+  }
+  .bg-tab.active { background: #fff; color: #334155; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+  .bg-app-body {
+    flex: 1; display: grid; grid-template-columns: 220px 1fr;
+  }
+  .bg-side {
+    border-right: 1px solid rgba(15, 23, 42, 0.05);
+    padding: 20px 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .skel { height: 10px; border-radius: 5px; background: rgba(15, 23, 42, 0.07); }
+  .bg-main { padding: 28px 36px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Spotlight Slot Container — Upper-middle golden eye-level */
+  .stage {
+    position: absolute;
+    left: 50%;
+    top: 13%;
+    transform: translateX(-50%);
+    width: 500px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Graphite frosted command capsule */
+  .capsule {
+    width: 100%;
+    height: 58px;
+    background: var(--shell-bg);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    border: 1px solid var(--shell-border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-lg);
+    padding: 0 14px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    z-index: 5;
+    transition: border-radius 0.25s ease;
+  }
+  .capsule.has-drop {
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+  }
+
+  .brand-mark {
+    width: 24px; height: 24px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-mark svg { width: 24px; height: 24px; }
+
+  .capsule-input-wrap {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+  }
+  .capsule-input {
+    width: 100%;
+    background: transparent; border: none; outline: none;
+    color: var(--shell-text);
+    font-size: 15px; font-weight: 450;
+    font-family: var(--font-sans);
+    caret-color: var(--accent);
+  }
+  .capsule-input::placeholder { color: var(--shell-muted); }
+
+  .capsule-actions {
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  }
+  .icon-btn {
+    height: 34px; padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.06);
+    color: #d4d4d8;
+    font-size: 13px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .icon-btn.active {
+    background: rgba(255, 91, 46, 0.18);
+    border-color: rgba(255, 91, 46, 0.38);
+    color: #fff;
+  }
+  .icon-btn.square { width: 34px; padding: 0; justify-content: center; }
+  .badge {
+    min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+
+  /* Paper printer slot hairline */
+  .slot-lip {
+    width: calc(100% - 28px);
+    height: 5px;
+    background: #0b0c0e;
+    border-radius: 0 0 6px 6px;
+    box-shadow: inset 0 2px 3px rgba(0,0,0,0.85);
+    position: relative;
+    z-index: 4;
+    margin-top: -1px;
+  }
+
+  /* Dropping paper sheet (Capture / Inbox / Due) */
+  .paper-drop {
+    width: calc(100% - 36px);
+    background: var(--paper-bg);
+    box-shadow: var(--shadow-paper);
+    position: relative;
+    z-index: 3;
+    margin-top: -2px;
+    transform-origin: top center;
+    animation: dropIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes dropIn {
+    from { opacity: 0; transform: translateY(-10px) scaleY(0.96); }
+    to { opacity: 1; transform: translateY(0) scaleY(1); }
+  }
+
+  /* Subtle serrated bottom edge via SVG mask/background */
+  .serrated-bottom {
+    position: relative;
+    padding-bottom: 10px;
+  }
+  .serrated-bottom::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -8px; height: 9px;
+    background:
+      linear-gradient(135deg, var(--paper-bg) 50%, transparent 50%) 0 0 / 12px 9px repeat-x,
+      linear-gradient(225deg, var(--paper-bg) 50%, transparent 50%) 0 0 / 12px 9px repeat-x;
+    filter: drop-shadow(0 6px 6px rgba(15, 23, 42, 0.08));
+  }
+
+  /* Capture receipt content */
+  .receipt-inner { padding: 18px 20px 14px; }
+  .receipt-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11.5px; color: var(--ink-3);
+    padding-bottom: 12px;
+    border-bottom: 1px dashed rgba(20, 21, 24, 0.14);
+  }
+  .meta-right { display: flex; align-items: center; gap: 8px; }
+  .remind-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: var(--font-sans);
+    font-size: 11.5px; font-weight: 550;
+  }
+
+  .receipt-body { padding: 14px 0 12px; display: flex; flex-direction: column; gap: 10px; }
+  .receipt-title { font-size: 15.5px; font-weight: 650; color: var(--ink); letter-spacing: -0.01em; }
+  .check-list { display: flex; flex-direction: column; gap: 8px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 14px; line-height: 1.5; color: var(--ink);
+    cursor: pointer;
+  }
+  .check-box {
+    width: 17px; height: 17px; margin-top: 2px; flex-shrink: 0;
+    border-radius: 5px;
+    border: 1.5px solid #c4c7cf;
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.14s ease;
+  }
+  .check-box svg { opacity: 0; transition: opacity 0.12s ease; }
+  .check-item.done .check-box {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+  .check-item.done .check-box svg { opacity: 1; }
+  .check-item.done span { text-decoration: line-through; color: var(--ink-3); }
+
+  .code-chip {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(20, 21, 24, 0.06);
+    color: #3f424a;
+  }
+
+  .receipt-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(20, 21, 24, 0.12);
+    font-size: 12px; color: var(--ink-3);
+  }
+  .kbd-row { display: flex; align-items: center; gap: 12px; }
+  .kbd {
+    font-family: var(--font-mono);
+    font-size: 11px; color: var(--ink-2);
+    background: #fff;
+    border: 1px solid rgba(20, 21, 24, 0.12);
+    border-radius: 5px;
+    padding: 1px 6px;
+    box-shadow: 0 1px 0 rgba(20, 21, 24, 0.06);
+  }
+  .tear-btn {
+    border: none; background: var(--ink); color: #fff;
+    font-size: 12.5px; font-weight: 550;
+    padding: 6px 13px; border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+  .tear-btn:hover { background: var(--accent); }
+
+  /* Inbox View */
+  .inbox-panel { padding: 14px 16px 16px; }
+  .seg-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: rgba(20, 21, 24, 0.06);
+    padding: 3px; border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .seg-btn {
+    border: none; background: transparent;
+    padding: 6px 8px; border-radius: 8px;
+    font-size: 12.5px; font-weight: 500; color: var(--ink-2);
+    cursor: pointer; transition: all 0.15s ease;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .seg-btn.active {
+    background: #fff; color: var(--ink);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.09);
+    font-weight: 600;
+  }
+  .seg-count { font-size: 11px; color: var(--ink-3); font-family: var(--font-mono); }
+  .seg-btn.active .seg-count { color: var(--accent); }
+
+  .roll-list { display: flex; flex-direction: column; gap: 0; }
+  .roll-item {
+    padding: 13px 4px;
+    border-bottom: 1px dashed rgba(20, 21, 24, 0.14);
+    transition: background 0.15s ease;
+  }
+  .roll-item:last-child { border-bottom: none; padding-bottom: 4px; }
+  .roll-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 7px;
+  }
+  .roll-no {
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .roll-actions { display: flex; align-items: center; gap: 4px; }
+  .mini-icon {
+    width: 26px; height: 26px; border-radius: 7px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--ink-3);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.14s ease;
+  }
+  .mini-icon:hover { background: rgba(20, 21, 24, 0.06); color: var(--ink); }
+  .mini-icon.danger:hover { background: var(--accent-soft); color: var(--accent); }
+  .status-pill {
+    height: 24px; padding: 0 9px; border-radius: 7px;
+    border: 1px solid rgba(20, 21, 24, 0.10);
+    background: #fff; color: var(--ink-2);
+    font-size: 11.5px; font-weight: 550;
+    cursor: pointer;
+  }
+  .status-pill.doing { background: rgba(37, 99, 235, 0.08); border-color: rgba(37, 99, 235, 0.22); color: var(--blue); }
+  .status-pill.done { background: var(--green-soft); border-color: rgba(31, 157, 108, 0.22); color: var(--green); }
+  .roll-text { font-size: 13.8px; color: var(--ink); line-height: 1.5; }
+  .roll-sub { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+
+  /* Due Reminder Strip */
+  .due-banner {
+    padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    border-left: 3px solid var(--accent);
+  }
+  .due-left { display: flex; align-items: flex-start; gap: 12px; }
+  .due-pulse {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .due-label { font-size: 11.5px; font-weight: 600; color: var(--accent); margin-bottom: 2px; }
+  .due-title { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  .due-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .btn-ghost {
+    height: 30px; padding: 0 11px; border-radius: 8px;
+    border: 1px solid rgba(20, 21, 24, 0.12); background: #fff;
+    font-size: 12px; font-weight: 550; color: var(--ink-2); cursor: pointer;
+  }
+  .btn-solid {
+    height: 30px; padding: 0 12px; border-radius: 8px;
+    border: none; background: var(--accent);
+    font-size: 12px; font-weight: 600; color: #fff; cursor: pointer;
+  }
+
+  /* Settings Modal */
+  .settings-card {
+    padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .set-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 10px; border-bottom: 1px solid var(--paper-border);
+  }
+  .set-title { font-size: 14.5px; font-weight: 650; }
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13.5px; color: var(--ink);
+  }
+  .set-desc { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+  .toggle {
+    width: 38px; height: 22px; border-radius: 99px;
+    background: #d4d7de; position: relative; cursor: pointer;
+    transition: background 0.16s ease;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    transition: transform 0.16s ease;
+  }
+  .toggle.on::after { transform: translateX(16px); }
+
+  /* Realistic Windows/macOS bottom taskbar with tray badge */
+  .taskbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 44px;
+    background: rgba(244, 246, 250, 0.78);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255, 255, 255, 0.7);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; z-index: 10;
+  }
+  .taskbar-left { font-size: 12px; color: #64748b; display: flex; align-items: center; gap: 8px; }
+  .tray-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 10px; border-radius: 8px;
+    background: rgba(20, 21, 24, 0.06);
+    font-size: 12px; color: var(--ink); font-weight: 500;
+  }
+  .tray-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+  /* Interactive Demo Switcher (top-left minimal floating pill) */
+  .demo-bar {
+    position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(20, 21, 24, 0.10);
+    border-radius: 99px;
+    padding: 5px;
+    display: flex; align-items: center; gap: 4px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10);
+    z-index: 40;
+  }
+  .demo-tag {
+    font-size: 12px; font-weight: 650; color: var(--ink);
+    padding: 0 12px 0 10px;
+    border-right: 1px solid rgba(20, 21, 24, 0.10);
+    margin-right: 2px;
+  }
+  .demo-btn {
+    border: none; background: transparent;
+    padding: 6px 12px; border-radius: 99px;
+    font-size: 12px; font-weight: 550; color: var(--ink-2);
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .demo-btn:hover { color: var(--ink); }
+  .demo-btn.active { background: var(--ink); color: #fff; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="desktop">
+  <!-- Subtle background app window -->
+  <div class="bg-app">
+    <div class="bg-app-bar">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <div class="bg-tabs">
+        <div class="bg-tab active">TwiceTodo — 架构文档</div>
+        <div class="bg-tab">GitHub · Releases</div>
+        <div class="bg-tab">Obsidian · Daily Note</div>
+      </div>
+    </div>
+    <div class="bg-app-body">
+      <div class="bg-side">
+        <div class="skel" style="width:62%"></div>
+        <div class="skel" style="width:84%"></div>
+        <div class="skel" style="width:72%"></div>
+        <div class="skel" style="width:55%; margin-top:14px"></div>
+        <div class="skel" style="width:78%"></div>
+        <div class="skel" style="width:66%"></div>
+      </div>
+      <div class="bg-main">
+        <div class="skel" style="width:32%; height:16px"></div>
+        <div class="skel" style="width:78%"></div>
+        <div class="skel" style="width:68%"></div>
+        <div class="skel" style="width:82%"></div>
+        <div class="skel" style="width:45%; margin-top:18px"></div>
+        <div class="skel" style="width:74%"></div>
+        <div class="skel" style="width:62%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prototype A: Upper-Middle Spotlight Paper Slot -->
+  <div class="stage">
+    <div class="capsule has-drop" id="capsule">
+      <div class="brand-mark">
+        <svg viewBox="0 0 100 100" fill="none">
+          <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#ffffff"/>
+          <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#141518"/>
+          <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#141518" opacity="0.35"/>
+          <path d="M 32 54 L 42 63.5 L 64 43" stroke="#1f9d6c" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="83" cy="20" r="6" fill="#ff5b2e"/>
+        </svg>
+      </div>
+      <div class="capsule-input-wrap">
+        <input class="capsule-input" id="quickInput" value="重构客户端为苹果极简风" placeholder="双击 Alt 随时记录，Tab 设提醒…" />
+      </div>
+      <div class="capsule-actions">
+        <button class="icon-btn" id="btnInbox" title="收件箱">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+          <span class="badge">3</span>
+        </button>
+        <button class="icon-btn square" id="btnSettings" title="设置中心">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="slot-lip"></div>
+
+    <!-- State 1: Capture Receipt -->
+    <div class="paper-drop serrated-bottom" id="viewCapture">
+      <div class="receipt-inner">
+        <div class="receipt-meta">
+          <span>NO.042 · 20:35</span>
+          <div class="meta-right">
+            <span class="remind-pill">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              今天 21:30
+            </span>
+          </div>
+        </div>
+        <div class="receipt-body">
+          <div class="receipt-title" id="liveTitle">重构客户端为苹果极简风</div>
+          <div class="check-list">
+            <div class="check-item done" onclick="this.classList.toggle('done')">
+              <div class="check-box"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <span>收件箱并入顶部悬浮条，移除像素小电脑</span>
+            </div>
+            <div class="check-item" onclick="this.classList.toggle('done')">
+              <div class="check-box"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <span>默认隐藏虚拟键盘，保留 <span class="code-chip">WebAudio</span> 敲击音效</span>
+            </div>
+            <div class="check-item" onclick="this.classList.toggle('done')">
+              <div class="check-box"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <span>自动同步至 Obsidian <span class="code-chip">## 双击待办</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="receipt-footer">
+          <div class="kbd-row">
+            <span><span class="kbd">Tab</span> 设提醒</span>
+            <span><span class="kbd">Esc</span> 暂存收起</span>
+          </div>
+          <button class="tear-btn" onclick="switchState('inbox')">
+            <span>撕票入库</span>
+            <span style="opacity:.65; font-family:var(--font-mono); font-size:11px">Ctrl+↵</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- State 2: Inbox Roll -->
+    <div class="paper-drop serrated-bottom hidden" id="viewInbox">
+      <div class="inbox-panel">
+        <div class="seg-bar">
+          <button class="seg-btn" onclick="filterSeg(this)">待办 <span class="seg-count">3</span></button>
+          <button class="seg-btn" onclick="filterSeg(this)">进行中 <span class="seg-count">1</span></button>
+          <button class="seg-btn" onclick="filterSeg(this)">已完成 <span class="seg-count">5</span></button>
+          <button class="seg-btn active" onclick="filterSeg(this)">全部 <span class="seg-count">9</span></button>
+        </div>
+        <div class="roll-list">
+          <div class="roll-item">
+            <div class="roll-head">
+              <div class="roll-no"><span>NO.042</span><span>今天 20:35</span></div>
+              <div class="roll-actions">
+                <button class="mini-icon" title="编辑" onclick="switchState('capture')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                <button class="mini-icon danger" title="删除"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+                <button class="status-pill">待办</button>
+              </div>
+            </div>
+            <div class="roll-text" style="font-weight:600">重构客户端为苹果极简风</div>
+            <div class="roll-sub">
+              <div class="check-item" onclick="this.classList.toggle('done')" style="font-size:13px">
+                <div class="check-box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+                <span>默认隐藏虚拟键盘，保留机械敲击音效</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="roll-item">
+            <div class="roll-head">
+              <div class="roll-no"><span>NO.041</span><span>今天 16:20</span></div>
+              <div class="roll-actions">
+                <button class="mini-icon" title="编辑"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                <button class="mini-icon danger" title="删除"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+                <button class="status-pill doing">进行中</button>
+              </div>
+            </div>
+            <div class="roll-text">核对 v0.2.0 Windows 安装包图标与启动速度</div>
+          </div>
+
+          <div class="roll-item">
+            <div class="roll-head">
+              <div class="roll-no"><span>NO.039</span><span>昨天 22:10</span></div>
+              <div class="roll-actions">
+                <button class="mini-icon" title="编辑"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                <button class="mini-icon danger" title="删除"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+                <button class="status-pill done">已完成</button>
+              </div>
+            </div>
+            <div class="roll-text" style="color:var(--ink-3); text-decoration:line-through">发布官网至 twicetodo.vercel.app</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- State 3: Due Reminder -->
+    <div class="paper-drop serrated-bottom hidden" id="viewDue">
+      <div class="due-banner">
+        <div class="due-left">
+          <div class="due-pulse">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <div>
+            <div class="due-label">到期提醒 · NO.042</div>
+            <div class="due-title">21:30 评审 TwiceTodo 极简改版稿</div>
+          </div>
+        </div>
+        <div class="due-btns">
+          <button class="btn-ghost" onclick="switchState('capture')">10分钟后</button>
+          <button class="btn-solid" onclick="switchState('inbox')">已完成</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- State 4: Settings -->
+    <div class="paper-drop serrated-bottom hidden" id="viewSettings">
+      <div class="settings-card">
+        <div class="set-head">
+          <span class="set-title">TwiceTodo 偏好设置</span>
+          <span class="kbd">双击 Alt</span>
+        </div>
+        <div class="set-row">
+          <div>
+            <div>显示底部拟物键盘</div>
+            <div class="set-desc">关闭时保持极简画面，仅保留打字机机械音效</div>
+          </div>
+          <div class="toggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="set-row">
+          <div>
+            <div>锯齿小票底边</div>
+            <div class="set-desc">在新建与收件箱小票底部保留热敏纸撕口</div>
+          </div>
+          <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="set-row">
+          <div>
+            <div>同步至 Obsidian 日记</div>
+            <div class="set-desc">自动写入标题「## 双击待办」</div>
+          </div>
+          <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Taskbar showing tray badge when idle -->
+  <div class="taskbar">
+    <div class="taskbar-left">方案 A · 中上部悬浮出纸舱（Raycast / Things 3 苹果极简桌面风）</div>
+    <div class="tray-pill">
+      <span class="tray-dot"></span>
+      <span>TwiceTodo · 3 项待办</span>
+    </div>
+  </div>
+
+  <!-- Interactive State Switcher -->
+  <div class="demo-bar">
+    <span class="demo-tag">方案 A 交互演示</span>
+    <button class="demo-btn active" data-state="capture" onclick="switchState('capture')">敲字出票</button>
+    <button class="demo-btn" data-state="inbox" onclick="switchState('inbox')">收件箱清单</button>
+    <button class="demo-btn" data-state="due" onclick="switchState('due')">到期提醒</button>
+    <button class="demo-btn" data-state="settings" onclick="switchState('settings')">设置中心</button>
+  </div>
+</div>
+
+<script>
+  const views = {
+    capture: document.getElementById('viewCapture'),
+    inbox: document.getElementById('viewInbox'),
+    due: document.getElementById('viewDue'),
+    settings: document.getElementById('viewSettings')
+  };
+  const btnInbox = document.getElementById('btnInbox');
+  const btnSettings = document.getElementById('btnSettings');
+  const quickInput = document.getElementById('quickInput');
+  const liveTitle = document.getElementById('liveTitle');
+
+  function switchState(state) {
+    Object.keys(views).forEach(k => views[k].classList.toggle('hidden', k !== state));
+    document.querySelectorAll('.demo-btn').forEach(b => b.classList.toggle('active', b.dataset.state === state));
+    btnInbox.classList.toggle('active', state === 'inbox');
+    btnSettings.classList.toggle('active', state === 'settings');
+    if (state === 'inbox') {
+      quickInput.dataset.draft = quickInput.value;
+      quickInput.value = '';
+      quickInput.placeholder = '搜索历史小票或直接敲字新建…';
+    } else if (quickInput.dataset.draft !== undefined && !quickInput.value) {
+      quickInput.value = quickInput.dataset.draft;
+    }
+  }
+
+  btnInbox.addEventListener('click', () => switchState(views.inbox.classList.contains('hidden') ? 'inbox' : 'capture'));
+  btnSettings.addEventListener('click', () => switchState(views.settings.classList.contains('hidden') ? 'settings' : 'capture'));
+  quickInput.addEventListener('input', (e) => {
+    liveTitle.textContent = e.target.value || '未命名小票';
+    if (views.capture.classList.contains('hidden')) switchState('capture');
+  });
+
+  function filterSeg(el) {
+    el.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  const init = new URLSearchParams(location.search).get('state');
+  if (init && views[init]) switchState(init);
+</script>
+</body>
+</html>

@@ -219,6 +219,7 @@ export function buildDemoSeedState(nowMs = Date.now()) {
       mailboxCustomHotkey: "",
       openAtLogin: false,
       hideTypewriter: false,
+      islandLingerSeconds: 5,
       receiptFormat: {
         showCreatedAt: true,
         showStatus: true,

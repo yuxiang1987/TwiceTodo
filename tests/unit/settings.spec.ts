@@ -806,32 +806,20 @@ describe("Settings Center Renderer & MainAppController (P2-T06)", () => {
         "settingsBackdrop",
         "settingsModal",
         "btnCloseSettings",
-        "tabGeneral",
-        "tabReceipt",
-        "panelGeneral",
-        "panelReceipt",
-        "themeGrid",
+        "btnCaptureHotkeyRecord",
+        "selIslandLinger",
+        "chkOpenAtLogin",
         "volPctLabel",
         "rngVolume",
         "chkMuted",
         "soundGrid",
-        "chkCreated",
-        "chkStatus",
-        "chkSerial",
-        "chkBrand",
-        "inpBrand",
-        "btnAddCustomField",
-        "selPaperTheme",
-        "chkTorn",
-        "selMailboxKey",
-        "chkOpenAtLogin",
-        "fmtPreviewBox",
-        "btnTriggerDemoDue",
         "storagePathDisplay",
         "storagePathHint",
         "btnOpenStorageDir",
         "btnPickStorageDir",
         "btnResetStorageDir",
+        "chkObsidianEnabled",
+        "selObsidianMode",
       ];
       for (const id of requiredIds) {
         expect(html).toContain(`id="${id}"`);
@@ -851,7 +839,7 @@ describe("Settings Center Renderer & MainAppController (P2-T06)", () => {
       expect(backdropMatch).not.toBeNull();
       const backdropBlock = backdropMatch?.[0] ?? "";
       expect(backdropBlock).toContain("background: transparent;");
-      expect(backdropBlock).toContain("padding: 16px 20px;");
+      expect(backdropBlock).toContain("padding: 4px;");
       expect(backdropBlock).not.toMatch(/backdrop-filter/i);
       expect(backdropBlock).not.toMatch(/rgba\(/i);
     });

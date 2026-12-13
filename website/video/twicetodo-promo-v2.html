@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+<title>TwiceTodo · Launch Film (Obsidian Silk Wave Edition)</title>
+<style>
+  @font-face {
+    font-family: "LXGW WenKai Screen";
+    src: url("../../src/renderer/common/fonts/LXGWWenKaiScreen.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "LXGW WenKai Mono";
+    src: url("../../src/renderer/common/fonts/LXGWWenKaiMono-Regular.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: block;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #050608;
+    font-family: "LXGW WenKai Screen", -apple-system, "PingFang SC", sans-serif;
+    color: #f8fafc;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #050608;
+    perspective: 1600px;
+  }
+
+  /* ── Apple Sequoia / DogSC 同款丝绸光浪背景 ── */
+  #bgCanvas {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    z-index: 1;
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(ellipse 82% 78% at 50% 50%, transparent 42%, rgba(4, 5, 8, 0.78) 100%);
+  }
+
+  /* ── 电影级甩镜动感模糊层 ── */
+  #world {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    transform-style: preserve-3d;
+    will-change: transform, filter;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transform-style: preserve-3d;
+  }
+
+  /* ── 通用黑曜石液态流光卡片外壳 ── */
+  .glow-ring {
+    position: relative;
+    padding: 2px;
+    border-radius: 30px;
+    background: conic-gradient(
+      from var(--ring-a, 24deg),
+      rgba(56, 189, 248, 0.92) 0deg,
+      rgba(129, 140, 248, 0.85) 110deg,
+      rgba(255, 91, 46, 0.96) 220deg,
+      rgba(56, 189, 248, 0.92) 360deg
+    );
+    box-shadow:
+      0 34px 90px rgba(0, 0, 0, 0.72),
+      0 0 60px rgba(255, 91, 46, 0.16);
+  }
+  .glow-ring.blue-mode {
+    box-shadow:
+      0 34px 90px rgba(0, 0, 0, 0.74),
+      0 0 70px rgba(56, 189, 248, 0.24);
+  }
+  .obsidian-body {
+    background: rgba(9, 11, 17, 0.96);
+    border-radius: 28px;
+    overflow: hidden;
+  }
+
+  /* ── SHOT 1: 3D 微距白色 ALT/Twice 键帽双击开场 ── */
+  #s1KeycapWrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform-style: preserve-3d;
+  }
+  .keycap-stage {
+    position: relative;
+    width: 460px;
+    height: 460px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-style: preserve-3d;
+  }
+  .keycap-halo {
+    position: absolute;
+    width: 480px;
+    height: 480px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 91, 46, 0.34) 0%, rgba(255, 91, 46, 0.08) 48%, transparent 72%);
+    filter: blur(22px);
+  }
+  .keycap-ripple {
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    border: 4px solid rgba(255, 110, 64, 0.92);
+    box-shadow: 0 0 36px rgba(255, 91, 46, 0.65);
+    opacity: 0;
+  }
+  #heroKeycapImg {
+    position: relative;
+    width: 390px;
+    height: 390px;
+    object-fit: contain;
+    filter: drop-shadow(0 42px 58px rgba(0, 0, 0, 0.78));
+    transform-origin: center center;
+  }
+  .tap-badge-row {
+    margin-top: 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .tap-pill {
+    padding: 10px 26px;
+    border-radius: 99px;
+    background: rgba(12, 15, 24, 0.88);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    font-family: "LXGW WenKai Mono", monospace;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  }
+  .tap-pill.lit {
+    background: linear-gradient(135deg, #ff7a4d, #ff5b2e);
+    border-color: rgba(255, 210, 190, 0.65);
+    color: #ffffff;
+    box-shadow: 0 0 36px rgba(255, 91, 46, 0.65);
+  }
+
+  /* ── SHOT 1B & SHOT 2: 灵动岛展开 + Markdown 吐纸 ── */
+  .island-hero {
+    width: 780px;
+    transform-style: preserve-3d;
+  }
+  .island-bar {
+    height: 82px;
+    padding: 0 18px 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .island-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .island-alt-icon {
+    width: 46px;
+    height: 46px;
+    display: block;
+    transition: transform 120ms ease;
+  }
+  .island-eq {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+  }
+  .island-eq i {
+    display: block;
+    width: 4px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #38bdf8, #ff5b2e);
+  }
+  .island-brand {
+    font-size: 24px;
+    font-weight: 700;
+    color: #f8fafc;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .island-brand .dot { color: #64748b; }
+  .island-brand .hint { color: #7dd3fc; font-weight: 500; }
+  .island-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .island-pill {
+    height: 46px;
+    padding: 0 14px 0 16px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #e2e8f0;
+    font-size: 19px;
+  }
+  .island-badge {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 99px;
+    background: #ff5b2e;
+    color: #fff;
+    font-family: "LXGW WenKai Mono", monospace;
+    font-size: 16px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .island-gear {
+    width: 46px;
+    height: 46px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #cbd5e1;
+  }
+
+  .receipt-sheet {
+    margin: 0 18px 18px;
+    padding: 26px 30px 24px;
+    border-radius: 22px;
+    background: #121622;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+  }
+  .rcp-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 1.5px dashed rgba(255, 255, 255, 0.12);
+    margin-bottom: 18px;
+  }
+  .rcp-serial {
+    font-family: "LXGW WenKai Mono", monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.06em;
+  }
+  .rcp-serial span {
+    color: #38bdf8;
+    margin-left: 10px;
+    font-size: 16px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  .rcp-due-chip {
+    padding: 7px 16px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #cbd5e1;
+    font-size: 18px;
+  }
+  .rcp-md-h1 {
+    font-size: 32px;
+    font-weight: 700;
+    color: #ffffff;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);
+  }
+  .rcp-task {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 25px;
+    line-height: 1.65;
+    color: #f1f5f9;
+    margin: 8px 0;
+  }
+  .rcp-chk {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.34);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .rcp-chk.done {
+    background: #38bdf8;
+    border-color: #38bdf8;
+    color: #06080d;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+  }
+  .rcp-task.done .txt {
+    text-decoration: line-through;
+    color: #64748b;
+  }
+  .caret {
+    display: inline-block;
+    width: 3px;
+    height: 28px;
+    background: #ff5b2e;
+    margin-left: 3px;
+    vertical-align: -5px;
+    border-radius: 2px;
+    box-shadow: 0 0 12px rgba(255, 91, 46, 0.8);
+  }
+  .rcp-foot {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.10);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rcp-foot-hint {
+    font-size: 18px;
+    color: #64748b;
+  }
+  .rcp-cta {
+    padding: 12px 28px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, #ff7a4d, #ff5b2e);
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+    box-shadow: 0 10px 28px rgba(255, 91, 46, 0.42);
+  }
+
+  /* ── SHOT 3: 冰川蓝丝绸光浪 · 每周循环日历卡片特写 ── */
+  .cal-hero {
+    width: 720px;
+  }
+  .cal-inner {
+    padding: 32px 34px 28px;
+    background: #0c101b;
+    border-radius: 28px;
+  }
+  .cal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+  }
+  .cal-kicker {
+    font-size: 18px;
+    color: #7dd3fc;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .cal-month {
+    font-size: 28px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .cal-rec-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 20px;
+    color: #94a3b8;
+    margin-bottom: 14px;
+  }
+  .cal-quicks {
+    display: flex;
+    gap: 10px;
+  }
+  .cal-qpill {
+    padding: 5px 16px;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #cbd5e1;
+    font-size: 17px;
+  }
+  .cal-qpill.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #7dd3fc;
+  }
+  .wk-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+    margin-bottom: 26px;
+  }
+  .wk-btn {
+    height: 62px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    font-size: 24px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wk-btn.active {
+    background: linear-gradient(135deg, #ff7a4d, #ff5b2e);
+    border-color: #ff8a62;
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(255, 91, 46, 0.45);
+  }
+  .cal-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 20px;
+    border-top: 1.5px dashed rgba(255, 255, 255, 0.12);
+  }
+  .time-inputs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "LXGW WenKai Mono", monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  .time-box {
+    width: 78px;
+    height: 54px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(56, 189, 248, 0.65);
+    background: rgba(56, 189, 248, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+  }
+  .cal-result-pill {
+    margin-top: 20px;
+    padding: 14px 20px;
+    border-radius: 16px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+    font-size: 21px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* ── SHOT 4: 3D Z-Layer 收件箱 + 顶置到期实时活动横条 ── */
+  .s4-stack {
+    position: relative;
+    width: 1120px;
+    height: 640px;
+    transform-style: preserve-3d;
+  }
+  .due-live-pill {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 760px;
+    z-index: 30;
+  }
+  .due-live-inner {
+    height: 92px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(11, 13, 20, 0.97);
+    border-radius: 28px;
+  }
+  .due-live-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .due-live-kicker {
+    font-size: 16px;
+    color: #ff8a62;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .due-live-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .due-live-btns {
+    display: flex;
+    gap: 10px;
+  }
+  .due-later {
+    padding: 10px 20px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #cbd5e1;
+    font-size: 18px;
+  }
+  .due-done {
+    padding: 10px 24px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, #ff7a4d, #ff5b2e);
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(255, 91, 46, 0.45);
+  }
+
+  .inbox-slab {
+    position: absolute;
+    top: 145px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 820px;
+  }
+  .inbox-inner {
+    padding: 24px 28px;
+    background: rgba(11, 14, 22, 0.96);
+    border-radius: 28px;
+  }
+  .inbox-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 6px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.05);
+    margin-bottom: 18px;
+  }
+  .inbox-tab {
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 18px;
+    color: #94a3b8;
+  }
+  .inbox-tab.active {
+    background: rgba(255, 91, 46, 0.22);
+    color: #ffffff;
+    font-weight: 700;
+    border: 1px solid rgba(255, 91, 46, 0.45);
+  }
+  .inbox-card {
+    padding: 18px 22px;
+    border-radius: 18px;
+    background: #141928;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .inbox-card-l {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .inbox-card-meta {
+    font-family: "LXGW WenKai Mono", monospace;
+    font-size: 16px;
+    color: #7dd3fc;
+  }
+  .inbox-card-txt {
+    font-size: 22px;
+    color: #f8fafc;
+    font-weight: 600;
+  }
+  .inbox-status-pill {
+    padding: 7px 16px;
+    border-radius: 99px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .pill-orange {
+    background: rgba(255, 91, 46, 0.18);
+    color: #ff9270;
+    border: 1px solid rgba(255, 91, 46, 0.4);
+  }
+  .pill-green {
+    background: rgba(52, 211, 153, 0.18);
+    color: #6ee7b7;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+  }
+
+  /* ── SHOT 5: 独立悬浮设置卡片（对标参考片 frame_11 导出卡片） ── */
+  .settings-hero {
+    width: 680px;
+  }
+  .settings-inner {
+    padding: 30px 32px;
+    background: rgba(10, 13, 21, 0.97);
+    border-radius: 28px;
+  }
+  .set-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 24px;
+    color: #ffffff;
+  }
+  .set-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: #131826;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    margin-bottom: 14px;
+    font-size: 21px;
+    color: #e2e8f0;
+  }
+  .set-chip-glow {
+    padding: 8px 20px;
+    border-radius: 12px;
+    background: rgba(255, 91, 46, 0.18);
+    border: 1.5px solid #ff6b3d;
+    color: #ffffff;
+    font-family: "LXGW WenKai Mono", monospace;
+    font-weight: 700;
+    box-shadow: 0 0 24px rgba(255, 91, 46, 0.45);
+  }
+  .set-chip-cyan {
+    padding: 8px 18px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.15);
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    color: #7dd3fc;
+    font-weight: 700;
+  }
+  .set-cta-bar {
+    margin-top: 18px;
+    height: 60px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #ff7a4d, #ff5b2e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+    box-shadow: 0 14px 36px rgba(255, 91, 46, 0.45);
+  }
+
+  /* ── SHOT 6: 极简品牌落版（对标参考片 frame_12） ── */
+  .outro-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+  }
+  .outro-icon-halo {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .outro-halo-ring {
+    position: absolute;
+    inset: -30px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 91, 46, 0.36) 0%, rgba(56, 189, 248, 0.12) 48%, transparent 72%);
+    filter: blur(22px);
+  }
+  .outro-icon-img {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    object-fit: contain;
+    filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.78));
+  }
+  .outro-brand {
+    font-size: 62px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+  }
+  .outro-sub {
+    font-size: 28px;
+    color: #cbd5e1;
+    letter-spacing: 0.08em;
+  }
+  .outro-sub b {
+    color: #ff7a4d;
+    font-weight: 700;
+  }
+
+  /* ── 大号 macOS 光标 + 信号橙点击涟漪 ── */
+  #cursor {
+    position: absolute;
+    z-index: 90;
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+    opacity: 0;
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
+  }
+  #clickRing {
+    position: absolute;
+    z-index: 85;
+    width: 84px;
+    height: 84px;
+    margin-left: -42px;
+    margin-top: -42px;
+    border-radius: 50%;
+    border: 4px solid #ff5b2e;
+    box-shadow: 0 0 28px rgba(255, 91, 46, 0.85);
+    pointer-events: none;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bgCanvas" width="1920" height="1080"></canvas>
+  <div class="vignette"></div>
+
+  <div id="world">
+    <!-- SHOT 1: 白色 3D ALT/Twice 键帽双击开场 -->
+    <section class="scene" id="scene1">
+      <div id="s1KeycapWrap">
+        <div class="keycap-stage">
+          <div class="keycap-halo" id="s1Halo"></div>
+          <div class="keycap-ripple" id="s1Ripple1"></div>
+          <div class="keycap-ripple" id="s1Ripple2"></div>
+          <img id="heroKeycapImg" src="../../build/icons/icon-512.png" alt="TwiceTodo Keycap" />
+        </div>
+        <div class="tap-badge-row">
+          <div class="tap-pill" id="tapPill1">ALT ①</div>
+          <div class="tap-pill" id="tapPill2">ALT ②</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 2: 灵动岛展开 + Markdown 实时吐纸 -->
+    <section class="scene" id="scene2">
+      <div class="island-hero" id="s2IslandWrap">
+        <div class="glow-ring" id="s2Ring">
+          <div class="obsidian-body">
+            <div class="island-bar">
+              <div class="island-left">
+                <img class="island-alt-icon" id="s2AltIcon" src="../../src/renderer/common/brand-icon.svg" alt="" />
+                <span class="island-eq" id="s2Eq">
+                  <i style="height:10px"></i><i style="height:18px"></i><i style="height:13px"></i>
+                </span>
+                <span class="island-brand">
+                  <span>TwiceTodo</span>
+                  <span class="dot">·</span>
+                  <span class="hint" id="s2Hint">敲字即吐纸</span>
+                </span>
+              </div>
+              <div class="island-right">
+                <span class="island-pill">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                  <span class="island-badge" id="s2Badge">2</span>
+                </span>
+                <span class="island-gear">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </span>
+              </div>
+            </div>
+            <div class="receipt-sheet" id="s2Sheet">
+              <div class="rcp-meta">
+                <div class="rcp-serial">NO.001 <span>每日归零</span></div>
+                <div class="rcp-due-chip">📅 设提醒日期</div>
+              </div>
+              <div class="rcp-md-h1" id="s2H1"></div>
+              <div class="rcp-task done" id="s2Task1" style="opacity:0">
+                <span class="rcp-chk done">✓</span>
+                <span class="txt">上线 TwiceTodo 官网与宣传片</span>
+              </div>
+              <div class="rcp-task" id="s2Task2" style="opacity:0">
+                <span class="rcp-chk"></span>
+                <span class="txt" id="s2Task2Txt"></span>
+              </div>
+              <div class="rcp-foot">
+                <span class="rcp-foot-hint">Tab 设循环提醒 · Esc 轻盈收起</span>
+                <span class="rcp-cta" id="s2Cta">撕票投递 · Ctrl+↵</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 3: 冰川蓝光浪 · 每周循环提醒与暗夜日历 -->
+    <section class="scene" id="scene3">
+      <div class="cal-hero" id="s3CalWrap">
+        <div class="glow-ring blue-mode" id="s3Ring">
+          <div class="cal-inner">
+            <div class="cal-top">
+              <div class="cal-kicker">🔁 循环提醒 · 无需手动重设</div>
+              <div class="cal-month">2026年12月</div>
+            </div>
+            <div class="cal-rec-label">
+              <span>每周重复</span>
+              <div class="cal-quicks">
+                <span class="cal-qpill">每天</span>
+                <span class="cal-qpill">工作日</span>
+              </div>
+            </div>
+            <div class="wk-grid">
+              <div class="wk-btn" id="wk1">一</div>
+              <div class="wk-btn" id="wk2">二</div>
+              <div class="wk-btn" id="wk3">三</div>
+              <div class="wk-btn" id="wk4">四</div>
+              <div class="wk-btn" id="wk5">五</div>
+              <div class="wk-btn" id="wk6">六</div>
+              <div class="wk-btn" id="wk0">日</div>
+            </div>
+            <div class="cal-bottom">
+              <div class="time-inputs">
+                <div class="time-box" id="s3Hour">09</div>
+                <span>:</span>
+                <div class="time-box" id="s3Min">30</div>
+              </div>
+              <span class="rcp-cta" id="s3Apply">确定循环</span>
+            </div>
+            <div class="cal-result-pill" id="s3Result">
+              <span>🔁 每周一、三、五 09:30</span>
+              <span style="color:#fff;font-weight:700;">完成后自动滚期 →</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 4: 3D 分层悬浮收件箱 + 实时活动到期提醒横条 -->
+    <section class="scene" id="scene4">
+      <div class="s4-stack" id="s4Stack">
+        <div class="due-live-pill" id="s4DuePill">
+          <div class="glow-ring" id="s4DueRing">
+            <div class="due-live-inner">
+              <div class="due-live-left">
+                <img class="island-alt-icon" src="../../src/renderer/common/brand-icon.svg" alt="" />
+                <div>
+                  <div class="due-live-kicker">⏰ 到期提醒 · 🔁 每周一、三、五 09:30</div>
+                  <div class="due-live-title">晨会进度同步 &amp; 核对本周排期</div>
+                </div>
+              </div>
+              <div class="due-live-btns">
+                <span class="due-later">稍后</span>
+                <span class="due-done" id="s4DoneBtn">完成</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="inbox-slab" id="s4Inbox">
+          <div class="glow-ring" id="s4InboxRing">
+            <div class="inbox-inner">
+              <div class="inbox-tabs">
+                <div class="inbox-tab active">待办 · 2</div>
+                <div class="inbox-tab">进行中 · 1</div>
+                <div class="inbox-tab">已完成 · 4</div>
+                <div class="inbox-tab">全部 · 7</div>
+              </div>
+              <div class="inbox-card" id="s4Card1">
+                <div class="inbox-card-l">
+                  <div class="inbox-card-meta">NO.001 · 🔁 每周一、三、五 09:30</div>
+                  <div class="inbox-card-txt">晨会进度同步 &amp; 核对本周排期</div>
+                </div>
+                <span class="inbox-status-pill pill-orange" id="s4Card1Pill">待办</span>
+              </div>
+              <div class="inbox-card">
+                <div class="inbox-card-l">
+                  <div class="inbox-card-meta">NO.002 · 今天 18:00</div>
+                  <div class="inbox-card-txt">发布 TwiceTodo 新版 Windows 安装包</div>
+                </div>
+                <span class="inbox-status-pill pill-green">已完成</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 5: 独立悬浮极简设置卡片 -->
+    <section class="scene" id="scene5">
+      <div class="settings-hero" id="s5Wrap">
+        <div class="glow-ring" id="s5Ring">
+          <div class="settings-inner">
+            <div class="set-head">
+              <img class="island-alt-icon" style="width:36px;height:36px" src="../../src/renderer/common/brand-icon.svg" alt="" />
+              <span>TwiceTodo · 极简设置</span>
+            </div>
+            <div class="set-row">
+              <span>全局唤出 / 隐身热键</span>
+              <span class="set-chip-glow">双击 Alt</span>
+            </div>
+            <div class="set-row">
+              <span>全端离线字体</span>
+              <span class="set-chip-cyan">霞鹜文楷 Screen</span>
+            </div>
+            <div class="set-row">
+              <span>本地数据同步</span>
+              <span class="set-chip-cyan">Obsidian Markdown</span>
+            </div>
+            <div class="set-cta-bar">平时 100% 隐身桌面 · 零遮挡</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOT 6: 极简大片感落版 -->
+    <section class="scene" id="scene6">
+      <div class="outro-wrap" id="s6Wrap">
+        <div class="outro-icon-halo">
+          <div class="outro-halo-ring"></div>
+          <img class="outro-icon-img" src="../../build/icons/icon-512.png" alt="TwiceTodo" />
+        </div>
+        <div class="outro-brand">TwiceTodo</div>
+        <div class="outro-sub"><b>双击 Alt</b> · 灵感即刻落纸</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 大号 macOS 光标 + 信号橙点击涟漪 -->
+  <div id="clickRing"></div>
+  <svg id="cursor" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M7 4L7 25L12.6 19.6L16.5 27.5L19.8 25.9L15.9 18L23.5 18L7 4Z" fill="#0b0d14" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+  </svg>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("bgCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+  const easeOutBack = (t) => {
+    const x = clamp(t);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+  const easeInOutCubic = (t) => {
+    const x = clamp(t);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  };
+  const seg = (t, s, e) => clamp((t - s) / (e - s));
+
+  // 绘制 DogSC 同款深空黑曜石 + 流动丝绸光浪（支持红橙 ↔ 冰川蓝丝滑色相过渡）
+  function drawSilkWaves(t, blueMix) {
+    ctx.fillStyle = "#050608";
+    ctx.fillRect(0, 0, 1920, 1080);
+
+    // 底层氛围大光晕
+    const r1 = Math.round(lerp(255, 14, blueMix));
+    const g1 = Math.round(lerp(72, 145, blueMix));
+    const b1 = Math.round(lerp(36, 245, blueMix));
+
+    const r2 = Math.round(lerp(185, 38, blueMix));
+    const g2 = Math.round(lerp(28, 92, blueMix));
+    const b2 = Math.round(lerp(22, 235, blueMix));
+
+    const grad = ctx.createRadialGradient(
+      960 + Math.sin(t * 0.45) * 180,
+      540 + Math.cos(t * 0.35) * 90,
+      40,
+      960,
+      540,
+      1150
+    );
+    grad.addColorStop(0, `rgba(${r1},${g1},${b1},0.34)`);
+    grad.addColorStop(0.45, `rgba(${r2},${g2},${b2},0.16)`);
+    grad.addColorStop(1, "rgba(5,6,8,0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1920, 1080);
+
+    // 5 层优雅弯曲丝绸光带
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (let i = 0; i < 5; i++) {
+      const phase = t * (0.48 + i * 0.08) + i * 1.15;
+      const baseY = 230 + i * 155;
+      ctx.beginPath();
+      ctx.moveTo(-120, baseY + Math.sin(phase) * 90);
+      for (let x = 0; x <= 2040; x += 120) {
+        const y =
+          baseY +
+          Math.sin(x * 0.0022 + phase) * (95 + i * 18) +
+          Math.cos(x * 0.0011 - phase * 0.7) * 55;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(2040, 1280);
+      ctx.lineTo(-120, 1280);
+      ctx.closePath();
+
+      const lg = ctx.createLinearGradient(0, baseY - 120, 0, baseY + 340);
+      const alpha = 0.22 - i * 0.028;
+      lg.addColorStop(0, `rgba(${r1},${g1},${b1},${(alpha * 1.4).toFixed(3)})`);
+      lg.addColorStop(0.32, `rgba(${r2},${g2},${b2},${(alpha * 0.75).toFixed(3)})`);
+      lg.addColorStop(1, "rgba(5,6,8,0)");
+      ctx.fillStyle = lg;
+      ctx.fill();
+
+      // 丝绸边缘极细亮丝高光
+      ctx.beginPath();
+      for (let x = -60; x <= 1980; x += 60) {
+        const y =
+          baseY +
+          Math.sin(x * 0.0022 + phase) * (95 + i * 18) +
+          Math.cos(x * 0.0011 - phase * 0.7) * 55;
+        if (x === -60) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(${Math.min(255, r1 + 40)},${Math.min(255, g1 + 45)},${Math.min(255, b1 + 45)},${(0.32 - i * 0.04).toFixed(3)})`;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  const world = document.getElementById("world");
+  const s1 = document.getElementById("scene1");
+  const s2 = document.getElementById("scene2");
+  const s3 = document.getElementById("scene3");
+  const s4 = document.getElementById("scene4");
+  const s5 = document.getElementById("scene5");
+  const s6 = document.getElementById("scene6");
+
+  const heroKeycap = document.getElementById("heroKeycapImg");
+  const s1Wrap = document.getElementById("s1KeycapWrap");
+  const s1Ripple1 = document.getElementById("s1Ripple1");
+  const s1Ripple2 = document.getElementById("s1Ripple2");
+  const tapPill1 = document.getElementById("tapPill1");
+  const tapPill2 = document.getElementById("tapPill2");
+
+  const s2Wrap = document.getElementById("s2IslandWrap");
+  const s2Ring = document.getElementById("s2Ring");
+  const s2AltIcon = document.getElementById("s2AltIcon");
+  const s2Hint = document.getElementById("s2Hint");
+  const s2Sheet = document.getElementById("s2Sheet");
+  const s2H1 = document.getElementById("s2H1");
+  const s2Task1 = document.getElementById("s2Task1");
+  const s2Task2 = document.getElementById("s2Task2");
+  const s2Task2Txt = document.getElementById("s2Task2Txt");
+  const s2Badge = document.getElementById("s2Badge");
+  const s2Cta = document.getElementById("s2Cta");
+
+  const s3Wrap = document.getElementById("s3CalWrap");
+  const s3Ring = document.getElementById("s3Ring");
+  const wk1 = document.getElementById("wk1");
+  const wk3 = document.getElementById("wk3");
+  const wk5 = document.getElementById("wk5");
+  const s3Result = document.getElementById("s3Result");
+
+  const s4Stack = document.getElementById("s4Stack");
+  const s4DuePill = document.getElementById("s4DuePill");
+  const s4DueRing = document.getElementById("s4DueRing");
+  const s4Inbox = document.getElementById("s4Inbox");
+  const s4InboxRing = document.getElementById("s4InboxRing");
+  const s4Card1Pill = document.getElementById("s4Card1Pill");
+
+  const s5Wrap = document.getElementById("s5Wrap");
+  const s5Ring = document.getElementById("s5Ring");
+  const s6Wrap = document.getElementById("s6Wrap");
+
+  const cursor = document.getElementById("cursor");
+  const clickRing = document.getElementById("clickRing");
+
+  function setClickEffect(x, y, progress) {
+    if (progress <= 0 || progress >= 1) {
+      clickRing.style.opacity = "0";
+      return;
+    }
+    clickRing.style.left = x + "px";
+    clickRing.style.top = y + "px";
+    clickRing.style.opacity = String(1 - progress);
+    clickRing.style.transform = `scale(${lerp(0.35, 1.55, easeOutCubic(progress))})`;
+  }
+
+  function setCursor(x, y, opacity, scale = 1) {
+    cursor.style.left = x + "px";
+    cursor.style.top = y + "px";
+    cursor.style.opacity = String(opacity);
+    cursor.style.transform = `scale(${scale})`;
+  }
+
+  function seekTo(t) {
+    // 丝绸光浪色相：Shot 3 (7.2s~11.0s) 切至冰川蓝，其余为深邃信号橙红
+    const blueIn = easeInOutCubic(seg(t, 6.9, 7.6));
+    const blueOut = easeInOutCubic(seg(t, 10.6, 11.3));
+    const blueMix = clamp(blueIn - blueOut, 0, 1);
+    drawSilkWaves(t, blueMix);
+
+    // 旋转液态流光环角度
+    const ringDeg = `${(t * 72) % 360}deg`;
+    s2Ring.style.setProperty("--ring-a", ringDeg);
+    s3Ring.style.setProperty("--ring-a", ringDeg);
+    s4DueRing.style.setProperty("--ring-a", ringDeg);
+    s4InboxRing.style.setProperty("--ring-a", ringDeg);
+    s5Ring.style.setProperty("--ring-a", ringDeg);
+
+    // 甩镜动感模糊脉冲（转场节点：3.15s, 7.05s, 10.95s, 14.55s, 17.55s）
+    const cuts = [3.15, 7.05, 10.95, 14.55, 17.55];
+    let blurPx = 0;
+    for (const c of cuts) {
+      const dist = Math.abs(t - c);
+      if (dist < 0.22) {
+        blurPx = Math.max(blurPx, (1 - dist / 0.22) * 14);
+      }
+    }
+    world.style.filter = blurPx > 0.2 ? `blur(${blurPx.toFixed(1)}px)` : "none";
+
+    // 默认隐藏光标
+    setCursor(0, 0, 0);
+    setClickEffect(0, 0, 0);
+
+    // ── SHOT 1 (0.0s ~ 3.2s): 3D 白色 ALT/Twice 键帽双击开场 ──
+    if (t < 3.35) {
+      const enter = easeOutCubic(seg(t, 0.0, 0.65));
+      const exit = easeInOutCubic(seg(t, 2.85, 3.30));
+      s1.style.opacity = String(enter * (1 - exit));
+
+      // 物理双击下压曲线：Tap 1 @ 0.95s~1.30s, Tap 2 @ 1.60s~1.95s
+      const tap1 = t >= 0.95 && t <= 1.32 ? Math.sin(seg(t, 0.95, 1.32) * Math.PI) : 0;
+      const tap2 = t >= 1.60 && t <= 1.98 ? Math.sin(seg(t, 1.60, 1.98) * Math.PI) : 0;
+      const press = Math.max(tap1, tap2);
+
+      const rotX = lerp(24, 10, enter) + press * 8;
+      const rotY = lerp(-22, 6, seg(t, 0, 2.8));
+      const sc = lerp(1.38, 1.0, enter) * (1 - press * 0.08) * lerp(1, 0.72, exit);
+      const ty = press * 26 - exit * 180;
+      s1Wrap.style.transform = `translateY(${ty.toFixed(1)}px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+
+      // 两圈信号橙冲击波
+      const r1p = seg(t, 1.02, 1.68);
+      s1Ripple1.style.opacity = r1p > 0 && r1p < 1 ? String((1 - r1p) * 0.9) : "0";
+      s1Ripple1.style.transform = `scale(${lerp(0.85, 2.25, easeOutCubic(r1p))})`;
+
+      const r2p = seg(t, 1.68, 2.45);
+      s1Ripple2.style.opacity = r2p > 0 && r2p < 1 ? String((1 - r2p) * 0.95) : "0";
+      s1Ripple2.style.transform = `scale(${lerp(0.85, 2.6, easeOutCubic(r2p))})`;
+
+      tapPill1.className = t >= 1.02 ? "tap-pill lit" : "tap-pill";
+      tapPill2.className = t >= 1.68 ? "tap-pill lit" : "tap-pill";
+    } else {
+      s1.style.opacity = "0";
+    }
+
+    // ── SHOT 2 (3.0s ~ 7.15s): 灵动岛展开 + 实时打字 Markdown 吐纸 ──
+    if (t >= 2.95 && t < 7.25) {
+      const enter = easeOutBack(seg(t, 3.05, 3.70));
+      const exit = easeInOutCubic(seg(t, 6.75, 7.20));
+      s2.style.opacity = String(clamp(seg(t, 3.0, 3.35)) * (1 - exit));
+
+      const rotX = lerp(14, 4, clamp(enter)) - exit * 10;
+      const rotY = lerp(-12, 3, seg(t, 3.0, 6.8)) + exit * 18;
+      const tx = -exit * 360;
+      s2Wrap.style.transform = `translateX(${tx.toFixed(1)}px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${lerp(0.82, 1.08, clamp(enter)).toFixed(3)})`;
+
+      // 实时打字：标题 + 两条任务
+      const titleFull = "今天要做的事";
+      const tChars = Math.floor(seg(t, 3.75, 4.55) * titleFull.length);
+      const showTitleCaret = t >= 3.75 && t < 4.75;
+      s2H1.innerHTML = titleFull.slice(0, tChars) + (showTitleCaret ? '<span class="caret"></span>' : "");
+
+      s2Task1.style.opacity = String(easeOutCubic(seg(t, 4.65, 5.05)));
+      s2Task2.style.opacity = String(easeOutCubic(seg(t, 5.05, 5.35)));
+      const task2Full = "每周一三五 09:30 晨会同步";
+      const kChars = Math.floor(seg(t, 5.15, 6.05) * task2Full.length);
+      s2Task2Txt.innerHTML = task2Full.slice(0, kChars) + (t >= 5.15 && t < 6.45 ? '<span class="caret"></span>' : "");
+
+      // 敲字时 ALT² 键帽微按压 + 提示文案切换
+      const isTyping = t >= 3.75 && t <= 6.05;
+      const pulse = isTyping ? Math.abs(Math.sin(t * 24)) : 0;
+      s2AltIcon.style.transform = `translateY(${(pulse * 2.4).toFixed(1)}px) scale(${(1 - pulse * 0.05).toFixed(3)})`;
+      s2Hint.textContent = t >= 6.42 ? "已投入收件箱 ✓" : isTyping ? "吐纸中" : "敲字即吐纸";
+      s2Badge.textContent = t >= 6.45 ? "3" : "2";
+
+      // 光标飞到“撕票投递”点击
+      if (t >= 5.85 && t <= 6.85) {
+        const cp = easeInOutCubic(seg(t, 5.85, 6.32));
+        const cx = lerp(1460, 1215, cp);
+        const cy = lerp(840, 685, cp);
+        const clickSc = t >= 6.32 && t <= 6.48 ? 0.86 : 1;
+        setCursor(cx, cy, clamp(seg(t, 5.85, 6.05)) * (1 - seg(t, 6.65, 6.85)), clickSc);
+        if (t >= 6.34) {
+          setClickEffect(1215, 685, seg(t, 6.34, 6.72));
+        }
+        s2Cta.style.transform = t >= 6.34 && t <= 6.50 ? "scale(0.94)" : "scale(1)";
+      }
+    } else {
+      s2.style.opacity = "0";
+    }
+
+    // ── SHOT 3 (6.95s ~ 11.15s): 冰川蓝丝绸光浪 · 每周循环提醒 ──
+    if (t >= 6.95 && t < 11.15) {
+      const enter = easeOutCubic(seg(t, 7.05, 7.65));
+      const exit = easeInOutCubic(seg(t, 10.65, 11.10));
+      s3.style.opacity = String(enter * (1 - exit));
+
+      const rotX = lerp(12, 4, enter);
+      const rotY = lerp(14, -5, seg(t, 7.05, 10.7));
+      const tx = lerp(260, 0, enter) - exit * 320;
+      s3Wrap.style.transform = `translateX(${tx.toFixed(1)}px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${lerp(0.88, 1.06, enter).toFixed(3)})`;
+
+      // 光标依次点亮 周一 -> 周三 -> 周五
+      wk1.className = t >= 8.10 ? "wk-btn active" : "wk-btn";
+      wk3.className = t >= 8.75 ? "wk-btn active" : "wk-btn";
+      wk5.className = t >= 9.40 ? "wk-btn active" : "wk-btn";
+      s3Result.style.opacity = String(easeOutCubic(seg(t, 9.50, 9.95)));
+
+      if (t >= 7.65 && t <= 10.45) {
+        let cx = 710, cy = 515;
+        if (t < 8.10) {
+          const p = easeInOutCubic(seg(t, 7.65, 8.05));
+          cx = lerp(520, 710, p); cy = lerp(740, 515, p);
+        } else if (t < 8.75) {
+          const p = easeInOutCubic(seg(t, 8.20, 8.70));
+          cx = lerp(710, 885, p); cy = 515;
+        } else if (t < 9.40) {
+          const p = easeInOutCubic(seg(t, 8.85, 9.35));
+          cx = lerp(885, 1060, p); cy = 515;
+        } else {
+          const p = easeInOutCubic(seg(t, 9.55, 10.10));
+          cx = lerp(1060, 1185, p); cy = lerp(515, 625, p);
+        }
+        setCursor(cx, cy, clamp(seg(t, 7.65, 7.85)) * (1 - seg(t, 10.25, 10.45)));
+        if (t >= 8.08 && t < 8.45) setClickEffect(710, 515, seg(t, 8.08, 8.45));
+        else if (t >= 8.73 && t < 9.10) setClickEffect(885, 515, seg(t, 8.73, 9.10));
+        else if (t >= 9.38 && t < 9.75) setClickEffect(1060, 515, seg(t, 9.38, 9.75));
+      }
+    } else {
+      s3.style.opacity = "0";
+    }
+
+    // ── SHOT 4 (10.90s ~ 14.70s): 3D 分层收件箱 + 到期实时活动横条 ──
+    if (t >= 10.90 && t < 14.70) {
+      const enter = easeOutCubic(seg(t, 11.0, 11.6));
+      const exit = easeInOutCubic(seg(t, 14.25, 14.68));
+      s4.style.opacity = String(enter * (1 - exit));
+
+      const rotX = lerp(15, 6, enter);
+      const rotY = lerp(-10, 6, seg(t, 11.0, 14.3));
+      s4Stack.style.transform = `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(${lerp(0.9, 1.04, enter).toFixed(3)})`;
+
+      // 到期横条从顶部滑下
+      const dueIn = easeOutBack(seg(t, 11.35, 12.0));
+      s4DuePill.style.transform = `translateX(-50%) translateY(${lerp(-90, 0, dueIn).toFixed(1)}px) translateZ(60px)`;
+      s4DuePill.style.opacity = String(clamp(seg(t, 11.35, 11.65)));
+
+      // 点击“完成” -> 卡片状态自动滚期至下周三
+      if (t >= 12.25 && t <= 13.75) {
+        const p = easeInOutCubic(seg(t, 12.25, 12.85));
+        const cx = lerp(1480, 1255, p);
+        const cy = lerp(420, 290, p);
+        setCursor(cx, cy, clamp(seg(t, 12.25, 12.45)) * (1 - seg(t, 13.45, 13.75)));
+        if (t >= 12.90) {
+          setClickEffect(1255, 290, seg(t, 12.90, 13.30));
+        }
+      }
+      if (t >= 12.95) {
+        s4Card1Pill.textContent = "已滚期至下周三 ↻";
+        s4Card1Pill.className = "inbox-status-pill pill-green";
+      } else {
+        s4Card1Pill.textContent = "待办";
+        s4Card1Pill.className = "inbox-status-pill pill-orange";
+      }
+    } else {
+      s4.style.opacity = "0";
+    }
+
+    // ── SHOT 5 (14.45s ~ 17.70s): 独立悬浮黑曜石设置卡片 ──
+    if (t >= 14.45 && t < 17.70) {
+      const enter = easeOutCubic(seg(t, 14.55, 15.15));
+      const exit = easeInOutCubic(seg(t, 17.25, 17.68));
+      s5.style.opacity = String(enter * (1 - exit));
+
+      const rotZ = lerp(-4, -1.5, seg(t, 14.55, 17.3));
+      const rotY = lerp(10, -4, seg(t, 14.55, 17.3));
+      const sc = lerp(0.86, 1.06, enter) * lerp(1, 0.9, exit);
+      s5Wrap.style.transform = `rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+    } else {
+      s5.style.opacity = "0";
+    }
+
+    // ── SHOT 6 (17.45s ~ 21.0s): 极简品牌落版（无黑底 3D 白键帽 + TwiceTodo） ──
+    if (t >= 17.45) {
+      const enter = easeOutBack(seg(t, 17.55, 18.45));
+      s6.style.opacity = String(clamp(seg(t, 17.50, 17.95)));
+      const floatY = Math.sin((t - 17.5) * 2.2) * 5;
+      s6Wrap.style.transform = `translateY(${(lerp(42, 0, clamp(enter)) + floatY).toFixed(1)}px) scale(${lerp(0.84, 1.0, clamp(enter)).toFixed(3)})`;
+    } else {
+      s6.style.opacity = "0";
+    }
+  }
+
+  let rafId = null;
+  window.seekTo = (t) => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    seekTo(t);
+  };
+  document.fonts.ready.then(() => {
+    window.__ready = true;
+    seekTo(0);
+    if (!window.__recording && !location.search.includes("record=1")) {
+      const t0 = performance.now();
+      const loop = (now) => {
+        seekTo(((now - t0) / 1000) % 21.0);
+        rafId = requestAnimationFrame(loop);
+      };
+      rafId = requestAnimationFrame(loop);
+    }
+  });
+})();
+</script>
+</body>
+</html>

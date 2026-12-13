@@ -1,0 +1,30 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <title>TwiceTodo Logo B — Visor Serrated Twin Eyes</title>
+  <defs>
+    <linearGradient id="bgB" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131722"/>
+      <stop offset="100%" stop-color="#080a10"/>
+    </linearGradient>
+    <linearGradient id="visorRim" x1="20" y1="24" x2="100" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0.65"/>
+    </linearGradient>
+    <filter id="glowB" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#bgB)" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+  <!-- Minimal robot visor with subtle serrated receipt bottom -->
+  <path d="M 28 30 H 92 A 12 12 0 0 1 104 42 V 82 L 94 75 L 84 82 L 72 75 L 60 82 L 48 75 L 36 82 L 26 75 L 16 82 V 42 A 12 12 0 0 1 28 30 Z" fill="#0d111b" stroke="url(#visorRim)" stroke-width="2"/>
+  <!-- Twin vertical robot eyes -->
+  <g filter="url(#glowB)">
+    <rect x="40" y="42" width="11" height="28" rx="5.5" fill="#f8fafc"/>
+    <rect x="69" y="42" width="11" height="28" rx="5.5" fill="#38bdf8"/>
+  </g>
+  <!-- Signal orange status dot -->
+  <circle cx="96" cy="24" r="6" fill="#ff6b3d"/>
+</svg>

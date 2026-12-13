@@ -36,11 +36,11 @@ nsis:
   allowToChangeInstallationDirectory: true
   shortcutName: TwiceTodo
   uninstallDisplayName: TwiceTodo
-  artifactName: TwiceTodo-v0.1.0-beta.1-win-x64-Setup.exe
+  artifactName: TwiceTodo-v1.0.0-win-x64-Setup.exe
   installerIcon: build/icons/icon.ico
   uninstallerIcon: build/icons/icon.ico
 portable:
-  artifactName: TwiceTodo-v0.1.0-beta.1-win-x64-Portable.exe
+  artifactName: TwiceTodo-v1.0.0-win-x64-Portable.exe
 mac:
   icon: build/icons/icon.icns
   category: public.app-category.productivity

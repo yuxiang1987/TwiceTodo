@@ -157,6 +157,7 @@ export interface SoundEngine {
   swallow(): void;
   stamp(): void;
   crumple(): void;
+  deletePop(): void;
   mailboxAlert(): void;
 }
 
@@ -622,6 +623,21 @@ export function createSoundEngine(options?: SoundEngineOptions): SoundEngine {
     }
   }
 
+  function deletePop(): void {
+    if (ensureContext() === null) {
+      return;
+    }
+    // 85ms 极简清脆删除轻弹音（440Hz -> 190Hz 柔滑下降 + 18ms 轻微气声）
+    partial(440, 0.085, 0.16, {
+      at: 0,
+      type: "sine",
+      attack: 0.004,
+      glideTo: 190,
+      glide: 0.068,
+    });
+    noise(0.018, 2200, 1.4, 0.12, { at: 0 });
+  }
+
   function mailboxAlert(): void {
     if (ensureContext() === null) {
       return;
@@ -736,6 +752,7 @@ export function createSoundEngine(options?: SoundEngineOptions): SoundEngine {
     swallow,
     stamp,
     crumple,
+    deletePop,
     mailboxAlert,
   };
 }

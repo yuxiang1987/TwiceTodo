@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案 C-流光版 · 钛金属激光磁吸票据夹 — TwiceTodo</title>
+<style>
+  @property --beam {
+    syntax: '<percentage>';
+    initial-value: 0%;
+    inherits: false;
+  }
+
+  :root {
+    --ti-bg: rgba(20, 22, 28, 0.92);
+    --ti-border: rgba(255, 255, 255, 0.12);
+    --sheet: rgba(15, 17, 23, 0.90);
+    --text-1: #f8fafc;
+    --text-2: #9ca3af;
+    --text-3: #64748b;
+    --accent: #ff6b3d;
+    --cyan: #22d3ee;
+    --green: #34d399;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: var(--font-sans); color: var(--text-1);
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+
+  .desktop {
+    position: relative; width: 100vw; height: 100vh;
+    background:
+      radial-gradient(760px 560px at 88% 26%, rgba(34, 211, 238, 0.13), transparent 58%),
+      radial-gradient(640px 520px at 86% 62%, rgba(255, 107, 61, 0.10), transparent 58%),
+      linear-gradient(150deg, #080a0f 0%, #0d1018 100%);
+    overflow: hidden;
+  }
+
+  /* Left main workspace completely unobstructed */
+  .center-work {
+    position: absolute; top: 44px; left: 52px; right: 424px; bottom: 72px;
+    background: rgba(16, 19, 28, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .cw-bar {
+    height: 38px; border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; font-size: 12px; color: var(--text-3);
+  }
+  .cw-dots { display: flex; gap: 6px; }
+  .cw-dots span { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.16); }
+  .cw-body { padding: 28px 34px; display: flex; flex-direction: column; gap: 14px; }
+  .cw-h { font-size: 18px; font-weight: 650; color: #f1f5f9; }
+  .cw-p { font-size: 13.5px; color: var(--text-2); line-height: 1.7; max-width: 540px; }
+  .cw-code {
+    margin-top: 8px; padding: 16px; border-radius: 10px;
+    background: rgba(7, 9, 14, 0.7); border: 1px solid rgba(255,255,255,0.06);
+    font-family: var(--font-mono); font-size: 12px; color: #7dd3fc; line-height: 1.8;
+  }
+
+  /* Prototype C Glow: Right-Edge Titanium Laser Dispenser */
+  .edge-clip {
+    position: absolute; top: 44px; right: 24px; width: 372px; z-index: 30;
+    display: flex; flex-direction: column;
+  }
+
+  .clip-head {
+    background: linear-gradient(180deg, rgba(32, 36, 46, 0.94), rgba(18, 20, 27, 0.96));
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--ti-border);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.16);
+    padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: relative; z-index: 5;
+  }
+  .clip-brand { display: flex; align-items: center; gap: 9px; }
+  .clip-brand svg { width: 22px; height: 22px; }
+  .clip-name { font-size: 13.5px; font-weight: 650; }
+  .led { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+  .clip-nav { display: flex; align-items: center; gap: 4px; }
+  .mode-tab {
+    height: 28px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid transparent; background: transparent;
+    font-size: 12px; font-weight: 550; color: var(--text-2);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .mode-tab:hover { color: #fff; background: rgba(255,255,255,0.06); }
+  .mode-tab.active {
+    background: rgba(255,255,255,0.11); border-color: rgba(255,255,255,0.14); color: #fff;
+  }
+  .cnt { font-family: var(--font-mono); font-size: 11px; color: var(--accent); font-weight: 650; }
+
+  /* Animated Laser Thermal Print Head Slot */
+  .laser-head {
+    width: calc(100% - 22px); margin: 0 auto; height: 4px;
+    border-radius: 99px;
+    background: linear-gradient(90deg,
+      rgba(34, 211, 238, 0.15) 0%,
+      rgba(34, 211, 238, 0.95) var(--beam),
+      rgba(255, 107, 61, 0.95) calc(var(--beam) + 14%),
+      rgba(34, 211, 238, 0.15) 100%);
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.65), 0 0 24px rgba(255, 107, 61, 0.35);
+    animation: scanBeam 2.8s ease-in-out infinite alternate;
+    position: relative; z-index: 4;
+  }
+  @keyframes scanBeam {
+    from { --beam: 10%; }
+    to { --beam: 76%; }
+  }
+
+  .clip-paper {
+    width: calc(100% - 28px); margin: -1px auto 0;
+    background: var(--sheet);
+    backdrop-filter: blur(28px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-top: none;
+    border-radius: 0 0 15px 15px;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55);
+    position: relative; z-index: 3;
+    overflow: hidden;
+  }
+  /* Luminous right edge spine */
+  .clip-paper::after {
+    content: ""; position: absolute; right: 0; top: 14px; bottom: 14px; width: 2px;
+    background: linear-gradient(180deg, rgba(34,211,238,0.8), rgba(255,107,61,0.7), transparent);
+    box-shadow: 0 0 10px rgba(34,211,238,0.5);
+  }
+
+  .sheet-pad { padding: 16px 18px 14px; }
+  .mono-bar {
+    display: flex; justify-content: space-between;
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-3);
+    padding-bottom: 10px; border-bottom: 1px dashed rgba(255,255,255,0.10);
+  }
+  .due-tag { color: var(--cyan); font-weight: 600; }
+
+  .edit-title {
+    width: 100%; border: none; outline: none; background: transparent;
+    font-size: 14.5px; font-weight: 600; color: #fff; margin: 12px 0 10px; font-family: var(--font-sans);
+  }
+  .todo-rows { display: flex; flex-direction: column; gap: 9px; padding-bottom: 14px; }
+  .t-row { display: flex; align-items: flex-start; gap: 9px; font-size: 13.5px; line-height: 1.45; color: #e2e8f0; cursor: pointer; }
+  .sq {
+    width: 15px; height: 15px; margin-top: 2px; border-radius: 4px;
+    border: 1.5px solid rgba(255,255,255,0.28); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sq svg { opacity: 0; }
+  .t-row.done .sq { background: var(--cyan); border-color: var(--cyan); color: #080a0f; box-shadow: 0 0 10px rgba(34,211,238,0.5); }
+  .t-row.done .sq svg { opacity: 1; }
+  .t-row.done span { text-decoration: line-through; color: var(--text-3); }
+
+  .sheet-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.10);
+    font-size: 11.5px; color: var(--text-3);
+  }
+  .btn-laser {
+    border: none; background: linear-gradient(135deg, #ff6b3d, #f97316); color: #fff;
+    height: 28px; padding: 0 12px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 0 14px rgba(255,107,61,0.4);
+  }
+
+  .filter-strip { display: flex; gap: 4px; padding: 12px 14px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .f-pill { border: none; background: transparent; padding: 4px 9px; border-radius: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; }
+  .f-pill.active { background: rgba(34,211,238,0.16); color: #67e8f9; font-weight: 600; }
+
+  .perf-item { padding: 13px 16px; border-bottom: 1px dashed rgba(255,255,255,0.09); }
+  .perf-item:last-child { border-bottom: none; }
+  .perf-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .perf-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+  .tag-sm { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.08); color: #cbd5e1; }
+  .perf-title { font-size: 13.5px; color: #f1f5f9; }
+
+  .due-box { padding: 15px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .due-head { display: flex; align-items: center; gap: 8px; color: #ff8a65; font-size: 12px; font-weight: 600; }
+  .due-body { font-size: 14px; font-weight: 600; }
+  .due-row { display: flex; gap: 8px; }
+  .b-line { flex: 1; height: 30px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: #e2e8f0; font-size: 12px; cursor: pointer; }
+  .b-fill { flex: 1; height: 30px; border-radius: 7px; border: none; background: linear-gradient(135deg, #22d3ee, #38bdf8); color: #080a0f; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+  .set-pad { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+  .s-row { display: flex; justify-content: space-between; align-items: center; }
+  .s-tog { width: 34px; height: 19px; border-radius: 99px; background: rgba(255,255,255,0.16); position: relative; cursor: pointer; }
+  .s-tog.on { background: var(--cyan); box-shadow: 0 0 10px rgba(34,211,238,0.45); }
+  .s-tog::after { content:""; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:#fff; transition:transform .14s; }
+  .s-tog.on::after { transform: translateX(15px); }
+
+  .taskbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 44px;
+    background: rgba(10, 12, 18, 0.84); backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 12px; color: var(--text-2);
+  }
+  .demo-bar {
+    position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%);
+    background: rgba(16, 19, 28, 0.90); backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 99px;
+    padding: 5px; display: flex; align-items: center; gap: 4px; z-index: 40;
+  }
+  .demo-tag { font-size: 12px; font-weight: 600; color: #e2e8f0; padding: 0 12px 0 10px; border-right: 1px solid rgba(255,255,255,0.12); }
+  .demo-btn { border: none; background: transparent; padding: 6px 12px; border-radius: 99px; font-size: 12px; color: var(--text-2); cursor: pointer; }
+  .demo-btn.active { background: rgba(255,255,255,0.14); color: #fff; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="desktop">
+  <div class="center-work">
+    <div class="cw-bar">
+      <div class="cw-dots"><span></span><span></span><span></span></div>
+      <span>主工作区 · 零遮挡对照记录</span>
+    </div>
+    <div class="cw-body">
+      <div class="cw-h">钛金属激光磁吸票据夹</div>
+      <div class="cw-p">深空钛灰机身配合水平流动的激光热敏出纸槽，既保留右侧零遮挡对照记录的实用性，又把科技感集中在出纸缝与右侧微光脊线上，克制而不花哨。</div>
+      <div class="cw-code">
+        export const theme = 'titanium-laser-glow';<br/>
+        export const hotkey = 'DoubleAlt';<br/>
+        export const syncTarget = 'Obsidian :: ## 双击待办';
+      </div>
+    </div>
+  </div>
+
+  <div class="edge-clip">
+    <div class="clip-head">
+      <div class="clip-brand">
+        <svg viewBox="0 0 100 100" fill="none">
+          <path d="M 25 16 H 71 A 6 6 0 0 1 77 22 V 82 L 68.5 73.5 L 60 82 L 48 72 L 36 82 L 27.5 73.5 L 19 82 V 22 A 6 6 0 0 1 25 16 Z" fill="#ffffff"/>
+          <rect x="31" y="29" width="24" height="5" rx="2.5" fill="#14161c"/>
+          <rect x="31" y="38" width="15" height="4.5" rx="2.25" fill="#14161c" opacity="0.35"/>
+          <path d="M 32 54 L 42 63.5 L 64 43" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="83" cy="20" r="6" fill="#ff6b3d"/>
+        </svg>
+        <span class="clip-name">TwiceTodo</span>
+        <span class="led"></span>
+      </div>
+      <div class="clip-nav">
+        <button class="mode-tab active" id="tabCap" onclick="setView('capture')">写小票</button>
+        <button class="mode-tab" id="tabBox" onclick="setView('inbox')">票夹 <span class="cnt">3</span></button>
+        <button class="mode-tab" id="tabSet" onclick="setView('settings')" style="padding:0 7px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="laser-head"></div>
+
+    <div class="clip-paper" id="viewCapture">
+      <div class="sheet-pad">
+        <div class="mono-bar">
+          <span>NO.042 · 20:45</span>
+          <span class="due-tag">今天 21:30</span>
+        </div>
+        <input class="edit-title" value="钛金属激光出票器原型" />
+        <div class="todo-rows">
+          <div class="t-row done" onclick="this.classList.toggle('done')">
+            <div class="sq"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <span>出纸口激光扫光动效 + 冰青状态灯</span>
+          </div>
+          <div class="t-row" onclick="this.classList.toggle('done')">
+            <div class="sq"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <span>左侧代码与文档 100% 不被遮挡</span>
+          </div>
+          <div class="t-row" onclick="this.classList.toggle('done')">
+            <div class="sq"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <span>一键切换连续票夹清单与设置</span>
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <span>Tab 提醒 · Esc 收起</span>
+          <button class="btn-laser" onclick="setView('inbox')">撕票 · Ctrl+↵</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="clip-paper hidden" id="viewInbox">
+      <div class="filter-strip">
+        <button class="f-pill" onclick="pf(this)">待办 3</button>
+        <button class="f-pill" onclick="pf(this)">进行中 1</button>
+        <button class="f-pill" onclick="pf(this)">已完成 5</button>
+        <button class="f-pill active" onclick="pf(this)">全部 9</button>
+      </div>
+      <div class="perf-item">
+        <div class="perf-top"><span class="perf-meta">NO.042 · 20:45</span><span class="tag-sm">待办</span></div>
+        <div class="perf-title">钛金属激光出票器原型</div>
+      </div>
+      <div class="perf-item">
+        <div class="perf-top"><span class="perf-meta">NO.041 · 16:20</span><span class="tag-sm" style="color:#67e8f9">进行中</span></div>
+        <div class="perf-title">核对 v0.2.0 Windows 安装包图标与启动速度</div>
+      </div>
+      <div class="perf-item">
+        <div class="perf-top"><span class="perf-meta">NO.039 · 昨天</span><span class="tag-sm" style="color:#6ee7b7">已完成</span></div>
+        <div class="perf-title" style="color:var(--text-3); text-decoration:line-through">发布官网至 twicetodo.vercel.app</div>
+      </div>
+    </div>
+
+    <div class="clip-paper hidden" id="viewDue">
+      <div class="due-box">
+        <div class="due-head"><span class="led" style="background:var(--accent); box-shadow:0 0 10px var(--accent)"></span><span>到期提醒 · 21:30</span></div>
+        <div class="due-body">评审 TwiceTodo 流光极简版</div>
+        <div class="due-row">
+          <button class="b-line" onclick="setView('capture')">10 分钟后</button>
+          <button class="b-fill" onclick="setView('inbox')">标记完成</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="clip-paper hidden" id="viewSettings">
+      <div class="set-pad">
+        <div class="s-row"><span>激光扫描出纸光效</span><div class="s-tog on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="s-row"><span>显示底部虚拟键盘</span><div class="s-tog" onclick="this.classList.toggle('on')"></div></div>
+        <div class="s-row"><span>Obsidian 自动同步</span><div class="s-tog on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="taskbar">
+    <span>方案 C-流光版 · 钛金属激光磁吸票据夹</span>
+    <span style="color:#e2e8f0">TwiceTodo · 3 项待办</span>
+  </div>
+
+  <div class="demo-bar">
+    <span class="demo-tag">方案 C-流光版</span>
+    <button class="demo-btn active" data-state="capture" onclick="setView('capture')">写小票</button>
+    <button class="demo-btn" data-state="inbox" onclick="setView('inbox')">票夹清单</button>
+    <button class="demo-btn" data-state="due" onclick="setView('due')">到期提醒</button>
+    <button class="demo-btn" data-state="settings" onclick="setView('settings')">设置中心</button>
+  </div>
+</div>
+
+<script>
+  const views = { capture: document.getElementById('viewCapture'), inbox: document.getElementById('viewInbox'), due: document.getElementById('viewDue'), settings: document.getElementById('viewSettings') };
+  function setView(v) {
+    Object.keys(views).forEach(k => views[k].classList.toggle('hidden', k !== v));
+    document.getElementById('tabCap').classList.toggle('active', v === 'capture');
+    document.getElementById('tabBox').classList.toggle('active', v === 'inbox');
+    document.getElementById('tabSet').classList.toggle('active', v === 'settings');
+    document.querySelectorAll('.demo-btn').forEach(b => b.classList.toggle('active', b.dataset.state === v));
+  }
+  function pf(el) { el.parentElement.querySelectorAll('.f-pill').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+  const init = new URLSearchParams(location.search).get('state');
+  if (init && views[init]) setView(init);
+</script>
+</body>
+</html>

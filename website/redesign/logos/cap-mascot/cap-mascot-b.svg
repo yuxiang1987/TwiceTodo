@@ -1,0 +1,35 @@
+<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <title>TwiceTodo Cap Mascot B — Signal Orange Street Cap</title>
+  <defs>
+    <linearGradient id="headB" x1="36" y1="48" x2="112" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171923"/>
+      <stop offset="100%" stop-color="#090b10"/>
+    </linearGradient>
+    <linearGradient id="capB" x1="34" y1="26" x2="118" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff7a4d"/>
+      <stop offset="100%" stop-color="#eb481e"/>
+    </linearGradient>
+    <linearGradient id="cyanEyeB" x1="94" y1="84" x2="94" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <filter id="glowB" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Round Robot Head -->
+  <circle cx="76" cy="94" r="46" fill="url(#headB)" stroke="rgba(255,255,255,0.16)" stroke-width="2.4"/>
+
+  <!-- Backwards Cap Bill (dark graphite contrast) -->
+  <path d="M 114 59 C 135 58 149 62 149 70 C 149 76 135 78 118 75 L 112 68 Z" fill="#1e2230" stroke="rgba(255,255,255,0.22)" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Vibrant Signal Orange Cap Crown -->
+  <path d="M 30 74 C 30 40 50 26 76 26 C 102 26 122 40 122 74 C 104 68 48 68 30 74 Z" fill="url(#capB)" stroke="#ff9876" stroke-width="1.5" stroke-linejoin="round"/>
+  <ellipse cx="76" cy="25" rx="6" ry="3.2" fill="#1e2230"/>
+  <text x="76" y="57" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif" font-size="13.5" font-weight="800" letter-spacing="-0.2">TwiceTodo</text>
+
+  <!-- Twin Vertical Robot Eyes (White + Glacier Cyan) -->
+  <rect x="57" y="85" width="11.5" height="31" rx="5.75" fill="#ffffff"/>
+  <rect x="83.5" y="85" width="11.5" height="31" rx="5.75" fill="url(#cyanEyeB)" filter="url(#glowB)"/>
+</svg>

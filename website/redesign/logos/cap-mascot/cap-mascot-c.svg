@@ -1,0 +1,26 @@
+<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <title>TwiceTodo Cap Mascot C — Minimal Flat Geometric</title>
+  <defs>
+    <linearGradient id="orangeEyeC" x1="94" y1="84" x2="94" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff7a4d"/>
+      <stop offset="100%" stop-color="#ff5b2e"/>
+    </linearGradient>
+    <filter id="glowC" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Clean Flat Round Head -->
+  <circle cx="76" cy="94" r="46" fill="#111319" stroke="#2c3140" stroke-width="2.5"/>
+
+  <!-- Crisp Flat Backwards Cap -->
+  <path d="M 115 61 H 142 A 7 7 0 0 1 142 75 H 116 Z" fill="#ff5b2e"/>
+  <path d="M 30 74 C 30 40 50 26 76 26 C 102 26 122 40 122 74 H 30 Z" fill="#1e222d" stroke="#32384a" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="69" y="21" width="14" height="5" rx="2.5" fill="#ff5b2e"/>
+  <text x="76" y="58" text-anchor="middle" fill="#ffffff" font-family="'SF Mono', 'JetBrains Mono', Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="-0.3">TwiceTodo</text>
+
+  <!-- Clean Twin Vertical Eyes -->
+  <rect x="56" y="86" width="12" height="30" rx="6" fill="#ffffff"/>
+  <rect x="84" y="86" width="12" height="30" rx="6" fill="url(#orangeEyeC)" filter="url(#glowC)"/>
+</svg>

@@ -291,8 +291,8 @@ describe("P0-T03 WindowManager 五透明置顶窗口编排与收起看门狗", (
 
   it("严格对齐 TDD §2.2 五窗口尺寸、focusable、acceptFirstMouse 与 alwaysOnTop 规范", () => {
     expect(WINDOW_SPECS.island).toMatchObject({
-      width: 380,
-      height: 700,
+      width: 480,
+      height: 720,
       focusable: true,
       alwaysOnTopLevel: "floating",
       permanentClickThrough: false,
@@ -313,8 +313,8 @@ describe("P0-T03 WindowManager 五透明置顶窗口编排与收起看门狗", (
       permanentClickThrough: false,
     });
     expect(WINDOW_SPECS.settings).toMatchObject({
-      width: 720,
-      height: 580,
+      width: 480,
+      height: 600,
       focusable: true,
       alwaysOnTopLevel: "pop-up-menu",
       permanentClickThrough: false,
@@ -328,10 +328,10 @@ describe("P0-T03 WindowManager 五透明置顶窗口编排与收起看门狗", (
 
   it("纯函数布局计算器精确计算 5 窗口多屏 bounds 且严禁调用 setPosition", () => {
     expect(computeIslandBounds(PRIMARY_DISPLAY)).toEqual({
-      x: 770,
+      x: 720,
       y: 0,
-      width: 380,
-      height: 700,
+      width: 480,
+      height: 720,
     });
 
     expect(computeTypewriterBounds(PRIMARY_DISPLAY)).toEqual({
@@ -355,10 +355,10 @@ describe("P0-T03 WindowManager 五透明置顶窗口编排与收起看门狗", (
     });
 
     expect(computeSettingsBounds(PRIMARY_DISPLAY)).toEqual({
-      x: 600,
-      y: 230,
-      width: 720,
-      height: 580,
+      x: 720,
+      y: 220,
+      width: 480,
+      height: 600,
     });
 
     expect(computeFxBounds(SECONDARY_DISPLAY)).toEqual({
@@ -1518,22 +1518,14 @@ describe("P4-T01: 圆形邮箱跨屏 setBounds 重锚定与四象限边缘布局
         layoutAfterDrag.dock
       );
 
-      // 在左下象限状态下创建小票：fx 飞票终点应精准指向左下象限圆图标中心
+      // 在左下象限状态下创建小票：单灵动岛架构下正常入库且不弹出独立像素电脑或飞票特效
       const createRes = await ipc.invoke("ticket:create", {
         markdownText: "测试四象限飞票落点",
         dueAt: null,
         dueLabel: "",
       });
       expect(createRes).toMatchObject({ ok: true });
-      const fx = created.get("fx")!;
-      await Promise.resolve();
-      const flightCall = fx.webContentsSendCalls.find(
-        (c) => c.channel === "fx:play-flight"
-      );
-      expect(flightCall).toBeDefined();
-      expect((flightCall?.args[0] as { toScreen: { x: number; y: number } }).toScreen).toEqual(
-        mgr.getMailboxOrbScreenCenter(PRIMARY_DISPLAY)
-      );
+      expect(store.getSnapshot().tickets).toHaveLength(1);
     } finally {
       controller.dispose();
       mgr.dispose();
@@ -1924,14 +1916,13 @@ describe("Spotlight 方案 A：灵动岛失焦自动收起双舱并保留草稿"
       // 未打开会话时 closeInputSessionOnBlur 返回 false
       expect(controller.closeInputSessionOnBlur()).toBe(false);
 
-      // 打开会话并写入草稿
+      // 打开会话并写入草稿（默认 hideTypewriter: true，仅唤出单灵动岛）
       expect(controller.toggleInputSession()).toBe(true);
       store.saveDraft({ markdownText: "保留这段未提交草稿" });
 
       const island = created.get("island")!;
-      const tw = created.get("typewriter")!;
       expect(island.isVisible()).toBe(true);
-      expect(tw.isVisible()).toBe(true);
+      expect(created.get("typewriter")?.isVisible() ?? false).toBe(false);
 
       // 超过 220ms 宽限期后触发 blur
       nowTs += DEFAULT_ISLAND_BLUR_GRACE_MS + 10;
@@ -1952,10 +1943,6 @@ describe("Spotlight 方案 A：灵动岛失焦自动收起双舱并保留草稿"
       expect(store.getSnapshot().ui.sessionOpen).toBe(false);
       expect(store.getSnapshot().draft.markdownText).toBe("保留这段未提交草稿");
       expect(island.webContentsSendCalls.at(-1)).toEqual({
-        channel: "session:visibility",
-        args: [{ open: false, focusIme: false }],
-      });
-      expect(tw.webContentsSendCalls.at(-1)).toEqual({
         channel: "session:visibility",
         args: [{ open: false, focusIme: false }],
       });
@@ -2068,52 +2055,23 @@ describe("Spotlight 方案 A：灵动岛失焦自动收起双舱并保留草稿"
     }).register();
 
     try {
-      // 双击 Ctrl 打开 -> 灵动岛、打字机、圆形邮箱三窗同出
+      // 双击 Alt 打开 -> 单灵动岛唤出（默认隐藏虚拟键盘与独立像素电脑）
       expect(controller.toggleInputSession()).toBe(true);
       const island = created.get("island")!;
-      const tw = created.get("typewriter")!;
-      const mb = created.get("mailbox")!;
       expect(island.isVisible()).toBe(true);
-      expect(tw.isVisible()).toBe(true);
-      expect(mb.isVisible()).toBe(true);
-      expect(store.getSnapshot().ui.mailboxVisible).toBe(true);
+      expect(created.get("typewriter")?.isVisible() ?? false).toBe(false);
+      expect(created.get("mailbox")?.isVisible() ?? false).toBe(false);
 
-      // 会话打开期间不允许自动隐藏圆形邮箱
-      expect(controller.scheduleMailboxAutoHideIfEligible(100)).toBe(false);
-
-      // 双击 Ctrl 关闭 -> 未展开长卷时 400ms 后自动隐藏圆形邮箱
+      // 双击 Alt 关闭 -> 灵动岛收起
       expect(controller.toggleInputSession()).toBe(false);
-      vi.advanceTimersByTime(399);
-      expect(mb.isVisible()).toBe(true);
-      vi.advanceTimersByTime(1);
-      expect(mb.isVisible()).toBe(false);
-      expect(store.getSnapshot().ui.mailboxVisible).toBe(false);
+      expect(store.getSnapshot().ui.sessionOpen).toBe(false);
 
-      // 再次打开后失焦自动收起 -> 1200ms 内若展开长卷，邮箱不隐藏
-      expect(controller.toggleInputSession()).toBe(true);
-      expect(mb.isVisible()).toBe(true);
-      expect(controller.closeInputSessionOnBlur()).toBe(true);
-
-      vi.advanceTimersByTime(500);
-      expect(mb.isVisible()).toBe(true);
-      ipc.emit("mailbox:set-roll-open", { open: true });
-      vi.advanceTimersByTime(2000);
-      expect(mb.isVisible()).toBe(true);
-
-      // 展开历史长卷后再次双击热键 -> 收起长卷并 400ms 后隐藏圆形邮箱
-      expect(controller.toggleInputSession()).toBe(false);
-      expect(store.isRollOpen()).toBe(false);
-      vi.advanceTimersByTime(400);
-      expect(mb.isVisible()).toBe(false);
-
-      // 展开设置窗期间双击热键 -> 关闭设置并隐藏圆形邮箱
+      // 展开设置窗期间双击热键 -> 关闭设置
       expect(controller.toggleInputSession()).toBe(true);
       controller.openSettings();
       expect(store.isSettingsOpen()).toBe(true);
       expect(controller.toggleInputSession()).toBe(false);
       expect(store.isSettingsOpen()).toBe(false);
-      vi.advanceTimersByTime(400);
-      expect(mb.isVisible()).toBe(false);
     } finally {
       controller.dispose();
       mgr.dispose();

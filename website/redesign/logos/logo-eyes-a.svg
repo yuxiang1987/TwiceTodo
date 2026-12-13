@@ -1,0 +1,39 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <title>TwiceTodo Logo A — Apple Intelligence Twin Eyes</title>
+  <defs>
+    <linearGradient id="bgA" x1="16" y1="10" x2="104" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171b26"/>
+      <stop offset="55%" stop-color="#0b0d14"/>
+      <stop offset="100%" stop-color="#07080d"/>
+    </linearGradient>
+    <linearGradient id="rimA" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff6b3d"/>
+      <stop offset="48%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="eyeLeftA" x1="43" y1="36" x2="43" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+    <linearGradient id="eyeRightA" x1="77" y1="36" x2="77" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ff9270"/>
+    </linearGradient>
+    <filter id="glowA" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Squircle obsidian chassis with flowing rim -->
+  <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#bgA)" stroke="url(#rimA)" stroke-width="2.5"/>
+  <!-- Subtle top glass specular -->
+  <path d="M 32 11 H 88 C 98 11 106 18 108 28 C 92 20 76 17 60 17 C 44 17 28 20 12 28 C 14 18 22 11 32 11 Z" fill="#ffffff" opacity="0.07"/>
+  <!-- Twin vertical luminous robot eyes -->
+  <g filter="url(#glowA)">
+    <rect x="37" y="38" width="12" height="44" rx="6" fill="url(#eyeLeftA)"/>
+    <rect x="71" y="38" width="12" height="44" rx="6" fill="url(#eyeRightA)"/>
+  </g>
+</svg>
