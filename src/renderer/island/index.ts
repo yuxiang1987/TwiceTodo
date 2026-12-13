@@ -1055,13 +1055,23 @@ export function mountIslandWindow(): void {
         body.innerHTML = renderReceiptMarkdown(ticket.markdownText, {
           interactiveTicketId: ticket.id,
         });
+        body.addEventListener("mousedown", (ev) => {
+          if (
+            ev.target instanceof HTMLElement &&
+            ev.target.closest(".md-task[data-toggle-line]")
+          ) {
+            ev.preventDefault();
+            ev.stopPropagation();
+          }
+        });
         body.addEventListener("click", (ev) => {
           const taskEl =
             ev.target instanceof HTMLElement
-              ? ev.target.closest<HTMLElement>(".md-task[data-line-index]")
+              ? ev.target.closest<HTMLElement>(".md-task[data-toggle-line]")
               : null;
           if (!taskEl) return;
-          const idx = Number.parseInt(taskEl.dataset.lineIndex ?? "", 10);
+          ev.stopPropagation();
+          const idx = Number.parseInt(taskEl.dataset.toggleLine ?? "", 10);
           if (Number.isInteger(idx) && idx >= 0) {
             sfx.space();
             void bridge?.invoke("ticket:toggle-task-line", {
