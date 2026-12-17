@@ -11,6 +11,7 @@ import {
 import path from "node:path";
 import {
   DEFAULT_OBSIDIAN_DAILY_HEADING,
+  isNoteTicket,
   type ObsidianSyncConfig,
   type TodoStatus,
   type TodoTicket,
@@ -79,19 +80,28 @@ export function sanitizeFilenameSegment(raw: string): string {
 export function renderDailyTicketBlock(ticket: TodoTicket): string {
   const startMarker = `<!-- drt:start:${ticket.id} -->`;
   const endMarker = `<!-- drt:end:${ticket.id} -->`;
-  const checkbox = ticket.status === "done" ? "x" : " ";
   const timeStr = formatLocalTime(ticket.createdAt);
 
-  const metaParts: string[] = [`**${ticket.serial}**`, `\`${timeStr}\``];
-  const statusBadge = formatStatusBadge(ticket.status);
-  if (statusBadge.length > 0) {
-    metaParts.push(statusBadge);
-  }
-  if (ticket.dueLabel.trim().length > 0) {
-    metaParts.push(`⏰ ${ticket.dueLabel.trim()}`);
+  let headerLine: string;
+  if (isNoteTicket(ticket)) {
+    const metaParts: string[] = [`**${ticket.serial}**`, `\`${timeStr}\``, "💡 灵感"];
+    if (ticket.pinned) {
+      metaParts.push("📌 置顶");
+    }
+    headerLine = `- ${metaParts.join(" · ")}`;
+  } else {
+    const checkbox = ticket.status === "done" ? "x" : " ";
+    const metaParts: string[] = [`**${ticket.serial}**`, `\`${timeStr}\``];
+    const statusBadge = formatStatusBadge(ticket.status);
+    if (statusBadge.length > 0) {
+      metaParts.push(statusBadge);
+    }
+    if (ticket.dueLabel.trim().length > 0) {
+      metaParts.push(`⏰ ${ticket.dueLabel.trim()}`);
+    }
+    headerLine = `- [${checkbox}] ${metaParts.join(" · ")}`;
   }
 
-  const headerLine = `- [${checkbox}] ${metaParts.join(" · ")}`;
   const bodyLines = ticket.markdownText
     .replace(/\r\n?/g, "\n")
     .split("\n")
@@ -100,7 +110,7 @@ export function renderDailyTicketBlock(ticket: TodoTicket): string {
   return [startMarker, headerLine, ...bodyLines, endMarker].join("\n");
 }
 
-type ObsidianStatusSectionKey = "doing" | "pending" | "done";
+type ObsidianStatusSectionKey = "doing" | "pending" | "note" | "done";
 
 interface ParsedTicketBlock {
   readonly id: string;
@@ -112,25 +122,29 @@ interface ParsedTicketBlock {
 const STATUS_SECTION_ORDER: readonly ObsidianStatusSectionKey[] = [
   "doing",
   "pending",
+  "note",
   "done",
 ];
 
 const STATUS_SECTION_TITLES: Readonly<Record<ObsidianStatusSectionKey, string>> = {
   doing: "⏳ 进行中",
   pending: "📌 待办",
+  note: "💡 灵感闪念",
   done: "✅ 已完成",
 };
 
 const STATUS_SECTION_TITLE_SET = new Set<string>(Object.values(STATUS_SECTION_TITLES));
 
-function getStatusSectionKey(status: TodoStatus): ObsidianStatusSectionKey {
-  if (status === "doing") return "doing";
-  if (status === "done") return "done";
+function getStatusSectionKey(ticket: TodoTicket): ObsidianStatusSectionKey {
+  if (isNoteTicket(ticket)) return "note";
+  if (ticket.status === "doing") return "doing";
+  if (ticket.status === "done") return "done";
   return "pending";
 }
 
-function getStatusSortRank(status: TodoStatus): number {
-  switch (status) {
+function getStatusSortRank(ticket: TodoTicket): number {
+  if (isNoteTicket(ticket)) return 3;
+  switch (ticket.status) {
     case "doing":
       return 0;
     case "due":
@@ -138,7 +152,7 @@ function getStatusSortRank(status: TodoStatus): number {
     case "pending":
       return 2;
     case "done":
-      return 3;
+      return 4;
   }
 }
 
@@ -166,7 +180,9 @@ function classifyDailyTicketBlock(id: string, raw: string): ParsedTicketBlock {
   const lines = raw.split("\n");
   const headerLine = lines[1] ?? "";
   let section: ObsidianStatusSectionKey = "pending";
-  if (headerLine.includes("⏳ 进行中")) {
+  if (headerLine.includes("💡 灵感") || (headerLine.startsWith("- ") && !headerLine.startsWith("- ["))) {
+    section = "note";
+  } else if (headerLine.includes("⏳ 进行中")) {
     section = "doing";
   } else if (headerLine.startsWith("- [x]") || headerLine.includes("✅ 已完成")) {
     section = "done";
@@ -264,6 +280,7 @@ function parseSectionBody(
   const buckets: Record<ObsidianStatusSectionKey, ParsedTicketBlock[]> = {
     doing: [],
     pending: [],
+    note: [],
     done: [],
   };
   let foundExcluded = false;
@@ -367,14 +384,15 @@ export function upsertDailyNoteContent(
   const parsedNew: ParsedTicketBlock = {
     id: ticket.id,
     raw: block,
-    section: getStatusSectionKey(ticket.status),
-    isDue: ticket.status === "due",
+    section: getStatusSectionKey(ticket),
+    isDue: !isNoteTicket(ticket) && ticket.status === "due",
   };
 
   if (normalized.trim().length === 0) {
     const emptyBuckets: Record<ObsidianStatusSectionKey, ParsedTicketBlock[]> = {
       doing: [],
       pending: [],
+      note: [],
       done: [],
     };
     emptyBuckets[parsedNew.section].push(parsedNew);
@@ -393,6 +411,7 @@ export function upsertDailyNoteContent(
     const emptyBuckets: Record<ObsidianStatusSectionKey, ParsedTicketBlock[]> = {
       doing: [],
       pending: [],
+      note: [],
       done: [],
     };
     emptyBuckets[parsedNew.section].push(parsedNew);
@@ -418,6 +437,7 @@ export function upsertDailyNoteContent(
         const emptyBuckets: Record<ObsidianStatusSectionKey, ParsedTicketBlock[]> = {
           doing: [],
           pending: [],
+          note: [],
           done: [],
         };
         emptyBuckets[parsedNew.section].push(parsedNew);
@@ -504,11 +524,14 @@ export function renderStandaloneTicketNote(ticket: TodoTicket): string {
       ? `${formatLocalDate(ticket.dueAt)} ${formatLocalTime(ticket.dueAt)}`
       : ticket.dueLabel.trim();
 
+  const noteKind = isNoteTicket(ticket) ? "note" : "todo";
   const frontmatter = [
     "---",
     "source: desk-receipt-todo",
     `id: "${escapeYamlScalar(ticket.id)}"`,
     `serial: "${escapeYamlScalar(ticket.serial)}"`,
+    `kind: ${noteKind}`,
+    ...(noteKind === "note" && ticket.pinned ? ["pinned: true"] : []),
     `status: ${ticket.status}`,
     `created: "${createdStr}"`,
     `updated: "${updatedStr}"`,
@@ -671,7 +694,7 @@ export function syncAllTicketsToObsidian(
   }
 
   const ordered = [...tickets].sort((a, b) => {
-    const rankDiff = getStatusSortRank(a.status) - getStatusSortRank(b.status);
+    const rankDiff = getStatusSortRank(a) - getStatusSortRank(b);
     if (rankDiff !== 0) {
       return rankDiff;
     }

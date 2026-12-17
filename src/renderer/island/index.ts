@@ -1,5 +1,12 @@
 // src/renderer/island/index.ts
-import type { AppStateSnapshot, RollTabId, TodoStatus, TodoTicket } from "../../shared/domain";
+import {
+  extractHashtags,
+  isNoteTicket,
+  type AppStateSnapshot,
+  type RollTabId,
+  type TodoStatus,
+  type TodoTicket,
+} from "../../shared/domain";
 import type { IpcEventMap, ReceiptBridge } from "../../shared/ipc-types";
 import { createHitGuard } from "../common/hit-guard";
 import type { LogoEyeExpression } from "../common/logo-eyes";
@@ -10,6 +17,7 @@ import {
   DraftSaveScheduler,
   ImeSessionController,
   computeImeAnchorStyle,
+  computeMarkdownEnterContinuation,
   formatIslandClock,
   getDuePresetDisplayLabel,
   isExplicitNonComposingKeyEvent,
@@ -109,7 +117,7 @@ const CARET_NAV_CODES = new Set<string>([
   "PageDown",
 ]);
 
-type IslandViewMode = "capture" | "inbox" | "due";
+type IslandViewMode = "capture" | "inbox" | "notes" | "due";
 
 function applyThemeFromSnapshot(snapshot: AppStateSnapshot): void {
   document.documentElement.dataset.theme = snapshot.settings.theme;
@@ -205,8 +213,11 @@ export function mountIslandWindow(): void {
   const rawBtnDueLater = document.getElementById("btnDueLater");
   const rawBtnDueDone = document.getElementById("btnDueDone");
   const rawInboxViewport = document.getElementById("inboxViewport");
+  const rawNotesViewport = document.getElementById("notesViewport");
   const rawBtnInbox = document.getElementById("btnIslandInbox");
   const rawInboxBadge = document.getElementById("islandInboxBadge");
+  const rawBtnNotes = document.getElementById("btnIslandNotes");
+  const rawNotesBadge = document.getElementById("islandNotesBadge");
   const rawBtnSettings = document.getElementById("btnIslandSettings");
 
   if (
@@ -235,8 +246,11 @@ export function mountIslandWindow(): void {
   const btnDueLater = rawBtnDueLater instanceof HTMLButtonElement ? rawBtnDueLater : null;
   const btnDueDone = rawBtnDueDone instanceof HTMLButtonElement ? rawBtnDueDone : null;
   const inboxViewport = rawInboxViewport instanceof HTMLElement ? rawInboxViewport : null;
+  const notesViewport = rawNotesViewport instanceof HTMLElement ? rawNotesViewport : null;
   const btnInbox = rawBtnInbox instanceof HTMLButtonElement ? rawBtnInbox : null;
   const inboxBadge = rawInboxBadge instanceof HTMLElement ? rawInboxBadge : null;
+  const btnNotes = rawBtnNotes instanceof HTMLButtonElement ? rawBtnNotes : null;
+  const notesBadge = rawNotesBadge instanceof HTMLElement ? rawNotesBadge : null;
   const btnSettings = rawBtnSettings instanceof HTMLButtonElement ? rawBtnSettings : null;
 
   document.documentElement.dataset.window = "island";
@@ -253,8 +267,32 @@ export function mountIslandWindow(): void {
   let latestSnapshot: AppStateSnapshot | null = null;
   let viewMode: IslandViewMode = "capture";
   let activeInboxTab: RollTabId = "pending";
+  let notesSearchQuery = "";
+  let isNotesSearchComposing = false;
+  let activeNoteTag: string | null = null;
+  let expandedPinnedId: string | null = null;
+  let addingPinDraft = false;
+  let editingPinLabelId: string | null = null;
+  let addingCustomTag = false;
+  type NotesUndoAction =
+    | {
+        readonly type: "note";
+        readonly label: string;
+        readonly ticket: TodoTicket;
+      }
+    | {
+        readonly type: "tag";
+        readonly label: string;
+        readonly prevCustomTags: readonly string[];
+        readonly prevActiveTag: string | null;
+      };
+  let pendingNotesUndo: NotesUndoAction | null = null;
+  let notesUndoTimer: ReturnType<typeof setTimeout> | null = null;
+  let copiedNoteId: string | null = null;
+  let copiedTimer: ReturnType<typeof setTimeout> | null = null;
   let confirmingDeleteId: string | null = null;
   let calSelectedDate: Date | null = null;
+  let wasTimePickerOpen = false;
   let calSelectedWeekdays: number[] = [];
   let calViewYear = new Date().getFullYear();
   let calViewMonth = new Date().getMonth();
@@ -314,17 +352,18 @@ export function mountIslandWindow(): void {
     }
     postSubmitNotice = "";
     btnInbox?.classList.remove("inbox-catch");
+    btnNotes?.classList.remove("inbox-catch");
   }
 
-  function pulseInboxCatch(): void {
-    if (!btnInbox) return;
-    btnInbox.classList.remove("inbox-catch");
-    void btnInbox.offsetWidth;
-    btnInbox.classList.add("inbox-catch");
+  function pulseInboxCatch(targetBtn: HTMLButtonElement | null = btnInbox): void {
+    if (!targetBtn) return;
+    targetBtn.classList.remove("inbox-catch");
+    void targetBtn.offsetWidth;
+    targetBtn.classList.add("inbox-catch");
     if (catchTimer !== null) clearTimeout(catchTimer);
     catchTimer = setTimeout(() => {
       catchTimer = null;
-      btnInbox.classList.remove("inbox-catch");
+      targetBtn.classList.remove("inbox-catch");
     }, 520);
   }
 
@@ -570,16 +609,21 @@ export function mountIslandWindow(): void {
       submitGen += 1;
       const myGen = submitGen;
       isSubmitting = true;
+      const draftKind = controller.draftKind;
       const submitTask = editingTicketId
         ? bridge.invoke("ticket:update", {
             ticketId: editingTicketId,
             markdownText: draftPayload.markdownText,
+            kind: draftKind,
             dueAt: draftPayload.dueAt,
             dueLabel: draftPayload.dueLabel,
             recurrence: draftPayload.recurrence ?? null,
           })
         : bridge.invoke("ticket:create", {
             markdownText: draftPayload.markdownText,
+            kind: draftKind,
+            ...(draftPayload.pinned ? { pinned: true } : {}),
+            ...(draftPayload.pinLabel ? { pinLabel: draftPayload.pinLabel } : {}),
             dueOffsetMs: draftPayload.dueOffsetMs,
             dueAt: draftPayload.dueAt,
             dueLabel: draftPayload.dueLabel,
@@ -602,8 +646,10 @@ export function mountIslandWindow(): void {
               }
               postSubmitNotice = editingTicketId
                 ? "TwiceTodo · 修改已保存"
-                : "TwiceTodo · 已存入收件箱";
-              pulseInboxCatch();
+                : draftKind === "note"
+                  ? "TwiceTodo · 已存入灵感"
+                  : "TwiceTodo · 已存入收件箱";
+              pulseInboxCatch(draftKind === "note" ? btnNotes : btnInbox);
               retractTimer = setTimeout(() => {
                 retractTimer = null;
                 if (myGen !== submitGen) return;
@@ -645,7 +691,9 @@ export function mountIslandWindow(): void {
       draftSaveScheduler.cancel();
       const draftPayload = controller.getDraftPayload();
       const hasExpandedSheet =
-        viewMode === "inbox" || (controller.isPaperOpen && !paperHiddenByEsc);
+        viewMode === "inbox" ||
+        viewMode === "notes" ||
+        (controller.isPaperOpen && !paperHiddenByEsc);
 
       if (hasExpandedSheet && postSubmitCloseTimer === null) {
         if (preserveDraft && bridge) {
@@ -655,7 +703,7 @@ export function mountIslandWindow(): void {
         const myGen = submitGen;
         cancelPostSubmitLinger();
 
-        if (viewMode === "inbox") {
+        if (viewMode === "inbox" || viewMode === "notes") {
           viewMode = "capture";
           paperHiddenByEsc = true;
           postSubmitNotice = "TwiceTodo · 已收起";
@@ -711,6 +759,7 @@ export function mountIslandWindow(): void {
 
   const IDLE_FLIP_HINTS = [
     "敲字即吐纸",
+    "Shift+Tab 记灵感",
     "Tab 设提醒",
     "Ctrl+↵ 投递",
     "Esc 轻盈收起",
@@ -723,6 +772,7 @@ export function mountIslandWindow(): void {
     return (
       controller.sessionOpen &&
       viewMode === "capture" &&
+      state.draftKind === "todo" &&
       !state.editingTicketId &&
       !state.isComposing &&
       !state.isPaperOpen &&
@@ -760,6 +810,12 @@ export function mountIslandWindow(): void {
       islandStatus.textContent = `TwiceTodo · 收件箱 (${count})`;
       return;
     }
+    if (viewMode === "notes") {
+      lastIdleFlipRendered = -1;
+      const noteCount = (latestSnapshot?.tickets ?? []).filter((t) => isNoteTicket(t)).length;
+      islandStatus.textContent = `TwiceTodo · 灵感闪念 (${noteCount})`;
+      return;
+    }
     const state = controller.getState();
     if (postSubmitNotice.length > 0 && (!state.isPaperOpen || paperHiddenByEsc) && !state.isComposing) {
       lastIdleFlipRendered = -1;
@@ -776,29 +832,42 @@ export function mountIslandWindow(): void {
       return;
     }
     lastIdleFlipRendered = -1;
+    const isNoteMode = state.draftKind === "note";
     const parts: string[] = [
       state.editingTicketId
-        ? `TwiceTodo · 编辑 ${state.displaySerial}`
+        ? `TwiceTodo · 编辑${isNoteMode ? "灵感" : ""} ${state.displaySerial}`
         : state.isComposing
-          ? "TwiceTodo · 组字中"
-          : state.isPaperOpen
-            ? "TwiceTodo · 吐纸中"
-            : "TwiceTodo · 敲字即吐纸",
+          ? isNoteMode
+            ? "TwiceTodo · 灵感组字中"
+            : "TwiceTodo · 组字中"
+          : isNoteMode
+            ? state.isPaperOpen
+              ? "TwiceTodo · 灵感速记"
+              : "TwiceTodo · 灵感模式 · 直接敲字"
+            : state.isPaperOpen
+              ? "TwiceTodo · 吐纸中"
+              : "TwiceTodo · 敲字即吐纸",
     ];
     if (lastPhysicalLabel.length > 0 && state.isPaperOpen) {
       parts.push(`[${lastPhysicalLabel}]`);
     }
-    if (state.draftDueLabel.length > 0) {
+    if (!isNoteMode && state.draftDueLabel.length > 0) {
       parts.push(`⏰ ${state.draftDueLabel}`);
     }
     islandStatus.textContent = parts.join(" ");
   }
 
   function syncInboxBadge(): void {
-    if (!inboxBadge) return;
-    const count = latestSnapshot?.activeCount ?? 0;
-    inboxBadge.textContent = String(count);
-    inboxBadge.classList.toggle("empty", count === 0);
+    if (inboxBadge) {
+      const count = latestSnapshot?.activeCount ?? 0;
+      inboxBadge.textContent = String(count);
+      inboxBadge.classList.toggle("empty", count === 0);
+    }
+    if (notesBadge) {
+      const noteCount = (latestSnapshot?.tickets ?? []).filter((t) => isNoteTicket(t)).length;
+      notesBadge.textContent = String(noteCount);
+      notesBadge.classList.toggle("empty", noteCount === 0);
+    }
   }
 
   function syncImeAnchor(): void {
@@ -840,7 +909,7 @@ export function mountIslandWindow(): void {
 
   function renderInbox(): void {
     if (!inboxViewport) return;
-    const tickets = latestSnapshot?.tickets ?? [];
+    const tickets = (latestSnapshot?.tickets ?? []).filter((t) => !isNoteTicket(t));
     const counts = {
       pending: tickets.filter((t) => t.status === "pending" || t.status === "due").length,
       doing: tickets.filter((t) => t.status === "doing").length,
@@ -1090,6 +1159,985 @@ export function mountIslandWindow(): void {
     inboxViewport.replaceChildren(sheet);
   }
 
+  function renderNotes(): void {
+    if (!notesViewport) return;
+    const allNotes = (latestSnapshot?.tickets ?? [])
+      .filter((t) => isNoteTicket(t))
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+
+    const pinnedNotes = allNotes.filter((t) => Boolean(t.pinned));
+    const regularNotes = allNotes.filter((t) => !t.pinned);
+
+    if (expandedPinnedId && !pinnedNotes.some((n) => n.id === expandedPinnedId)) {
+      expandedPinnedId = null;
+    }
+    if (editingPinLabelId && !pinnedNotes.some((n) => n.id === editingPinLabelId)) {
+      editingPinLabelId = null;
+    }
+
+    const customTags = latestSnapshot?.settings.customNoteTags ?? [];
+    const customTagKeySet = new Set(customTags.map((t) => t.toLowerCase()));
+    const tagCounts = new Map<string, { label: string; count: number; isCustom: boolean }>();
+
+    for (const tag of customTags) {
+      const key = tag.toLowerCase();
+      if (!tagCounts.has(key)) {
+        tagCounts.set(key, { label: tag, count: 0, isCustom: true });
+      }
+    }
+    for (const note of allNotes) {
+      for (const tag of extractHashtags(note.markdownText)) {
+        const key = tag.toLowerCase();
+        const prev = tagCounts.get(key);
+        if (prev) {
+          prev.count += 1;
+        } else {
+          tagCounts.set(key, { label: tag, count: 1, isCustom: customTagKeySet.has(key) });
+        }
+      }
+    }
+    if (activeNoteTag && !tagCounts.has(activeNoteTag.toLowerCase())) {
+      activeNoteTag = null;
+    }
+
+    const q = notesSearchQuery.trim().toLowerCase();
+    const matchesFilter = (note: TodoTicket): boolean => {
+      if (activeNoteTag) {
+        const noteTags = extractHashtags(note.markdownText).map((t) => t.toLowerCase());
+        if (!noteTags.includes(activeNoteTag.toLowerCase())) {
+          return false;
+        }
+      }
+      if (q.length > 0) {
+        return (
+          note.markdownText.toLowerCase().includes(q) ||
+          (note.pinLabel ?? "").toLowerCase().includes(q) ||
+          note.serial.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    };
+
+    const filteredPinned = pinnedNotes.filter(matchesFilter);
+    const filteredRegular = regularNotes.filter(matchesFilter);
+
+    const startNoteCapture = (options?: { pinned?: boolean; pinLabel?: string }): void => {
+      cancelPostSubmitLinger();
+      paperHiddenByEsc = false;
+      confirmingDeleteId = null;
+      addingPinDraft = false;
+      addingCustomTag = false;
+      editingPinLabelId = null;
+      controller.setDraftKind("note");
+      controller.setDraftPin(Boolean(options?.pinned), options?.pinLabel ?? "");
+      if (activeNoteTag && controller.draftText.trim().length === 0) {
+        const seed = `#${activeNoteTag} `;
+        controller.handleTextInput(seed);
+        imeInput.value = seed;
+        imeInput.setSelectionRange(seed.length, seed.length);
+      }
+      viewMode = "capture";
+      scheduleDraftSave();
+      render();
+      imeInput.focus({ preventScroll: true });
+    };
+
+    const saveCustomTags = (nextTags: string[]): void => {
+      void bridge?.invoke("settings:update", {
+        patch: { customNoteTags: nextTags },
+      });
+    };
+
+    const clearNotesUndo = (): void => {
+      if (notesUndoTimer !== null) {
+        clearTimeout(notesUndoTimer);
+        notesUndoTimer = null;
+      }
+      pendingNotesUndo = null;
+    };
+
+    const showNotesUndo = (action: NotesUndoAction): void => {
+      clearNotesUndo();
+      pendingNotesUndo = action;
+      notesUndoTimer = setTimeout(() => {
+        notesUndoTimer = null;
+        pendingNotesUndo = null;
+        if (viewMode === "notes") {
+          renderNotes();
+          hitGuard?.refreshRects();
+        }
+      }, 6000);
+    };
+
+    const executeNotesUndo = (): void => {
+      const action = pendingNotesUndo;
+      if (!action) return;
+      clearNotesUndo();
+      sfx.space();
+      if (action.type === "tag") {
+        activeNoteTag = action.prevActiveTag;
+        saveCustomTags([...action.prevCustomTags]);
+        renderNotes();
+        hitGuard?.refreshRects();
+        return;
+      }
+      const t = action.ticket;
+      void bridge
+        ?.invoke("ticket:create", {
+          markdownText: t.markdownText,
+          kind: "note",
+          ...(t.pinned ? { pinned: true } : {}),
+          ...(t.pinLabel ? { pinLabel: t.pinLabel } : {}),
+          dueAt: null,
+          dueLabel: "",
+          reuseSerial: t.serial,
+        })
+        .then(() => {
+          if (controller.sessionOpen && viewMode === "notes") {
+            renderNotes();
+            hitGuard?.refreshRects();
+          }
+        });
+    };
+
+    let sheet = notesViewport.querySelector<HTMLElement>(".notes-sheet");
+    let dynamicBody = sheet?.querySelector<HTMLElement>(".notes-dynamic-body") ?? null;
+    let searchInput = sheet?.querySelector<HTMLInputElement>(".notes-search-input") ?? null;
+
+    if (!sheet || !dynamicBody || !searchInput) {
+      sheet = document.createElement("div");
+      sheet.className = "inbox-sheet notes-sheet";
+      sheet.setAttribute("data-hit-solid", "");
+
+      const toolbar = document.createElement("div");
+      toolbar.className = "notes-toolbar";
+
+      const searchWrap = document.createElement("div");
+      searchWrap.className = "notes-search-wrap";
+      searchInput = document.createElement("input");
+      searchInput.type = "text";
+      searchInput.className = "notes-search-input";
+      searchInput.placeholder = "搜索灵感或 #标签…";
+      searchInput.value = notesSearchQuery;
+      const persistedInput = searchInput;
+      persistedInput.addEventListener("mousedown", (ev) => {
+        ev.stopPropagation();
+      });
+      persistedInput.addEventListener("compositionstart", () => {
+        isNotesSearchComposing = true;
+      });
+      persistedInput.addEventListener("compositionend", () => {
+        isNotesSearchComposing = false;
+        notesSearchQuery = persistedInput.value;
+        renderNotes();
+      });
+      persistedInput.addEventListener("keydown", (ev) => {
+        ev.stopPropagation();
+        if (ev.code === "Escape" && !isNotesSearchComposing && !ev.isComposing) {
+          if (notesSearchQuery.length > 0 || persistedInput.value.length > 0) {
+            notesSearchQuery = "";
+            persistedInput.value = "";
+            renderNotes();
+          } else {
+            imeInput.focus({ preventScroll: true });
+          }
+        }
+      });
+      persistedInput.addEventListener("input", (ev) => {
+        const inputEv = ev as InputEvent;
+        if (isNotesSearchComposing || inputEv.isComposing) {
+          return;
+        }
+        notesSearchQuery = persistedInput.value;
+        renderNotes();
+      });
+      searchWrap.appendChild(persistedInput);
+
+      const newNoteBtn = document.createElement("button");
+      newNoteBtn.type = "button";
+      newNoteBtn.className = "notes-new-btn";
+      newNoteBtn.textContent = "+ 记灵感";
+      newNoteBtn.title = "开始记录一条新灵感";
+      newNoteBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      newNoteBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        startNoteCapture();
+      });
+
+      toolbar.append(searchWrap, newNoteBtn);
+      dynamicBody = document.createElement("div");
+      dynamicBody.className = "notes-dynamic-body";
+      sheet.append(toolbar, dynamicBody);
+      notesViewport.replaceChildren(sheet);
+    } else if (
+      !isNotesSearchComposing &&
+      document.activeElement !== searchInput &&
+      searchInput.value !== notesSearchQuery
+    ) {
+      searchInput.value = notesSearchQuery;
+    }
+
+    const dynamicChildren: HTMLElement[] = [];
+
+    // 1. 顶部横向置顶胶囊条（Pin Dock）：省出全部竖向空间，点击胶囊展开详情，右侧 + 可自定义名称新建置顶
+    const pinDock = document.createElement("div");
+    pinDock.className = "notes-pin-dock";
+
+    const pinLead = document.createElement("span");
+    pinLead.className = "notes-pin-dock-label";
+    pinLead.textContent = pinnedNotes.length > 0 ? `📌 置顶 ${pinnedNotes.length}` : "📌 置顶";
+    pinDock.appendChild(pinLead);
+
+    for (const pinnedNote of filteredPinned) {
+      const isExpanded = expandedPinnedId === pinnedNote.id;
+      const displayLabel =
+        (pinnedNote.pinLabel && pinnedNote.pinLabel.trim().length > 0
+          ? pinnedNote.pinLabel.trim()
+          : firstLineTitle(pinnedNote.markdownText).slice(0, 12)) || pinnedNote.serial;
+
+      const chipWrap = document.createElement("span");
+      chipWrap.className = isExpanded ? "notes-pin-chip-wrap active" : "notes-pin-chip-wrap";
+
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "notes-pin-chip-btn";
+      chip.textContent = displayLabel;
+      chip.title = `${displayLabel}（点击${isExpanded ? "收起" : "展开"}全文）`;
+      chip.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      chip.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        confirmingDeleteId = null;
+        editingPinLabelId = null;
+        expandedPinnedId = isExpanded ? null : pinnedNote.id;
+        renderNotes();
+        hitGuard?.refreshRects();
+      });
+
+      const removePinBtn = document.createElement("button");
+      removePinBtn.type = "button";
+      removePinBtn.className = "notes-pin-remove-btn";
+      removePinBtn.textContent = "×";
+      removePinBtn.title = `删除置顶「${displayLabel}」（可撤销）`;
+      removePinBtn.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      removePinBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      removePinBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        cancelPostSubmitLinger();
+        confirmingDeleteId = null;
+        if (expandedPinnedId === pinnedNote.id) expandedPinnedId = null;
+        if (editingPinLabelId === pinnedNote.id) editingPinLabelId = null;
+        sfx.deletePop();
+        showNotesUndo({
+          type: "note",
+          label: displayLabel,
+          ticket: { ...pinnedNote },
+        });
+        void bridge?.invoke("ticket:delete", { ticketId: pinnedNote.id }).then(() => {
+          if (controller.sessionOpen) {
+            viewMode = "notes";
+            render();
+          }
+        });
+      });
+
+      chipWrap.append(chip, removePinBtn);
+      pinDock.appendChild(chipWrap);
+    }
+
+    if (addingPinDraft) {
+      const pinForm = document.createElement("div");
+      pinForm.className = "notes-inline-input-wrap";
+      const pinInput = document.createElement("input");
+      pinInput.type = "text";
+      pinInput.className = "notes-inline-input";
+      pinInput.placeholder = "置顶短名称，回车写内容…";
+      pinInput.maxLength = 24;
+      let pinComposing = false;
+      pinInput.addEventListener("mousedown", (ev) => ev.stopPropagation());
+      pinInput.addEventListener("compositionstart", () => {
+        pinComposing = true;
+      });
+      pinInput.addEventListener("compositionend", () => {
+        pinComposing = false;
+      });
+      pinInput.addEventListener("keydown", (ev) => {
+        ev.stopPropagation();
+        if (pinComposing || ev.isComposing) return;
+        if (ev.code === "Enter" || ev.code === "NumpadEnter") {
+          ev.preventDefault();
+          const label = pinInput.value.trim();
+          startNoteCapture({ pinned: true, pinLabel: label });
+        } else if (ev.code === "Escape") {
+          ev.preventDefault();
+          addingPinDraft = false;
+          renderNotes();
+        }
+      });
+      const pinCancel = document.createElement("button");
+      pinCancel.type = "button";
+      pinCancel.className = "notes-inline-cancel";
+      pinCancel.textContent = "×";
+      pinCancel.title = "取消";
+      pinCancel.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      pinCancel.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        addingPinDraft = false;
+        renderNotes();
+      });
+      pinForm.append(pinInput, pinCancel);
+      pinDock.appendChild(pinForm);
+      queueMicrotask(() => {
+        pinInput.focus({ preventScroll: true });
+      });
+    } else {
+      const addPinBtn = document.createElement("button");
+      addPinBtn.type = "button";
+      addPinBtn.className = "notes-pin-add-btn";
+      addPinBtn.textContent = "+";
+      addPinBtn.title = "自定义名称并新建一条置顶灵感";
+      addPinBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      addPinBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        addingPinDraft = true;
+        addingCustomTag = false;
+        renderNotes();
+        hitGuard?.refreshRects();
+      });
+      pinDock.appendChild(addPinBtn);
+    }
+    dynamicChildren.push(pinDock);
+
+    // 若刚删除了胶囊/标签/灵感，显示 6 秒可撤销黑曜石提示条
+    if (pendingNotesUndo) {
+      const undoToast = document.createElement("div");
+      undoToast.className = "notes-undo-toast";
+      const msg = document.createElement("span");
+      msg.className = "notes-undo-msg";
+      msg.textContent =
+        pendingNotesUndo.type === "tag"
+          ? `已删除标签 #${pendingNotesUndo.label}`
+          : `已删除「${pendingNotesUndo.label}」`;
+
+      const actions = document.createElement("div");
+      actions.className = "notes-undo-actions";
+
+      const undoBtn = document.createElement("button");
+      undoBtn.type = "button";
+      undoBtn.className = "notes-undo-btn";
+      undoBtn.textContent = "撤销";
+      undoBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      undoBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        executeNotesUndo();
+      });
+
+      const dismissBtn = document.createElement("button");
+      dismissBtn.type = "button";
+      dismissBtn.className = "notes-undo-dismiss";
+      dismissBtn.textContent = "×";
+      dismissBtn.title = "关闭提示";
+      dismissBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      dismissBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        clearNotesUndo();
+        renderNotes();
+        hitGuard?.refreshRects();
+      });
+
+      actions.append(undoBtn, dismissBtn);
+      undoToast.append(msg, actions);
+      dynamicChildren.push(undoToast);
+    }
+
+    // 2. 构建灵感卡片的复用渲染器（支持置顶展开预览卡片与普通列表卡片）
+    const buildNoteCard = (note: TodoTicket, isPinnedPreview: boolean): HTMLElement => {
+      const card = document.createElement("article");
+      card.className = isPinnedPreview
+        ? "inbox-card note-card is-pinned pin-preview-card"
+        : "inbox-card note-card";
+
+      const head = document.createElement("div");
+      head.className = "inbox-card-head";
+
+      const meta = document.createElement("div");
+      meta.className = "inbox-card-meta";
+
+      if (isPinnedPreview && editingPinLabelId === note.id) {
+        const renameWrap = document.createElement("div");
+        renameWrap.className = "notes-inline-input-wrap";
+        const renameInput = document.createElement("input");
+        renameInput.type = "text";
+        renameInput.className = "notes-inline-input rename";
+        renameInput.placeholder = "自定义置顶短名称";
+        renameInput.maxLength = 24;
+        renameInput.value = note.pinLabel ?? "";
+        let renameComposing = false;
+        const commitRename = (): void => {
+          const nextLabel = renameInput.value.trim();
+          editingPinLabelId = null;
+          void bridge?.invoke("ticket:update-meta", {
+            ticketId: note.id,
+            pinLabel: nextLabel,
+          });
+          renderNotes();
+        };
+        renameInput.addEventListener("mousedown", (ev) => ev.stopPropagation());
+        renameInput.addEventListener("compositionstart", () => {
+          renameComposing = true;
+        });
+        renameInput.addEventListener("compositionend", () => {
+          renameComposing = false;
+        });
+        renameInput.addEventListener("keydown", (ev) => {
+          ev.stopPropagation();
+          if (renameComposing || ev.isComposing) return;
+          if (ev.code === "Enter" || ev.code === "NumpadEnter") {
+            ev.preventDefault();
+            commitRename();
+          } else if (ev.code === "Escape") {
+            ev.preventDefault();
+            editingPinLabelId = null;
+            renderNotes();
+          }
+        });
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "notes-inline-ok";
+        saveBtn.textContent = "✓";
+        saveBtn.title = "保存名称";
+        saveBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        saveBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          commitRename();
+        });
+        renameWrap.append(renameInput, saveBtn);
+        meta.appendChild(renameWrap);
+        queueMicrotask(() => {
+          renameInput.focus({ preventScroll: true });
+          renameInput.select();
+        });
+      } else {
+        const kindTag = document.createElement("span");
+        kindTag.className = "note-kind-dot";
+        kindTag.textContent = isPinnedPreview
+          ? `📌 ${note.pinLabel || "置顶"}`
+          : "💡";
+        const timeSpan = document.createElement("span");
+        timeSpan.textContent = formatShortTime(note.createdAt);
+        meta.append(kindTag, timeSpan);
+      }
+
+      const ops = document.createElement("div");
+      ops.className = "inbox-card-ops";
+
+      if (confirmingDeleteId === note.id) {
+        const confirmWrap = document.createElement("div");
+        confirmWrap.className = "inbox-del-confirm";
+
+        const yesBtn = document.createElement("button");
+        yesBtn.type = "button";
+        yesBtn.className = "inbox-confirm-yes";
+        yesBtn.textContent = "确认删除";
+        yesBtn.addEventListener("pointerdown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        yesBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        yesBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          cancelPostSubmitLinger();
+          confirmingDeleteId = null;
+          if (expandedPinnedId === note.id) expandedPinnedId = null;
+          viewMode = "notes";
+          sfx.deletePop();
+          showNotesUndo({
+            type: "note",
+            label:
+              (note.pinLabel && note.pinLabel.trim().length > 0
+                ? note.pinLabel.trim()
+                : firstLineTitle(note.markdownText).slice(0, 12)) || note.serial,
+            ticket: { ...note },
+          });
+          void bridge?.invoke("ticket:delete", { ticketId: note.id }).then(() => {
+            if (controller.sessionOpen) {
+              viewMode = "notes";
+              render();
+            }
+          });
+        });
+
+        const noBtn = document.createElement("button");
+        noBtn.type = "button";
+        noBtn.className = "inbox-confirm-no";
+        noBtn.textContent = "取消";
+        noBtn.addEventListener("pointerdown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        noBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        noBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          confirmingDeleteId = null;
+          renderNotes();
+        });
+
+        confirmWrap.append(yesBtn, noBtn);
+        ops.appendChild(confirmWrap);
+      } else {
+        if (isPinnedPreview) {
+          const renameBtn = document.createElement("button");
+          renameBtn.type = "button";
+          renameBtn.className = "inbox-op-btn";
+          renameBtn.title = "自定义置顶短名称";
+          renameBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>`;
+          renameBtn.addEventListener("mousedown", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+          });
+          renameBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            editingPinLabelId = editingPinLabelId === note.id ? null : note.id;
+            renderNotes();
+          });
+          ops.appendChild(renameBtn);
+        }
+
+        const pinBtn = document.createElement("button");
+        pinBtn.type = "button";
+        pinBtn.className = note.pinned ? "inbox-op-btn active-pin" : "inbox-op-btn";
+        pinBtn.title = note.pinned ? "取消置顶" : "置顶到顶部胶囊条";
+        pinBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+        pinBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        pinBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          cancelPostSubmitLinger();
+          sfx.space();
+          if (note.pinned && expandedPinnedId === note.id) {
+            expandedPinnedId = null;
+          }
+          void bridge?.invoke("ticket:update-meta", {
+            ticketId: note.id,
+            pinned: !note.pinned,
+          });
+        });
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = copiedNoteId === note.id ? "inbox-op-btn copied" : "inbox-op-btn";
+        copyBtn.title = copiedNoteId === note.id ? "已复制" : "复制全文";
+        copyBtn.innerHTML =
+          copiedNoteId === note.id
+            ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>`
+            : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+        copyBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        copyBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          cancelPostSubmitLinger();
+          sfx.space();
+          if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+            void navigator.clipboard.writeText(note.markdownText).catch(() => {});
+          }
+          copiedNoteId = note.id;
+          if (copiedTimer !== null) clearTimeout(copiedTimer);
+          copiedTimer = setTimeout(() => {
+            copiedTimer = null;
+            copiedNoteId = null;
+            if (viewMode === "notes") {
+              renderNotes();
+            }
+          }, 1200);
+          renderNotes();
+        });
+
+        const toTodoBtn = document.createElement("button");
+        toTodoBtn.type = "button";
+        toTodoBtn.className = "note-promote-pill";
+        toTodoBtn.textContent = "→ 待办";
+        toTodoBtn.title = "转为待办小票";
+        toTodoBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        toTodoBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          cancelPostSubmitLinger();
+          confirmingDeleteId = null;
+          if (expandedPinnedId === note.id) expandedPinnedId = null;
+          sfx.stamp();
+          pulseInboxCatch(btnInbox);
+          void bridge?.invoke("ticket:update-meta", {
+            ticketId: note.id,
+            kind: "todo",
+            pinned: false,
+          });
+        });
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "inbox-op-btn";
+        editBtn.title = "编辑灵感";
+        editBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+        editBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        editBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          cancelPostSubmitLinger();
+          confirmingDeleteId = null;
+          viewMode = "capture";
+          void bridge?.invoke("ticket:begin-edit", { ticketId: note.id });
+          render();
+          imeInput.focus({ preventScroll: true });
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "inbox-op-btn danger";
+        delBtn.title = "删除灵感";
+        delBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>`;
+        delBtn.addEventListener("pointerdown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        delBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        delBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          cancelPostSubmitLinger();
+          confirmingDeleteId = note.id;
+          renderNotes();
+          hitGuard?.refreshRects();
+        });
+
+        ops.append(pinBtn, copyBtn, editBtn, delBtn, toTodoBtn);
+
+        if (isPinnedPreview) {
+          const closePreviewBtn = document.createElement("button");
+          closePreviewBtn.type = "button";
+          closePreviewBtn.className = "inbox-op-btn";
+          closePreviewBtn.title = "收起置顶详情";
+          closePreviewBtn.textContent = "▴";
+          closePreviewBtn.addEventListener("mousedown", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+          });
+          closePreviewBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            expandedPinnedId = null;
+            editingPinLabelId = null;
+            renderNotes();
+            hitGuard?.refreshRects();
+          });
+          ops.appendChild(closePreviewBtn);
+        }
+      }
+
+      head.append(meta, ops);
+
+      const body = document.createElement("div");
+      body.className = "inbox-card-body";
+      body.innerHTML = renderReceiptMarkdown(note.markdownText, {
+        interactiveTicketId: note.id,
+      });
+      body.addEventListener("mousedown", (ev) => {
+        if (
+          ev.target instanceof HTMLElement &&
+          ev.target.closest(".md-task[data-toggle-line]")
+        ) {
+          ev.preventDefault();
+          ev.stopPropagation();
+        }
+      });
+      body.addEventListener("click", (ev) => {
+        const taskEl =
+          ev.target instanceof HTMLElement
+            ? ev.target.closest<HTMLElement>(".md-task[data-toggle-line]")
+            : null;
+        if (!taskEl) return;
+        ev.stopPropagation();
+        const idx = Number.parseInt(taskEl.dataset.toggleLine ?? "", 10);
+        if (Number.isInteger(idx) && idx >= 0) {
+          sfx.space();
+          void bridge?.invoke("ticket:toggle-task-line", {
+            ticketId: note.id,
+            lineIndex: idx,
+          });
+        }
+      });
+
+      card.append(head, body);
+      return card;
+    };
+
+    // 3. #标签 筛选栏（始终展示，支持点击 + 自定义新标签，也支持删除自定义标签）
+    const tagBar = document.createElement("div");
+    tagBar.className = "notes-tag-bar";
+    const allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className =
+      activeNoteTag === null && expandedPinnedId === null
+        ? "notes-tag-chip active"
+        : "notes-tag-chip";
+    allBtn.textContent = `全部 ${regularNotes.length}`;
+    allBtn.addEventListener("mousedown", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+    });
+    allBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      activeNoteTag = null;
+      expandedPinnedId = null;
+      editingPinLabelId = null;
+      renderNotes();
+      hitGuard?.refreshRects();
+    });
+    tagBar.appendChild(allBtn);
+
+    for (const [, info] of tagCounts) {
+      const chipWrap = document.createElement("span");
+      const isActive =
+        activeNoteTag !== null && activeNoteTag.toLowerCase() === info.label.toLowerCase();
+      chipWrap.className = isActive ? "notes-tag-chip-wrap active" : "notes-tag-chip-wrap";
+
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "notes-tag-chip-btn";
+      chip.textContent = info.count > 0 ? `#${info.label} ${info.count}` : `#${info.label}`;
+      chip.title = isActive
+        ? `已筛选 #${info.label}（再次点击取消筛选）`
+        : `只显示 #${info.label} 相关灵感`;
+      chip.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      chip.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        expandedPinnedId = null;
+        editingPinLabelId = null;
+        activeNoteTag = isActive ? null : info.label;
+        renderNotes();
+        hitGuard?.refreshRects();
+      });
+      chipWrap.appendChild(chip);
+
+      if (info.isCustom) {
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "notes-tag-remove-btn";
+        removeBtn.textContent = "×";
+        removeBtn.title = `移除自定义标签 #${info.label}`;
+        removeBtn.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+        });
+        removeBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const prevCustomTags = [...customTags];
+          const prevActiveTag = activeNoteTag;
+          const nextTags = customTags.filter(
+            (t) => t.toLowerCase() !== info.label.toLowerCase()
+          );
+          if (activeNoteTag && activeNoteTag.toLowerCase() === info.label.toLowerCase()) {
+            activeNoteTag = null;
+          }
+          sfx.deletePop();
+          showNotesUndo({
+            type: "tag",
+            label: info.label,
+            prevCustomTags,
+            prevActiveTag,
+          });
+          saveCustomTags(nextTags);
+          renderNotes();
+          hitGuard?.refreshRects();
+        });
+        chipWrap.appendChild(removeBtn);
+      }
+
+      tagBar.appendChild(chipWrap);
+    }
+
+    if (addingCustomTag) {
+      const tagForm = document.createElement("div");
+      tagForm.className = "notes-inline-input-wrap";
+      const tagInput = document.createElement("input");
+      tagInput.type = "text";
+      tagInput.className = "notes-inline-input tag";
+      tagInput.placeholder = "新标签名，回车保存";
+      tagInput.maxLength = 24;
+      let tagComposing = false;
+      const commitTag = (): void => {
+        const cleaned = tagInput.value.trim().replace(/^#+/, "").trim();
+        addingCustomTag = false;
+        if (cleaned.length > 0) {
+          const exists = customTags.some((t) => t.toLowerCase() === cleaned.toLowerCase());
+          const nextTags = exists ? customTags : [...customTags, cleaned];
+          activeNoteTag = cleaned;
+          saveCustomTags(nextTags);
+        }
+        renderNotes();
+      };
+      tagInput.addEventListener("mousedown", (ev) => ev.stopPropagation());
+      tagInput.addEventListener("compositionstart", () => {
+        tagComposing = true;
+      });
+      tagInput.addEventListener("compositionend", () => {
+        tagComposing = false;
+      });
+      tagInput.addEventListener("keydown", (ev) => {
+        ev.stopPropagation();
+        if (tagComposing || ev.isComposing) return;
+        if (ev.code === "Enter" || ev.code === "NumpadEnter") {
+          ev.preventDefault();
+          commitTag();
+        } else if (ev.code === "Escape") {
+          ev.preventDefault();
+          addingCustomTag = false;
+          renderNotes();
+        }
+      });
+      const tagCancel = document.createElement("button");
+      tagCancel.type = "button";
+      tagCancel.className = "notes-inline-cancel";
+      tagCancel.textContent = "×";
+      tagCancel.title = "取消";
+      tagCancel.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      tagCancel.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        addingCustomTag = false;
+        renderNotes();
+      });
+      tagForm.append(tagInput, tagCancel);
+      tagBar.appendChild(tagForm);
+      queueMicrotask(() => {
+        tagInput.focus({ preventScroll: true });
+      });
+    } else {
+      const addTagBtn = document.createElement("button");
+      addTagBtn.type = "button";
+      addTagBtn.className = "notes-tag-add-btn";
+      addTagBtn.textContent = "+ 标签";
+      addTagBtn.title = "添加自定义分类标签";
+      addTagBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      addTagBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        addingCustomTag = true;
+        addingPinDraft = false;
+        renderNotes();
+        hitGuard?.refreshRects();
+      });
+      tagBar.appendChild(addTagBtn);
+    }
+    dynamicChildren.push(tagBar);
+
+    // 4. 灵感主列表：选中某枚置顶胶囊时只聚焦展示该置顶灵感及相关灵感，再点一次恢复全部
+    const list = document.createElement("div");
+    list.className = "inbox-list notes-list";
+
+    const selectedPinned = expandedPinnedId
+      ? pinnedNotes.find((n) => n.id === expandedPinnedId) ?? null
+      : null;
+
+    if (selectedPinned) {
+      list.appendChild(buildNoteCard(selectedPinned, true));
+      const pinTags = new Set(
+        extractHashtags(selectedPinned.markdownText).map((t) => t.toLowerCase())
+      );
+      const pinLabelKey = (selectedPinned.pinLabel ?? "").trim().toLowerCase();
+      const relatedRegular = filteredRegular.filter((note) => {
+        if (pinTags.size > 0) {
+          const noteTags = extractHashtags(note.markdownText).map((t) => t.toLowerCase());
+          if (noteTags.some((t) => pinTags.has(t))) return true;
+        }
+        if (pinLabelKey.length > 0 && note.markdownText.toLowerCase().includes(pinLabelKey)) {
+          return true;
+        }
+        return false;
+      });
+      if (relatedRegular.length > 0) {
+        const relLabel = document.createElement("div");
+        relLabel.className = "notes-related-divider";
+        relLabel.textContent = `相关灵感 (${relatedRegular.length})`;
+        list.appendChild(relLabel);
+        for (const note of relatedRegular) {
+          list.appendChild(buildNoteCard(note, false));
+        }
+      }
+    } else if (filteredRegular.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "inbox-empty";
+      empty.innerHTML = `<img src="../common/brand-icon.png" class="empty-brand-img" alt="TwiceTodo"><span>${
+        regularNotes.length === 0 && pinnedNotes.length > 0
+          ? "当前灵感都在上方「置顶胶囊条」中 · 点击胶囊筛选查看或点「+ 记灵感」"
+          : allNotes.length === 0
+            ? "暂无灵感闪念 · 点「+ 记灵感」或按 Shift+Tab 切换记录"
+            : filteredPinned.length > 0
+              ? "匹配项在上方置顶胶囊中 · 点击胶囊查看"
+              : "没有匹配的灵感 · 换个关键词或标签试试"
+      }</span>`;
+      list.appendChild(empty);
+    } else {
+      for (const note of filteredRegular) {
+        list.appendChild(buildNoteCard(note, false));
+      }
+    }
+
+    dynamicChildren.push(list);
+    dynamicBody.replaceChildren(...dynamicChildren);
+  }
+
   function render(): void {
     const state = controller.getState();
     const isDueVisible = viewMode === "due" && activeDueTicket !== null;
@@ -1106,12 +2154,13 @@ export function mountIslandWindow(): void {
     islandRoot.dataset.islandMode = viewMode;
     islandRoot.classList.toggle(
       "has-sheet",
-      isPaperOpenNow || (state.sessionOpen && viewMode === "inbox")
+      isPaperOpenNow || (state.sessionOpen && (viewMode === "inbox" || viewMode === "notes"))
     );
 
     if (topBar) topBar.hidden = isDueVisible;
     if (dueBar) dueBar.hidden = !isDueVisible;
     if (btnInbox) btnInbox.classList.toggle("active", viewMode === "inbox");
+    if (btnNotes) btnNotes.classList.toggle("active", viewMode === "notes");
 
     syncInboxBadge();
     updateStatusText();
@@ -1120,6 +2169,7 @@ export function mountIslandWindow(): void {
     if (isDueVisible && activeDueTicket) {
       collapseFeeder();
       if (inboxViewport) inboxViewport.hidden = true;
+      if (notesViewport) notesViewport.hidden = true;
       if (dueKicker) {
         dueKicker.textContent =
           activeDueExtraCount > 0
@@ -1138,6 +2188,7 @@ export function mountIslandWindow(): void {
 
     if (state.sessionOpen && viewMode === "inbox") {
       collapseFeeder();
+      if (notesViewport) notesViewport.hidden = true;
       if (inboxViewport) {
         inboxViewport.hidden = false;
         renderInbox();
@@ -1147,7 +2198,20 @@ export function mountIslandWindow(): void {
       return;
     }
 
+    if (state.sessionOpen && viewMode === "notes") {
+      collapseFeeder();
+      if (inboxViewport) inboxViewport.hidden = true;
+      if (notesViewport) {
+        notesViewport.hidden = false;
+        renderNotes();
+      }
+      syncImeAnchor();
+      hitGuard?.refreshRects();
+      return;
+    }
+
     if (inboxViewport) inboxViewport.hidden = true;
+    if (notesViewport) notesViewport.hidden = true;
 
     if (!state.sessionOpen || !state.isPaperOpen || paperHiddenByEsc) {
       collapseFeeder();
@@ -1158,76 +2222,121 @@ export function mountIslandWindow(): void {
 
     feederViewport.classList.add("open");
 
+    const isNoteDraft = state.draftKind === "note";
     const paper = document.createElement("article");
-    paper.className = "rcp-paper";
+    paper.className = isNoteDraft ? "rcp-paper is-note" : "rcp-paper";
     paper.setAttribute("data-hit-solid", "");
 
     const meta = document.createElement("div");
     meta.className = "rcp-meta";
+
+    const metaLeft = document.createElement("div");
+    metaLeft.className = "rcp-meta-left";
     const serialSpan = document.createElement("span");
     serialSpan.textContent = controller.getDisplaySerial();
-    const dueBtn = document.createElement("button");
-    dueBtn.type = "button";
-    dueBtn.className =
-      state.draftDueLabel.length > 0 ? "rcp-due-chip" : "rcp-due-chip empty";
-    dueBtn.textContent =
-      state.draftDueLabel.length > 0
-        ? controller.draftRecurrence
-          ? `🔁 ${state.draftDueLabel}`
-          : `⏰ ${state.draftDueLabel}`
-        : "📅 设提醒日期";
-    dueBtn.title = "点击选择提醒日期、时间或每周循环（或按 Tab）";
-    dueBtn.addEventListener("mousedown", (ev) => {
+
+    const kindSwitch = document.createElement("div");
+    kindSwitch.className = "rcp-kind-switch";
+    kindSwitch.title = "切换待办 / 灵感（快捷键 Shift+Tab 或 Alt+M）";
+
+    const todoTabBtn = document.createElement("button");
+    todoTabBtn.type = "button";
+    todoTabBtn.className = !isNoteDraft ? "rcp-kind-btn active-todo" : "rcp-kind-btn";
+    todoTabBtn.textContent = "待办";
+    todoTabBtn.addEventListener("mousedown", (ev) => {
       ev.preventDefault();
+      ev.stopPropagation();
     });
-    dueBtn.addEventListener("click", () => {
-      controller.timePickerOpen = !controller.timePickerOpen;
-      if (controller.timePickerOpen) {
-        calSelectedWeekdays = controller.draftRecurrence
-          ? [...controller.draftRecurrence.weekdays]
-          : [];
+    todoTabBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (controller.draftKind !== "todo") {
+        controller.setDraftKind("todo");
+        sfx.space();
+        scheduleDraftSave();
+        render();
+        imeInput.focus({ preventScroll: true });
       }
-      render();
     });
-    meta.append(serialSpan, dueBtn);
+
+    const noteTabBtn = document.createElement("button");
+    noteTabBtn.type = "button";
+    noteTabBtn.className = isNoteDraft ? "rcp-kind-btn active-note" : "rcp-kind-btn";
+    noteTabBtn.textContent = "灵感";
+    noteTabBtn.addEventListener("mousedown", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+    });
+    noteTabBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (controller.draftKind !== "note") {
+        controller.setDraftKind("note");
+        sfx.space();
+        scheduleDraftSave();
+        render();
+        imeInput.focus({ preventScroll: true });
+      }
+    });
+
+    kindSwitch.append(todoTabBtn, noteTabBtn);
+    metaLeft.append(serialSpan, kindSwitch);
+
+    if (isNoteDraft) {
+      const noteBadge = document.createElement("span");
+      noteBadge.className = "rcp-note-chip";
+      noteBadge.textContent = controller.draftPinned
+        ? `📌 ${controller.draftPinLabel || "置顶灵感"}`
+        : "💡 闪念无角标";
+      meta.append(metaLeft, noteBadge);
+    } else {
+      const dueBtn = document.createElement("button");
+      dueBtn.type = "button";
+      dueBtn.className =
+        state.draftDueLabel.length > 0 ? "rcp-due-chip" : "rcp-due-chip empty";
+      dueBtn.textContent =
+        state.draftDueLabel.length > 0
+          ? controller.draftRecurrence
+            ? `🔁 ${state.draftDueLabel}`
+            : `⏰ ${state.draftDueLabel}`
+          : "📅 设提醒日期";
+      dueBtn.title = "点击选择提醒日期、时间或每周循环（或按 Tab）";
+      dueBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+      });
+      dueBtn.addEventListener("click", () => {
+        controller.timePickerOpen = !controller.timePickerOpen;
+        if (controller.timePickerOpen) {
+          calSelectedWeekdays = controller.draftRecurrence
+            ? [...controller.draftRecurrence.weekdays]
+            : [];
+        }
+        render();
+      });
+      meta.append(metaLeft, dueBtn);
+    }
     paper.appendChild(meta);
 
-    if (state.timePickerOpen) {
+    const body = document.createElement("div");
+    body.className = "rcp-body";
+    const caretHtml = `${
+      state.composingText.length > 0
+        ? `<span class="rcp-composing">${escapeHtml(state.composingText)}</span>`
+        : ""
+    }<span class="rcp-caret" aria-hidden="true"></span>`;
+    const caretOffset = getCurrentCaretOffset(state.draftText.length);
+    body.innerHTML = renderReceiptMarkdown(state.draftText, {
+      caretOffset,
+      caretHtml,
+    });
+    paper.appendChild(body);
+
+    if (!isNoteDraft && state.timePickerOpen) {
       const timeBar = document.createElement("div");
       timeBar.className = "rcp-timebar";
 
-      const hint = document.createElement("div");
-      hint.className = "rcp-timebar-hint";
-      hint.textContent = "提醒时间 · 快捷选项或下方日历自选";
-      timeBar.appendChild(hint);
-
       const nowTs = Date.now();
-      DUE_PRESET_OPTIONS.forEach((option, index) => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        const isHighlighted = index === state.timePickerIndex;
-        chip.className = isHighlighted
-          ? "rcp-time-chip active"
-          : "rcp-time-chip";
-        chip.dataset.presetId = option.id;
-        chip.setAttribute("aria-pressed", isHighlighted ? "true" : "false");
-        chip.textContent = `[${option.keyHint}] ${getDuePresetDisplayLabel(option, nowTs)}`;
-        chip.addEventListener("mousedown", (ev) => {
-          ev.preventDefault();
-        });
-        chip.addEventListener("click", () => {
-          controller.timePickerIndex = index;
-          controller.applyDuePreset(option.id);
-          scheduleDraftSave();
-          render();
-          imeInput.focus({ preventScroll: true });
-        });
-        timeBar.appendChild(chip);
-      });
-
       const baseDate =
         calSelectedDate ??
-        new Date(controller.getDraftPayload().dueAt ?? Date.now() + 30 * 60_000);
+        new Date(controller.getDraftPayload().dueAt ?? nowTs + 30 * 60_000);
       if (!calSelectedDate) {
         calSelectedDate = new Date(baseDate.getTime());
         calViewYear = baseDate.getFullYear();
@@ -1236,14 +2345,19 @@ export function mountIslandWindow(): void {
       const selDate = calSelectedDate;
 
       const calBox = document.createElement("div");
-      calBox.className = "rcp-cal";
+      calBox.className = wasTimePickerOpen ? "rcp-cal" : "rcp-cal is-entering";
 
       const calHead = document.createElement("div");
       calHead.className = "rcp-cal-head";
+
+      const calMonthWrap = document.createElement("div");
+      calMonthWrap.className = "rcp-cal-month-wrap";
+
       const prevBtn = document.createElement("button");
       prevBtn.type = "button";
       prevBtn.className = "rcp-cal-nav";
       prevBtn.textContent = "‹";
+      prevBtn.setAttribute("aria-label", "上个月");
       prevBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
       prevBtn.addEventListener("click", () => {
         calViewMonth -= 1;
@@ -1255,12 +2369,14 @@ export function mountIslandWindow(): void {
       });
 
       const monthTitle = document.createElement("span");
-      monthTitle.textContent = `${calViewYear}年${calViewMonth + 1}月`;
+      monthTitle.className = "rcp-cal-month";
+      monthTitle.textContent = `${calViewYear}年 ${calViewMonth + 1}月`;
 
       const nextBtn = document.createElement("button");
       nextBtn.type = "button";
       nextBtn.className = "rcp-cal-nav";
       nextBtn.textContent = "›";
+      nextBtn.setAttribute("aria-label", "下个月");
       nextBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
       nextBtn.addEventListener("click", () => {
         calViewMonth += 1;
@@ -1270,129 +2386,7 @@ export function mountIslandWindow(): void {
         }
         render();
       });
-      calHead.append(prevBtn, monthTitle, nextBtn);
-
-      const calGrid = document.createElement("div");
-      calGrid.className = "rcp-cal-grid";
-      for (const wk of ["一", "二", "三", "四", "五", "六", "日"]) {
-        const wEl = document.createElement("span");
-        wEl.className = "rcp-cal-wk";
-        wEl.textContent = wk;
-        calGrid.appendChild(wEl);
-      }
-
-      const firstDay = new Date(calViewYear, calViewMonth, 1);
-      const leadBlanks = (firstDay.getDay() + 6) % 7;
-      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
-      const todayD = new Date(nowTs);
-
-      for (let b = 0; b < leadBlanks; b += 1) {
-        const blank = document.createElement("button");
-        blank.type = "button";
-        blank.className = "rcp-cal-day muted";
-        blank.disabled = true;
-        blank.textContent = "";
-        calGrid.appendChild(blank);
-      }
-
-      for (let day = 1; day <= daysInMonth; day += 1) {
-        const dBtn = document.createElement("button");
-        dBtn.type = "button";
-        const isSel =
-          selDate.getFullYear() === calViewYear &&
-          selDate.getMonth() === calViewMonth &&
-          selDate.getDate() === day;
-        const isToday =
-          todayD.getFullYear() === calViewYear &&
-          todayD.getMonth() === calViewMonth &&
-          todayD.getDate() === day;
-        dBtn.className = `rcp-cal-day${isToday ? " is-today" : ""}${isSel ? " selected" : ""}`;
-        dBtn.textContent = String(day);
-        dBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
-        dBtn.addEventListener("click", () => {
-          calSelectedDate = new Date(
-            calViewYear,
-            calViewMonth,
-            day,
-            selDate.getHours(),
-            selDate.getMinutes()
-          );
-          render();
-        });
-        calGrid.appendChild(dBtn);
-      }
-
-      const recBox = document.createElement("div");
-      recBox.className = "rcp-rec-box";
-
-      const recHead = document.createElement("div");
-      recHead.className = "rcp-rec-head";
-      const recTitle = document.createElement("span");
-      recTitle.textContent =
-        calSelectedWeekdays.length > 0 ? "循环重复（已选周几）" : "重复（不选则单次提醒）";
-
-      const recQuicks = document.createElement("div");
-      recQuicks.className = "rcp-rec-quicks";
-      const isDaily = calSelectedWeekdays.length === 7;
-      const isWorkdays =
-        calSelectedWeekdays.length === 5 &&
-        [1, 2, 3, 4, 5].every((d) => calSelectedWeekdays.includes(d));
-
-      const dailyBtn = document.createElement("button");
-      dailyBtn.type = "button";
-      dailyBtn.className = `rcp-rec-qbtn${isDaily ? " active" : ""}`;
-      dailyBtn.textContent = "每天";
-      dailyBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
-      dailyBtn.addEventListener("click", () => {
-        calSelectedWeekdays = isDaily ? [] : [1, 2, 3, 4, 5, 6, 0];
-        render();
-      });
-
-      const workBtn = document.createElement("button");
-      workBtn.type = "button";
-      workBtn.className = `rcp-rec-qbtn${isWorkdays ? " active" : ""}`;
-      workBtn.textContent = "工作日";
-      workBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
-      workBtn.addEventListener("click", () => {
-        calSelectedWeekdays = isWorkdays ? [] : [1, 2, 3, 4, 5];
-        render();
-      });
-
-      recQuicks.append(dailyBtn, workBtn);
-      recHead.append(recTitle, recQuicks);
-
-      const recDays = document.createElement("div");
-      recDays.className = "rcp-rec-days";
-      const wkItems: Array<{ day: number; label: string }> = [
-        { day: 1, label: "一" },
-        { day: 2, label: "二" },
-        { day: 3, label: "三" },
-        { day: 4, label: "四" },
-        { day: 5, label: "五" },
-        { day: 6, label: "六" },
-        { day: 0, label: "日" },
-      ];
-      for (const wk of wkItems) {
-        const wBtn = document.createElement("button");
-        wBtn.type = "button";
-        const active = calSelectedWeekdays.includes(wk.day);
-        wBtn.className = `rcp-wk-pill${active ? " active" : ""}`;
-        wBtn.textContent = wk.label;
-        wBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
-        wBtn.addEventListener("click", () => {
-          if (calSelectedWeekdays.includes(wk.day)) {
-            calSelectedWeekdays = calSelectedWeekdays.filter((d) => d !== wk.day);
-          } else {
-            calSelectedWeekdays = [...calSelectedWeekdays, wk.day];
-          }
-          render();
-        });
-        recDays.appendChild(wBtn);
-      }
-      recBox.append(recHead, recDays);
-
-      const calFoot = document.createElement("div");
-      calFoot.className = "rcp-cal-foot";
+      calMonthWrap.append(prevBtn, monthTitle, nextBtn);
 
       const steppers = document.createElement("div");
       steppers.className = "rcp-time-steppers";
@@ -1416,6 +2410,7 @@ export function mountIslandWindow(): void {
       hourInput.value = pad2(selDate.getHours());
 
       const colonSpan = document.createElement("span");
+      colonSpan.className = "rcp-time-colon";
       colonSpan.textContent = ":";
 
       const minInput = document.createElement("input");
@@ -1574,6 +2569,163 @@ export function mountIslandWindow(): void {
       );
 
       steppers.append(hourInput, colonSpan, minInput);
+      calHead.append(calMonthWrap, steppers);
+
+      const calGrid = document.createElement("div");
+      calGrid.className = "rcp-cal-grid";
+      for (const wk of ["一", "二", "三", "四", "五", "六", "日"]) {
+        const wEl = document.createElement("span");
+        wEl.className = "rcp-cal-wk";
+        wEl.textContent = wk;
+        calGrid.appendChild(wEl);
+      }
+
+      const firstDay = new Date(calViewYear, calViewMonth, 1);
+      const leadBlanks = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const todayD = new Date(nowTs);
+
+      for (let b = 0; b < leadBlanks; b += 1) {
+        const blank = document.createElement("button");
+        blank.type = "button";
+        blank.className = "rcp-cal-day muted";
+        blank.disabled = true;
+        blank.textContent = "";
+        calGrid.appendChild(blank);
+      }
+
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const dBtn = document.createElement("button");
+        dBtn.type = "button";
+        const isSel =
+          selDate.getFullYear() === calViewYear &&
+          selDate.getMonth() === calViewMonth &&
+          selDate.getDate() === day;
+        const isToday =
+          todayD.getFullYear() === calViewYear &&
+          todayD.getMonth() === calViewMonth &&
+          todayD.getDate() === day;
+        dBtn.className = `rcp-cal-day${isToday ? " is-today" : ""}${isSel ? " selected" : ""}`;
+        dBtn.textContent = String(day);
+        dBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
+        dBtn.addEventListener("click", () => {
+          calSelectedDate = new Date(
+            calViewYear,
+            calViewMonth,
+            day,
+            selDate.getHours(),
+            selDate.getMinutes()
+          );
+          render();
+        });
+        calGrid.appendChild(dBtn);
+      }
+
+      const recBox = document.createElement("div");
+      recBox.className = "rcp-rec-box";
+
+      const recQuicks = document.createElement("div");
+      recQuicks.className = "rcp-rec-quicks";
+      const isDaily = calSelectedWeekdays.length === 7;
+      const isWorkdays =
+        calSelectedWeekdays.length === 5 &&
+        [1, 2, 3, 4, 5].every((d) => calSelectedWeekdays.includes(d));
+
+      const dailyBtn = document.createElement("button");
+      dailyBtn.type = "button";
+      dailyBtn.className = `rcp-rec-qbtn${isDaily ? " active" : ""}`;
+      dailyBtn.textContent = "每天";
+      dailyBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
+      dailyBtn.addEventListener("click", () => {
+        calSelectedWeekdays = isDaily ? [] : [1, 2, 3, 4, 5, 6, 0];
+        render();
+      });
+
+      const workBtn = document.createElement("button");
+      workBtn.type = "button";
+      workBtn.className = `rcp-rec-qbtn${isWorkdays ? " active" : ""}`;
+      workBtn.textContent = "工作日";
+      workBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
+      workBtn.addEventListener("click", () => {
+        calSelectedWeekdays = isWorkdays ? [] : [1, 2, 3, 4, 5];
+        render();
+      });
+      recQuicks.append(dailyBtn, workBtn);
+
+      const recDays = document.createElement("div");
+      recDays.className = "rcp-rec-days";
+      const wkItems: Array<{ day: number; label: string }> = [
+        { day: 1, label: "一" },
+        { day: 2, label: "二" },
+        { day: 3, label: "三" },
+        { day: 4, label: "四" },
+        { day: 5, label: "五" },
+        { day: 6, label: "六" },
+        { day: 0, label: "日" },
+      ];
+      for (const wk of wkItems) {
+        const wBtn = document.createElement("button");
+        wBtn.type = "button";
+        const active = calSelectedWeekdays.includes(wk.day);
+        wBtn.className = `rcp-wk-pill${active ? " active" : ""}`;
+        wBtn.textContent = wk.label;
+        wBtn.addEventListener("mousedown", (ev) => ev.preventDefault());
+        wBtn.addEventListener("click", () => {
+          if (calSelectedWeekdays.includes(wk.day)) {
+            calSelectedWeekdays = calSelectedWeekdays.filter((d) => d !== wk.day);
+          } else {
+            calSelectedWeekdays = [...calSelectedWeekdays, wk.day];
+          }
+          render();
+        });
+        recDays.appendChild(wBtn);
+      }
+      recBox.append(recQuicks, recDays);
+
+      const presetRow = document.createElement("div");
+      presetRow.className = "rcp-presets-row";
+      DUE_PRESET_OPTIONS.forEach((option, index) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        const isHighlighted = index === state.timePickerIndex;
+        chip.className = isHighlighted
+          ? "rcp-time-chip active"
+          : "rcp-time-chip";
+        chip.dataset.presetId = option.id;
+        chip.setAttribute("aria-pressed", isHighlighted ? "true" : "false");
+        chip.textContent = `${option.keyHint} ${getDuePresetDisplayLabel(option, nowTs)}`;
+        chip.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+        });
+        chip.addEventListener("click", () => {
+          controller.timePickerIndex = index;
+          controller.applyDuePreset(option.id);
+          scheduleDraftSave();
+          render();
+          imeInput.focus({ preventScroll: true });
+        });
+        presetRow.appendChild(chip);
+      });
+
+      const calFoot = document.createElement("div");
+      calFoot.className = "rcp-cal-foot";
+
+      const hint = document.createElement("span");
+      hint.className = "rcp-timebar-hint";
+      const hhmmPreview = `${pad2(selDate.getHours())}:${pad2(selDate.getMinutes())}`;
+      if (isDaily) {
+        hint.textContent = `↻ 每天 ${hhmmPreview}`;
+      } else if (isWorkdays) {
+        hint.textContent = `↻ 工作日 ${hhmmPreview}`;
+      } else if (calSelectedWeekdays.length > 0) {
+        const labels = wkItems
+          .filter((wk) => calSelectedWeekdays.includes(wk.day))
+          .map((wk) => `周${wk.label}`)
+          .join(" ");
+        hint.textContent = `↻ ${labels} ${hhmmPreview}`;
+      } else {
+        hint.textContent = "Enter 确认 · 1–4 快捷";
+      }
 
       const calActions = document.createElement("div");
       calActions.className = "rcp-cal-actions";
@@ -1601,36 +2753,27 @@ export function mountIslandWindow(): void {
       applyBtn.addEventListener("click", applyCalendarSelection);
 
       calActions.append(clearBtn, applyBtn);
-      calFoot.append(steppers, calActions);
-      calBox.append(calHead, calGrid, recBox, calFoot);
+      calFoot.append(hint, calActions);
+      calBox.append(calHead, calGrid, recBox, presetRow, calFoot);
       timeBar.appendChild(calBox);
       paper.appendChild(timeBar);
     }
-
-    const body = document.createElement("div");
-    body.className = "rcp-body";
-    const caretHtml = `${
-      state.composingText.length > 0
-        ? `<span class="rcp-composing">${escapeHtml(state.composingText)}</span>`
-        : ""
-    }<span class="rcp-caret" aria-hidden="true"></span>`;
-    const caretOffset = getCurrentCaretOffset(state.draftText.length);
-    body.innerHTML = renderReceiptMarkdown(state.draftText, {
-      caretOffset,
-      caretHtml,
-    });
-    paper.appendChild(body);
+    wasTimePickerOpen = !isNoteDraft && state.timePickerOpen;
 
     const footer = document.createElement("div");
     footer.className = "rcp-footer";
     const hintSpan = document.createElement("span");
-    hintSpan.textContent = "Tab 提醒 · Esc 收起";
+    hintSpan.textContent = isNoteDraft
+      ? "Shift+Tab 切待办 · #标签归类 · Esc 收起"
+      : "Tab 提醒 · Shift+Tab 灵感 · Esc 收起";
     const submitBtn = document.createElement("button");
     submitBtn.type = "button";
-    submitBtn.className = "rcp-submit-btn";
+    submitBtn.className = isNoteDraft ? "rcp-submit-btn is-note" : "rcp-submit-btn";
     submitBtn.textContent = state.editingTicketId
       ? "保存修改 · Ctrl+↵"
-      : "撕票投递 · Ctrl+↵";
+      : isNoteDraft
+        ? "存入灵感 · Ctrl+↵"
+        : "撕票投递 · Ctrl+↵";
     submitBtn.addEventListener("mousedown", (ev) => {
       ev.preventDefault();
     });
@@ -1661,7 +2804,23 @@ export function mountIslandWindow(): void {
   btnInbox?.addEventListener("click", (ev) => {
     ev.stopPropagation();
     cancelPostSubmitLinger();
+    confirmingDeleteId = null;
     viewMode = viewMode === "inbox" ? "capture" : "inbox";
+    render();
+    if (viewMode === "capture") {
+      imeInput.focus({ preventScroll: true });
+    }
+  });
+
+  btnNotes?.addEventListener("mousedown", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  btnNotes?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    cancelPostSubmitLinger();
+    confirmingDeleteId = null;
+    viewMode = viewMode === "notes" ? "capture" : "notes";
     render();
     if (viewMode === "capture") {
       imeInput.focus({ preventScroll: true });
@@ -1713,7 +2872,7 @@ export function mountIslandWindow(): void {
       return;
     }
     ev.preventDefault();
-    if (viewMode === "inbox") {
+    if (viewMode === "inbox" || viewMode === "notes") {
       viewMode = "capture";
       render();
     }
@@ -1735,7 +2894,10 @@ export function mountIslandWindow(): void {
       cancelPostSubmitLinger();
       paperHiddenByEsc = false;
     }
-    if (viewMode === "inbox" && ev.code !== "Escape" && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    if ((viewMode === "inbox" || viewMode === "notes") && ev.code !== "Escape" && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      if (viewMode === "notes") {
+        controller.setDraftKind("note");
+      }
       viewMode = "capture";
     }
     if (controller.isComposing && isExplicitNonComposingKeyEvent(ev)) {
@@ -1766,11 +2928,37 @@ export function mountIslandWindow(): void {
       ev.preventDefault();
     }
 
+    const isPlainEnter =
+      !result.preventDefault &&
+      !result.isComposing &&
+      !controller.isComposing &&
+      (ev.code === "Enter" || ev.code === "NumpadEnter") &&
+      !ev.ctrlKey &&
+      !ev.metaKey &&
+      !ev.altKey &&
+      !ev.shiftKey;
+    if (isPlainEnter) {
+      const selStart =
+        typeof imeInput.selectionStart === "number"
+          ? imeInput.selectionStart
+          : imeInput.value.length;
+      const selEnd =
+        typeof imeInput.selectionEnd === "number" ? imeInput.selectionEnd : selStart;
+      const continued = computeMarkdownEnterContinuation(imeInput.value, selStart, selEnd);
+      if (continued !== null) {
+        ev.preventDefault();
+        imeInput.value = continued.nextText;
+        imeInput.setSelectionRange(continued.nextCaret, continued.nextCaret);
+        controller.handleTextInput(continued.nextText);
+        scheduleDraftSave();
+      }
+    }
+
     if (ev.code.length > 0) {
       pulseIslandEq();
     }
 
-    if (result.handledAction === "select-due-preset") {
+    if (result.handledAction === "select-due-preset" || result.handledAction === "toggle-kind") {
       scheduleDraftSave();
     }
 
@@ -1786,6 +2974,7 @@ export function mountIslandWindow(): void {
 
     if (
       result.handledAction === "toggle-time-picker" ||
+      result.handledAction === "toggle-kind" ||
       result.handledAction === "close-time-picker" ||
       result.handledAction === "select-due-preset"
     ) {
@@ -1806,7 +2995,10 @@ export function mountIslandWindow(): void {
   });
 
   imeInput.addEventListener("compositionstart", () => {
-    if (viewMode === "inbox") {
+    if (viewMode === "inbox" || viewMode === "notes") {
+      if (viewMode === "notes") {
+        controller.setDraftKind("note");
+      }
       viewMode = "capture";
     }
     const rawStart = imeInput.selectionStart;
@@ -1837,7 +3029,10 @@ export function mountIslandWindow(): void {
     if (suppressCompositionEnd) {
       return;
     }
-    if (viewMode === "inbox") {
+    if (viewMode === "inbox" || viewMode === "notes") {
+      if (viewMode === "notes") {
+        controller.setDraftKind("note");
+      }
       viewMode = "capture";
     }
     const inputEv = ev as InputEvent;
@@ -1863,12 +3058,15 @@ export function mountIslandWindow(): void {
   });
 
   // 订阅主进程会话显隐广播
-  bridge?.on("session:visibility", ({ open, focusIme }) => {
+  bridge?.on("session:visibility", ({ open, focusIme, initialKind }) => {
     compositionStartOffset = null;
     cancelCaretNavRaf();
     controller.setSessionOpen(open);
     clearRefocusTimer();
     if (open) {
+      if (initialKind === "note" && !controller.editingTicketId) {
+        controller.setDraftKind("note");
+      }
       if (collapseAnimTimer !== null) {
         clearTimeout(collapseAnimTimer);
         collapseAnimTimer = null;
@@ -1878,13 +3076,6 @@ export function mountIslandWindow(): void {
         enterAnimTimer = null;
       }
       islandRoot.classList.remove("is-collapsing", "is-entering");
-      void islandRoot.offsetWidth;
-      islandRoot.classList.add("is-entering");
-      enterAnimTimer = setTimeout(() => {
-        enterAnimTimer = null;
-        islandRoot.classList.remove("is-entering");
-        hitGuard?.refreshRects();
-      }, 440);
       cancelPostSubmitLinger();
       paperHiddenByEsc = false;
       activeDueTicket = null;
@@ -1895,6 +3086,14 @@ export function mountIslandWindow(): void {
       hitGuard?.resetState(true);
       startClockTimer();
       render();
+      void islandRoot.offsetWidth;
+      islandRoot.classList.add("is-entering");
+      const enterDurationMs = islandRoot.classList.contains("has-sheet") ? 280 : 440;
+      enterAnimTimer = setTimeout(() => {
+        enterAnimTimer = null;
+        islandRoot.classList.remove("is-entering");
+        hitGuard?.refreshRects();
+      }, enterDurationMs);
       if (focusIme) {
         imeInput.focus({ preventScroll: true });
         if (controller.isPaperOpen) {
@@ -1929,6 +3128,7 @@ export function mountIslandWindow(): void {
     clearIslandShake();
     collapseFeeder();
     if (inboxViewport) inboxViewport.hidden = true;
+    if (notesViewport) notesViewport.hidden = true;
     const wasVisible = islandRoot.classList.contains("is-open");
     islandRoot.classList.remove("is-open", "has-sheet");
     islandRoot.dataset.faceMood = "standby";
@@ -2037,6 +3237,8 @@ export function mountIslandWindow(): void {
     clearIslandEq();
     clearIslandShake();
     if (happyTimer !== null) clearTimeout(happyTimer);
+    if (copiedTimer !== null) clearTimeout(copiedTimer);
+    if (notesUndoTimer !== null) clearTimeout(notesUndoTimer);
     if (collapseAnimTimer !== null) clearTimeout(collapseAnimTimer);
     if (enterAnimTimer !== null) clearTimeout(enterAnimTimer);
     cancelPostSubmitLinger();

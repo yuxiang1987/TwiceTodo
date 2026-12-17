@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>不用打开软件，双击 <code>Alt</code> 即刻记待办。</strong><br>
-  平时 100% 隐身桌面零遮挡 · 黑曜石液态流光单灵动岛 · 敲字即吐 Markdown 小票 · 每周循环提醒 · 霞鹜文楷全端离线字体 · Obsidian 自动同步
+  平时 100% 隐身桌面零遮挡 · 黑曜石液态流光单灵动岛 · 敲字即吐 Markdown 小票 · 灵感闪念同岛双类型 · 每周循环提醒 · 霞鹜文楷全端离线字体 · Obsidian 自动同步
 </p>
 
 <p align="center">
-  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.0.0">
-    <img src="https://img.shields.io/badge/Release-v1.0.0%20Stable-ff5b2e?style=for-the-badge" alt="Release v1.0.0 Stable">
+  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.1.0">
+    <img src="https://img.shields.io/badge/Release-v1.1.0%20Stable-ff5b2e?style=for-the-badge" alt="Release v1.1.0 Stable">
   </a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0ea5e9?style=for-the-badge" alt="Platform Windows 10/11 x64">
   <img src="https://img.shields.io/badge/Stack-Electron%20%2B%20TypeScript-1e293b?style=for-the-badge" alt="Electron + TypeScript">
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://twicetodo.vercel.app">🌐 官方主页与宣传片</a> ·
-  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.0.0">⬇️ 下载 Windows 正式版 (v1.0.0)</a> ·
+  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.1.0">⬇️ 下载 Windows 正式版 (v1.1.0)</a> ·
   <a href="#核心亮点">✨ 核心亮点</a> ·
   <a href="#obsidian-本地自动同步">📝 Obsidian 同步</a> ·
   <a href="#快捷键一览">⌨️ 快捷键</a> ·
@@ -47,9 +47,10 @@
 - **三态合一单灵动岛**：
   - **敲字出票态**：原生支持 `#` 标题、`**加粗**`、`*斜体*`、`~~删除线~~`、行内代码与 `- [ ] / - [x]` 复选框；每日零点单号自动归零从 **`NO.001`** 起算；顶栏提示词每隔 1s 立体翻牌，搭配 WebAudio 实时合成 4 套机械音效（老式打字机 / 钢琴音符 / 清脆水滴 / 温暖木琴）。
   - **岛内收件箱态**：无多余侧边抽屉，岛内 `待办 / 进行中 / 已完成 / 全部` 4 分段丝滑切换，支持原地勾选子任务、一键编辑回填、行内两步胶囊确认删除（删除后停留在列表页支持连续清理）。
+  - **灵感闪念态**：同岛双类型，支持 `Shift + Tab` / `Alt + M` 或独立全局快捷键快速切换；自动提取中英文 `#标签`、支持自定义标签与置顶短名称、可与待办互转，且不计入待办红点与到期提醒。
   - **到期实时活动横条**：定时任务到期自动以水平发光胶囊顶置滑出，一键完成或稍后提醒。
-- **每周循环提醒 + 自定义暗夜日历**：
-  - 全端零原生 OS 丑陋弹层，内置黑曜石圆角日历：支持直接键盘输入小时/分钟（输满两位自动跳焦，支持上下键与滚轮微调），并支持 **`每天` / `工作日` / `一~日` 自由多选循环**。
+- **每周循环提醒 + 单层紧凑暗夜日历**：
+  - 全端零原生 OS 丑陋弹层，按 `Tab` 在待办正文下方展开单层 `#090c14` 黑曜石圆角日历（不顶走正在输入的正文）：顶栏右侧内置冰川青 `HH : MM` 时间胶囊（输满两位自动跳焦，支持上下键、冒号跳焦与滚轮微调），下方单行集成 **`每天` / `工作日` 与 `一~日` 7 枚圆形循环胶囊**，底栏实时预览循环摘要并保留快捷预设。
   - 循环待办带有 `🔁` 标识，点击「完成」时**原地自动滚期至下一次匹配周几**，自动重置状态、提醒标记及 Markdown 勾选框。
 - **全端离线内嵌「霞鹜文楷」字体**：
   - 内置开源 **`LXGW WenKai Screen`**（正文）与 **`LXGW WenKai Mono`**（流水号、时间与代码），离线即享温润清晰的高级排版。
@@ -62,18 +63,18 @@
 
 在设置中心绑定任意 Obsidian Vault 目录后，小票创建、子任务勾选、编辑、滚期与删除都会实时同步为本地 Markdown：
 
-- **按日汇总模式（`YYYY-MM-DD.md`）**：在 `## 🧾 双击待办` 下自动按 **`⏳ 进行中 → 📌 待办（⏰ 到期优先）→ ✅ 已完成`** 分区维护，使用 `<!-- drt:start:ID -->...<!-- drt:end:ID -->` 精准锚点，绝不破坏原有日记内容。
+- **按日汇总模式（`YYYY-MM-DD.md`）**：在 `## 🧾 双击待办` 下自动按 **`⏳ 进行中 → 📌 待办（⏰ 到期优先）→ ✅ 已完成`** 分区维护，灵感闪念写入 `💡 灵感闪念` 无复选框分区（转为待办后自动迁移），使用 `<!-- drt:start:ID -->...<!-- drt:end:ID -->` 精准锚点，绝不破坏原有日记内容。
 - **独立卡片模式（`YYYY-MM-DD-NO.xxx.md`）**：每张小票生成带标准 YAML Frontmatter 的独立笔记，开箱兼容 Dataview。
 
 ---
 
-## 下载与安装（v1.0.0 正式稳定版）
+## 下载与安装（v1.1.0 正式稳定版）
 
-前往 **[Releases 页面](https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.0.0)** 下载 **Windows 10 / 11 (x64)** 稳定版安装包：
+前往 **[Releases 页面](https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.1.0)** 下载 **Windows 10 / 11 (x64)** 稳定版安装包：
 
 | 发布包 | 适用系统 | 说明 |
 | :--- | :--- | :--- |
-| **`TwiceTodo-v1.0.0-win-x64-Setup.exe`** | Windows 10 / 11 (64-bit) | 标准 NSIS 安装程序，支持自定义安装路径与开始菜单快捷方式，覆盖安装自动无损保留原有待办数据 |
+| **`TwiceTodo-v1.1.0-win-x64-Setup.exe`** | Windows 10 / 11 (64-bit) | 标准 NSIS 安装程序，支持自定义安装路径与开始菜单快捷方式，覆盖安装自动无损保留原有待办数据 |
 
 > **提示**：独立开源项目暂未购买商业代码签名证书，Windows SmartScreen 首次运行如弹出提示，点击「更多信息 → 仍要运行」即可。
 
@@ -84,7 +85,8 @@
 | 快捷键 | 作用 | 可自定义 |
 | :--- | :--- | :---: |
 | **`双击 Alt`** | 全局唤出 / 隐藏灵动岛（任何窗口均可触发） | ✅ 设置中心自由录制 |
-| **`Tab`** | 打开 / 关闭暗夜日历与每周循环提醒 | — |
+| **`Tab`** | 在正文下方打开 / 关闭暗夜日历与每周循环提醒 | — |
+| **`Shift + Tab` / `Alt + M`** | 在待办与灵感闪念模式之间切换 | ✅ 设置中心可配独立热键 |
 | **`Ctrl + Enter`** | 撕票投递或保存修改（缓慢收起并停留 5s 后缩球消失） | — |
 | **`Esc`** | 收起小票纸条 / 隐藏灵动岛并无损保留草稿 | — |
 
@@ -98,7 +100,7 @@
 # 1. 安装依赖
 npm install
 
-# 2. 类型检查与全量单元测试（27 个测试文件 / 313 项用例）
+# 2. 类型检查与全量单元测试（28 个测试文件 / 325 项用例）
 npm run typecheck
 npm test
 

@@ -8,6 +8,7 @@ import {
   DraftSaveScheduler,
   ImeSessionController,
   computeImeAnchorStyle,
+  computeMarkdownEnterContinuation,
   formatIslandClock,
   getDuePresetDisplayLabel,
   isImeComposingEvent,
@@ -1056,6 +1057,7 @@ describe("P1-T02 island feeder, due presets, debounce & snapshot hydration", () 
       expect(ctrl.isPaperOpen).toBe(true);
       expect(ctrl.getDraftPayload()).toEqual({
         markdownText: "- [ ] 整理会议纪要",
+        kind: "todo",
         dueOffsetMs: 1_800_000,
         dueAt: 1_700_001_800_000,
         dueLabel: "30分钟后",
@@ -1247,6 +1249,71 @@ describe("P1-T02 island feeder, due presets, debounce & snapshot hydration", () 
       expect(ctrl.isComposing).toBe(false);
       expect(ctrl.composingText).toBe("");
       expect(ctrl.draftText).toBe("买");
+    });
+  });
+
+  describe("computeMarkdownEnterContinuation (Markdown 列表智能续行)", () => {
+    it("自动延续待办任务列表，且已完成项回车延续为未勾选", () => {
+      const text1 = "- [ ] 买牛奶";
+      expect(computeMarkdownEnterContinuation(text1, text1.length)).toEqual({
+        nextText: "- [ ] 买牛奶\n- [ ] ",
+        nextCaret: "- [ ] 买牛奶\n- [ ] ".length,
+      });
+
+      const text2 = "  - [x] 已完成子项";
+      expect(computeMarkdownEnterContinuation(text2, text2.length)).toEqual({
+        nextText: "  - [x] 已完成子项\n  - [ ] ",
+        nextCaret: "  - [x] 已完成子项\n  - [ ] ".length,
+      });
+    });
+
+    it("自动延续无序列表与有序列表（序号自动 +1）并保留缩进", () => {
+      const u = "  * 灵感一";
+      expect(computeMarkdownEnterContinuation(u, u.length)).toEqual({
+        nextText: "  * 灵感一\n  * ",
+        nextCaret: "  * 灵感一\n  * ".length,
+      });
+
+      const o1 = "1. 第一步";
+      expect(computeMarkdownEnterContinuation(o1, o1.length)).toEqual({
+        nextText: "1. 第一步\n2. ",
+        nextCaret: "1. 第一步\n2. ".length,
+      });
+
+      const o2 = "  9) 第九项";
+      expect(computeMarkdownEnterContinuation(o2, o2.length)).toEqual({
+        nextText: "  9) 第九项\n  10) ",
+        nextCaret: "  9) 第九项\n  10) ".length,
+      });
+    });
+
+    it("空列表项再次按回车时自动清除前缀退出列表", () => {
+      const text = "- [ ] 第一项\n- [ ] ";
+      expect(computeMarkdownEnterContinuation(text, text.length)).toEqual({
+        nextText: "- [ ] 第一项\n",
+        nextCaret: "- [ ] 第一项\n".length,
+      });
+
+      const orderedEmpty = "1. 第一项\n2. ";
+      expect(computeMarkdownEnterContinuation(orderedEmpty, orderedEmpty.length)).toEqual({
+        nextText: "1. 第一项\n",
+        nextCaret: "1. 第一项\n".length,
+      });
+    });
+
+    it("支持在行中按回车拆分列表项，并精准定位光标", () => {
+      const text = "- 买牛奶和面包";
+      const caret = "- 买牛奶".length;
+      expect(computeMarkdownEnterContinuation(text, caret)).toEqual({
+        nextText: "- 买牛奶\n- 和面包",
+        nextCaret: "- 买牛奶\n- ".length,
+      });
+    });
+
+    it("代码块内与普通文本不触发续行", () => {
+      const code = "```md\n- 代码里的列表";
+      expect(computeMarkdownEnterContinuation(code, code.length)).toBeNull();
+      expect(computeMarkdownEnterContinuation("普通文本", 4)).toBeNull();
     });
   });
 });

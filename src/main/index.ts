@@ -21,6 +21,7 @@ import {
   ROLL_TAB_IDS,
   SOUND_PACK_IDS,
   THEME_IDS,
+  TICKET_KINDS,
   TODO_STATUSES,
   sanitizeRecurrenceRule,
   type AppSettings,
@@ -34,6 +35,7 @@ import {
   type RollTabId,
   type SoundPackId,
   type ThemeId,
+  type TicketKind,
   type TodoStatus,
   type TodoTicket,
 } from "../shared/domain";
@@ -429,10 +431,16 @@ export function parseSessionClosePayload(
           ? fd.dueAt
           : null;
       const dueLabel = typeof fd.dueLabel === "string" ? fd.dueLabel : "";
+      const kind: TicketKind = fd.kind === "note" ? "note" : "todo";
+      const pinned = kind === "note" && Boolean(fd.pinned);
+      const pinLabel = typeof fd.pinLabel === "string" ? fd.pinLabel.trim().slice(0, 24) : "";
       return {
         preserveDraft,
         finalDraft: {
           markdownText: fd.markdownText,
+          kind,
+          ...(pinned ? { pinned: true } : {}),
+          ...(pinLabel.length > 0 ? { pinLabel } : {}),
           dueOffsetMs,
           dueAt,
           dueLabel,
@@ -464,8 +472,14 @@ function parseTicketCreatePayload(
     typeof payload.reuseSerial === "string" ? payload.reuseSerial : null;
   const sourceBounds = parseScreenPoint(payload.sourceBounds);
 
+  const kind: TicketKind = payload.kind === "note" ? "note" : "todo";
+  const pinned = kind === "note" && Boolean(payload.pinned);
+  const pinLabel = typeof payload.pinLabel === "string" ? payload.pinLabel.trim().slice(0, 24) : "";
   const req: IpcInvokeMap["ticket:create"]["req"] = {
     markdownText: payload.markdownText,
+    kind,
+    ...(pinned ? { pinned: true } : {}),
+    ...(pinLabel.length > 0 ? { pinLabel } : {}),
     dueAt,
     dueOffsetMs,
     dueLabel,
@@ -511,6 +525,15 @@ function parseDraftPatchPayload(payload: unknown): Partial<DraftState> | null {
   const patch: Partial<DraftState> = {};
   if (typeof payload.markdownText === "string") {
     patch.markdownText = payload.markdownText;
+  }
+  if (payload.kind === "note" || payload.kind === "todo") {
+    patch.kind = payload.kind;
+  }
+  if (typeof payload.pinned === "boolean") {
+    patch.pinned = payload.pinned;
+  }
+  if (typeof payload.pinLabel === "string") {
+    patch.pinLabel = payload.pinLabel.trim().slice(0, 24);
   }
   if (
     payload.dueOffsetMs === null ||
@@ -573,6 +596,9 @@ function parseSettingsUpdatePayload(payload: unknown): SettingsUpdatePatch | nul
   if (isValidCustomHotkey(raw.captureHotkey, false)) {
     patch.captureHotkey = raw.captureHotkey.trim();
   }
+  if (isValidCustomHotkey(raw.noteHotkey, true)) {
+    patch.noteHotkey = raw.noteHotkey.trim();
+  }
   if (raw.mailboxCustomHotkey === "" || isValidCustomHotkey(raw.mailboxCustomHotkey, true)) {
     patch.mailboxCustomHotkey =
       typeof raw.mailboxCustomHotkey === "string" ? raw.mailboxCustomHotkey.trim() : "";
@@ -585,6 +611,9 @@ function parseSettingsUpdatePayload(payload: unknown): SettingsUpdatePatch | nul
   }
   if (typeof raw.islandLingerSeconds === "number" && Number.isFinite(raw.islandLingerSeconds)) {
     patch.islandLingerSeconds = Math.max(0, Math.min(30, Math.round(raw.islandLingerSeconds)));
+  }
+  if (Array.isArray(raw.customNoteTags)) {
+    patch.customNoteTags = raw.customNoteTags.filter((item): item is string => typeof item === "string");
   }
 
   if (isPlainRecord(raw.receiptFormat)) {
@@ -830,9 +859,12 @@ export class MainAppController {
           : null;
       const dueLabel = typeof payload.dueLabel === "string" ? payload.dueLabel : "";
       const recurrence = sanitizeRecurrenceRule(payload.recurrence);
+      const kind: TicketKind | undefined =
+        payload.kind === "note" || payload.kind === "todo" ? payload.kind : undefined;
       const res = this.store.updateTicketContent({
         ticketId: payload.ticketId,
         markdownText: payload.markdownText,
+        ...(kind ? { kind } : {}),
         dueAt,
         dueLabel,
         recurrence,
@@ -871,6 +903,37 @@ export class MainAppController {
         if (req.status === "done") {
           this.scheduleMailboxAutoHideIfEligible(MAILBOX_AUTO_HIDE_DONE_MS);
         }
+      }
+      return res;
+    });
+
+    this.registerHandle("ticket:update-meta", (_ev, payload) => {
+      if (
+        !isPlainRecord(payload) ||
+        typeof payload.ticketId !== "string" ||
+        payload.ticketId.trim().length === 0
+      ) {
+        return { ok: false };
+      }
+      const req: IpcInvokeMap["ticket:update-meta"]["req"] = {
+        ticketId: payload.ticketId,
+      };
+      if (
+        typeof payload.kind === "string" &&
+        (TICKET_KINDS as readonly string[]).includes(payload.kind)
+      ) {
+        req.kind = payload.kind as TicketKind;
+      }
+      if (typeof payload.pinned === "boolean") {
+        req.pinned = payload.pinned;
+      }
+      if (typeof payload.pinLabel === "string") {
+        req.pinLabel = payload.pinLabel;
+      }
+      const res = this.store.updateTicketMeta(req);
+      if (res.ok && res.ticket) {
+        this.syncTicketToObsidianAsync(res.ticket);
+        this.dueScheduler.reschedule();
       }
       return res;
     });
@@ -1237,24 +1300,29 @@ export class MainAppController {
     return nextPinned;
   }
 
-  public toggleInputSession(): boolean {
+  public toggleInputSession(initialKind?: TicketKind): boolean {
     const { ui } = this.store.getSnapshot();
+    const wm = this.getWindowManager();
+    const islandWin = typeof wm?.getWindow === "function" ? wm.getWindow("island") : undefined;
+    const isIslandActuallyOpen =
+      ui.sessionOpen && (islandWin === undefined || islandWin.isVisible());
     const isRollOpen = this.store.isRollOpen();
     const isSettingsOpen = this.store.isSettingsOpen();
-    const hasAnyOverlayOpen = ui.sessionOpen || isRollOpen || isSettingsOpen;
+    const hasAnyOverlayOpen = isIslandActuallyOpen || isRollOpen || isSettingsOpen;
 
     if (!hasAnyOverlayOpen) {
       this.store.setSessionOpen(true);
       this.cancelMailboxAutoHide();
-      this.getWindowManager()?.openInputSession(undefined, {
+      wm?.openInputSession(undefined, {
         hideTypewriter: true,
+        ...(initialKind ? { initialKind } : {}),
       });
       return true;
     }
 
     if (ui.sessionOpen) {
       this.store.closeSession(true);
-      this.getWindowManager()?.closeInputSession();
+      wm?.closeInputSession();
     }
     if (isSettingsOpen) {
       this.store.setSettingsOpen(false);
@@ -1701,6 +1769,9 @@ function bootstrap(): void {
         if (next.captureHotkey !== prev.captureHotkey && next.captureHotkey) {
           hotkeyBridge?.setCaptureHotkey(next.captureHotkey);
         }
+        if (next.noteHotkey !== prev.noteHotkey) {
+          hotkeyBridge?.setNoteHotkey(next.noteHotkey ?? "");
+        }
         if (next.mailboxCustomHotkey !== prev.mailboxCustomHotkey) {
           hotkeyBridge?.setMailboxCustomHotkey(next.mailboxCustomHotkey ?? "");
         }
@@ -1714,12 +1785,16 @@ function bootstrap(): void {
     hotkeyBridge = new HotkeyBridge({
       mailboxHotkey: initialSettings.mailboxHotkey,
       ...(initialSettings.captureHotkey ? { captureHotkey: initialSettings.captureHotkey } : {}),
+      ...(initialSettings.noteHotkey ? { noteHotkey: initialSettings.noteHotkey } : {}),
       ...(initialSettings.mailboxCustomHotkey
         ? { mailboxCustomHotkey: initialSettings.mailboxCustomHotkey }
         : {}),
       enableMailboxHotkey: true,
       onToggleInput: () => {
         controller?.toggleInputSession();
+      },
+      onToggleNote: () => {
+        controller?.toggleInputSession("note");
       },
       onToggleMailbox: () => {
         controller?.toggleMailboxPin();

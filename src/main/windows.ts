@@ -7,7 +7,7 @@ import {
   type BrowserWindowConstructorOptions,
   type WebPreferences,
 } from "electron";
-import type { MailboxDockAnchor } from "../shared/domain";
+import type { MailboxDockAnchor, TicketKind } from "../shared/domain";
 import type { FlightPayload, IpcEventMap, WindowId } from "../shared/ipc-types";
 
 export type AlwaysOnTopLevel = "floating" | "screen-saver" | "pop-up-menu";
@@ -1102,7 +1102,7 @@ export class WindowManager {
    */
   public openInputSession(
     targetDisplay?: DisplayLike,
-    options?: { hideTypewriter?: boolean }
+    options?: { hideTypewriter?: boolean; initialKind?: TicketKind }
   ): void {
     const display = targetDisplay ?? resolveActiveDisplay(this.screenApi);
     const hideTypewriter = Boolean(options?.hideTypewriter);
@@ -1122,6 +1122,7 @@ export class WindowManager {
     this.dispatchSessionVisibility("island", {
       open: true,
       focusIme: true,
+      ...(options?.initialKind ? { initialKind: options.initialKind } : {}),
     });
     if (!hideTypewriter) {
       this.dispatchSessionVisibility("typewriter", {

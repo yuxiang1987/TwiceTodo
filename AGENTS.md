@@ -55,3 +55,9 @@ description: 灵动小票待办（Desk Receipt Todo）项目研发宪章、多�
    - 是否存在已知高危缺陷（如 `max-height + flex:1` 高度塌陷为 0、`border-box` 残纸边露出、`setPointerCapture` 吞点击事件、中文输入法 `Process/229` 键位失灵、XSS 注入、透明窗口阻塞底层鼠标点击）？
    - 负责人输出明确的 **`[PASS / REWORK]` 收口评审意见**；未通过则打回专员修正。
 4. **终验合入与台账销账（QA Gate & Ledger Writeback）**：验收通过后，必须执行 `ledger.mjs complete <TASK_ID> --lead ... --verdict PASS --note ...` 更新任务与阶段验收台账；里程碑交付前由 `qa-release-lead` 完成构建、单测与交互回归签字收口。
+
+---
+
+## 四、编码行为准则
+
+所有 Agent 在本仓库编码时，还必须遵守 [`.agents/rules/coding-behavior.md`](.agents/rules/coding-behavior.md)（编码前先思考、简单优先、外科手术式修改、目标驱动执行）。

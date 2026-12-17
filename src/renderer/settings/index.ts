@@ -2,6 +2,7 @@
 import {
   DEFAULT_CAPTURE_HOTKEY,
   DEFAULT_MAILBOX_HOTKEY,
+  DEFAULT_NOTE_HOTKEY,
   DEFAULT_OBSIDIAN_DAILY_HEADING,
   DISABLED_HOTKEY,
   formatHotkeyLabel,
@@ -12,6 +13,7 @@ import {
   PAPER_THEME_IDS,
   resolveEffectiveCaptureHotkey,
   resolveEffectiveMailboxHotkey,
+  resolveEffectiveNoteHotkey,
   SOUND_PACK_IDS,
   THEME_IDS,
   type AppSettings,
@@ -319,14 +321,18 @@ export function createSettingsController(
   const hotkeyBannerText = doc.getElementById("hotkeyBannerText");
   const btnOpenAccessibility = doc.getElementById("btnOpenAccessibility");
   const btnRetryHotkey = doc.getElementById("btnRetryHotkey");
-  const btnRecordCaptureHotkey = doc.getElementById("btnRecordCaptureHotkey") as HTMLButtonElement | null;
-  const btnResetCaptureHotkey = doc.getElementById("btnResetCaptureHotkey") as HTMLButtonElement | null;
+  const btnRecordCaptureHotkey = (doc.getElementById("btnRecordCaptureHotkey") ??
+    doc.getElementById("btnCaptureHotkeyRecord")) as HTMLButtonElement | null;
+  const btnResetCaptureHotkey = (doc.getElementById("btnResetCaptureHotkey") ??
+    doc.getElementById("btnCaptureHotkeyReset")) as HTMLButtonElement | null;
+  const btnRecordNoteHotkey = doc.getElementById("btnRecordNoteHotkey") as HTMLButtonElement | null;
+  const btnDisableNoteHotkey = doc.getElementById("btnDisableNoteHotkey") as HTMLButtonElement | null;
   const btnRecordMailboxHotkey = doc.getElementById("btnRecordMailboxHotkey") as HTMLButtonElement | null;
   const btnDisableMailboxHotkey = doc.getElementById("btnDisableMailboxHotkey") as HTMLButtonElement | null;
   const btnResetMailboxHotkey = doc.getElementById("btnResetMailboxHotkey") as HTMLButtonElement | null;
   const hotkeyRecordHint = doc.getElementById("hotkeyRecordHint");
 
-  type HotkeyRecordSlot = "capture" | "mailbox";
+  type HotkeyRecordSlot = "capture" | "note" | "mailbox";
   let recordingSlot: HotkeyRecordSlot | null = null;
   let lastTapKey: string | null = null;
   let lastTapAt = 0;
@@ -734,6 +740,9 @@ export function createSettingsController(
     const captureHotkey = settings
       ? resolveEffectiveCaptureHotkey(settings)
       : DEFAULT_CAPTURE_HOTKEY;
+    const noteHotkey = settings
+      ? resolveEffectiveNoteHotkey(settings)
+      : DEFAULT_NOTE_HOTKEY;
     const mailboxHotkey = settings
       ? resolveEffectiveMailboxHotkey(settings)
       : DEFAULT_MAILBOX_HOTKEY;
@@ -744,6 +753,17 @@ export function createSettingsController(
       btnRecordCaptureHotkey.textContent = isRec
         ? "请按键 (Esc取消)…"
         : formatHotkeyLabel(captureHotkey);
+    }
+    if (btnRecordNoteHotkey) {
+      const isRec = recordingSlot === "note";
+      btnRecordNoteHotkey.classList.toggle("recording", isRec);
+      btnRecordNoteHotkey.classList.toggle(
+        "disabled-state",
+        !isRec && noteHotkey === DISABLED_HOTKEY
+      );
+      btnRecordNoteHotkey.textContent = isRec
+        ? "请按键 (Esc取消)…"
+        : formatHotkeyLabel(noteHotkey);
     }
     if (btnRecordMailboxHotkey) {
       const isRec = recordingSlot === "mailbox";
@@ -851,22 +871,27 @@ export function createSettingsController(
   }
 
   function commitRecordedHotkey(slot: HotkeyRecordSlot, hotkey: string): void {
-    const allowDisabled = slot === "mailbox";
+    const allowDisabled = slot === "mailbox" || slot === "note";
     if (!isValidCustomHotkey(hotkey, allowDisabled)) {
       stopHotkeyRecording("⚠️ 快捷键格式不受支持，请重试", true);
       return;
     }
     const base = currentSettings;
-    const otherHotkey =
+    const captureCurrent = base
+      ? resolveEffectiveCaptureHotkey(base)
+      : DEFAULT_CAPTURE_HOTKEY;
+    const noteCurrent = base ? resolveEffectiveNoteHotkey(base) : DEFAULT_NOTE_HOTKEY;
+    const mailboxCurrent = base
+      ? resolveEffectiveMailboxHotkey(base)
+      : DEFAULT_MAILBOX_HOTKEY;
+    const otherHotkeys =
       slot === "capture"
-        ? base
-          ? resolveEffectiveMailboxHotkey(base)
-          : DEFAULT_MAILBOX_HOTKEY
-        : base
-          ? resolveEffectiveCaptureHotkey(base)
-          : DEFAULT_CAPTURE_HOTKEY;
+        ? [noteCurrent, mailboxCurrent]
+        : slot === "note"
+          ? [captureCurrent, mailboxCurrent]
+          : [captureCurrent, noteCurrent];
 
-    if (hotkey !== DISABLED_HOTKEY && hotkey === otherHotkey) {
+    if (hotkey !== DISABLED_HOTKEY && otherHotkeys.includes(hotkey)) {
       stopHotkeyRecording("⚠️ 与另一个快捷键冲突，请换一个按键", true);
       return;
     }
@@ -877,6 +902,13 @@ export function createSettingsController(
           draft.captureHotkey = hotkey;
         },
         { captureHotkey: hotkey }
+      );
+    } else if (slot === "note") {
+      applyOptimisticUpdate(
+        (draft) => {
+          draft.noteHotkey = hotkey;
+        },
+        { noteHotkey: hotkey }
       );
     } else {
       const legacyMod: MailboxHotkeyMod | undefined =
@@ -988,6 +1020,23 @@ export function createSettingsController(
 
     listen(btnResetCaptureHotkey, "click", () => {
       commitRecordedHotkey("capture", DEFAULT_CAPTURE_HOTKEY);
+    });
+
+    listen(btnRecordNoteHotkey, "click", () => {
+      if (recordingSlot === "note") {
+        stopHotkeyRecording(null, false);
+        return;
+      }
+      recordingSlot = "note";
+      lastTapKey = null;
+      lastTapAt = 0;
+      hotkeyHintMessage = null;
+      hotkeyHintIsError = false;
+      syncHotkeyRecorderDom();
+    });
+
+    listen(btnDisableNoteHotkey, "click", () => {
+      commitRecordedHotkey("note", DISABLED_HOTKEY);
     });
 
     listen(btnRecordMailboxHotkey, "click", () => {

@@ -19,8 +19,10 @@ import {
   DEFAULT_BRAND_TEXT,
   DEFAULT_CAPTURE_HOTKEY,
   DEFAULT_MAILBOX_HOTKEY,
+  DEFAULT_NOTE_HOTKEY,
   DEFAULT_OBSIDIAN_DAILY_HEADING,
   DEFAULT_VOLUME,
+  isNoteTicket,
   isValidCustomHotkey,
   MAILBOX_HOTKEY_MODS,
   MAX_BRAND_TEXT_LENGTH,
@@ -29,6 +31,7 @@ import {
   ROLL_TAB_IDS,
   SOUND_PACK_IDS,
   THEME_IDS,
+  TICKET_KINDS,
   TODO_STATUSES,
   computeNextWeeklyDueAt,
   formatLocalDateKey,
@@ -52,6 +55,7 @@ import {
   type SoundPackId,
   type StagingEntry,
   type ThemeId,
+  type TicketKind,
   type TodoStatus,
   type TodoTicket,
 } from "../shared/domain";
@@ -242,6 +246,7 @@ export function createDefaultSettings(): AppSettings {
     soundPack: "typewriter",
     mailboxHotkey: "Alt",
     captureHotkey: DEFAULT_CAPTURE_HOTKEY,
+    noteHotkey: DEFAULT_NOTE_HOTKEY,
     mailboxCustomHotkey: DEFAULT_MAILBOX_HOTKEY,
     openAtLogin: false,
     hideTypewriter: true,
@@ -376,9 +381,44 @@ function sanitizeObsidianSync(
   };
 }
 
+function sanitizePinLabel(raw: unknown): string {
+  if (typeof raw !== "string") {
+    return "";
+  }
+  return raw.replace(/[\r\n]/g, " ").trim().slice(0, 24);
+}
+
+function sanitizeCustomNoteTags(raw: unknown, fallback: string[] = []): string[] {
+  if (!Array.isArray(raw)) {
+    return [...fallback];
+  }
+  const result: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const cleaned = item
+      .replace(/[\r\n]/g, " ")
+      .trim()
+      .replace(/^#+/, "")
+      .trim()
+      .slice(0, 24);
+    if (cleaned.length === 0) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+    if (result.length >= 30) break;
+  }
+  return result;
+}
+
 function sanitizeSettings(raw: unknown, base = createDefaultSettings()): AppSettings {
   const obj = isPlainObject(raw) ? raw : {};
   const baseObsidian = base.obsidianSync ?? createDefaultObsidianSync();
+  const customNoteTags =
+    "customNoteTags" in obj
+      ? sanitizeCustomNoteTags(obj.customNoteTags, [])
+      : sanitizeCustomNoteTags(base.customNoteTags, []);
   return {
     theme: isOneOf<ThemeId>(obj.theme, THEME_IDS) ? obj.theme : base.theme,
     volume: "volume" in obj ? sanitizeVolume(obj.volume) : base.volume,
@@ -390,6 +430,9 @@ function sanitizeSettings(raw: unknown, base = createDefaultSettings()): AppSett
     captureHotkey: isValidCustomHotkey(obj.captureHotkey, false)
       ? obj.captureHotkey.trim()
       : (base.captureHotkey ?? DEFAULT_CAPTURE_HOTKEY),
+    noteHotkey: isValidCustomHotkey(obj.noteHotkey, true)
+      ? obj.noteHotkey.trim()
+      : (base.noteHotkey ?? DEFAULT_NOTE_HOTKEY),
     mailboxCustomHotkey:
       obj.mailboxCustomHotkey === ""
         ? ""
@@ -403,6 +446,7 @@ function sanitizeSettings(raw: unknown, base = createDefaultSettings()): AppSett
       typeof obj.islandLingerSeconds === "number" && Number.isFinite(obj.islandLingerSeconds)
         ? clamp(Math.round(obj.islandLingerSeconds), 0, 30)
         : (base.islandLingerSeconds ?? 5),
+    ...(customNoteTags.length > 0 ? { customNoteTags } : {}),
     receiptFormat: sanitizeReceiptFormat(obj.receiptFormat, base.receiptFormat),
     mailboxDock: sanitizeMailboxDock(obj.mailboxDock, base.mailboxDock),
     obsidianSync: sanitizeObsidianSync(obj.obsidianSync, baseObsidian),
@@ -428,18 +472,28 @@ function sanitizeTicket(raw: unknown, fallbackIndex: number, now: number): TodoT
       ? raw.serial.trim()
       : formatSerial(fallbackIndex);
   const markdownText = typeof raw.markdownText === "string" ? raw.markdownText : "";
-  const status: TodoStatus = isOneOf<TodoStatus>(raw.status, TODO_STATUSES)
-    ? raw.status
-    : "pending";
+  const kind: TicketKind = raw.kind === "note" ? "note" : "todo";
+  const pinned = Boolean(raw.pinned);
+  const pinLabel = sanitizePinLabel(raw.pinLabel);
+  const status: TodoStatus =
+    kind === "note"
+      ? "pending"
+      : isOneOf<TodoStatus>(raw.status, TODO_STATUSES)
+        ? raw.status
+        : "pending";
   const createdAt =
     typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt) ? raw.createdAt : now;
   const updatedAt =
     typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt) ? raw.updatedAt : createdAt;
   const dueAt =
-    typeof raw.dueAt === "number" && Number.isFinite(raw.dueAt) ? raw.dueAt : null;
-  const dueLabel = typeof raw.dueLabel === "string" ? raw.dueLabel : "";
-  const recurrence = sanitizeRecurrenceRule(raw.recurrence);
-  const dueNotified = Boolean(raw.dueNotified);
+    kind === "note"
+      ? null
+      : typeof raw.dueAt === "number" && Number.isFinite(raw.dueAt)
+        ? raw.dueAt
+        : null;
+  const dueLabel = kind === "note" ? "" : typeof raw.dueLabel === "string" ? raw.dueLabel : "";
+  const recurrence = kind === "note" ? null : sanitizeRecurrenceRule(raw.recurrence);
+  const dueNotified = kind === "note" ? false : Boolean(raw.dueNotified);
   const completedAt =
     status === "done"
       ? typeof raw.completedAt === "number" && Number.isFinite(raw.completedAt)
@@ -452,6 +506,9 @@ function sanitizeTicket(raw: unknown, fallbackIndex: number, now: number): TodoT
   return {
     id,
     serial,
+    ...(kind === "note" ? { kind: "note" as const } : {}),
+    ...(pinned ? { pinned: true } : {}),
+    ...(pinLabel.length > 0 ? { pinLabel } : {}),
     markdownText,
     status,
     createdAt,
@@ -479,8 +536,12 @@ function sanitizeDraft(raw: unknown, serialCounter: number, now: number): DraftS
       ? raw.restoredFromTicketId.trim()
       : null;
   const recurrence = sanitizeRecurrenceRule(raw.recurrence);
+  const pinLabel = sanitizePinLabel(raw.pinLabel);
   return {
     markdownText: typeof raw.markdownText === "string" ? raw.markdownText : "",
+    ...(raw.kind === "note" ? { kind: "note" as const } : {}),
+    ...(raw.pinned ? { pinned: true } : {}),
+    ...(pinLabel.length > 0 ? { pinLabel } : {}),
     dueOffsetMs:
       typeof raw.dueOffsetMs === "number" && Number.isFinite(raw.dueOffsetMs)
         ? raw.dueOffsetMs
@@ -502,6 +563,7 @@ function cloneTicket(ticket: TodoTicket): TodoTicket {
 function cloneSettings(settings: AppSettings): AppSettings {
   return {
     ...settings,
+    ...(settings.customNoteTags ? { customNoteTags: [...settings.customNoteTags] } : {}),
     receiptFormat: { ...settings.receiptFormat },
     mailboxDock: { ...settings.mailboxDock },
     obsidianSync: { ...(settings.obsidianSync ?? createDefaultObsidianSync()) },
@@ -664,7 +726,7 @@ export class ReceiptStore {
   public getSnapshot(): AppStateSnapshot {
     this.ensureDailySerialCurrent(this.now());
     const activeCount = this.data.tickets.reduce(
-      (count, ticket) => (ticket.status !== "done" ? count + 1 : count),
+      (count, ticket) => (!isNoteTicket(ticket) && ticket.status !== "done" ? count + 1 : count),
       0
     );
     const nextSerialPreview =
@@ -712,10 +774,16 @@ export class ReceiptStore {
       serial = formatSerial(this.data.serialCounter);
     }
 
-    const recurrence: RecurrenceRule | null = sanitizeRecurrenceRule(req.recurrence);
+    const kind: TicketKind = req.kind === "note" ? "note" : "todo";
+    const recurrence: RecurrenceRule | null =
+      kind === "note" ? null : sanitizeRecurrenceRule(req.recurrence);
     let dueAt =
-      typeof req.dueAt === "number" && Number.isFinite(req.dueAt) ? req.dueAt : null;
-    let dueLabel = typeof req.dueLabel === "string" ? req.dueLabel : "";
+      kind === "note"
+        ? null
+        : typeof req.dueAt === "number" && Number.isFinite(req.dueAt)
+          ? req.dueAt
+          : null;
+    let dueLabel = kind === "note" ? "" : typeof req.dueLabel === "string" ? req.dueLabel : "";
     if (recurrence) {
       if (dueAt === null || dueAt <= now) {
         dueAt = computeNextWeeklyDueAt(recurrence.weekdays, recurrence.timeHHMM, now);
@@ -723,9 +791,14 @@ export class ReceiptStore {
       dueLabel = formatWeeklyRecurrenceLabel(recurrence.weekdays, recurrence.timeHHMM);
     }
 
+    const pinned = kind === "note" && Boolean(req.pinned);
+    const pinLabel = pinned ? sanitizePinLabel(req.pinLabel) : "";
     const ticket: TodoTicket = {
       id: this.generateId(),
       serial,
+      ...(kind === "note" ? { kind: "note" as const } : {}),
+      ...(pinned ? { pinned: true } : {}),
+      ...(pinLabel.length > 0 ? { pinLabel } : {}),
       markdownText: req.markdownText,
       status: "pending",
       createdAt: now,
@@ -769,6 +842,7 @@ export class ReceiptStore {
     }
     this.data.draft = {
       markdownText: ticket.markdownText,
+      kind: isNoteTicket(ticket) ? "note" : "todo",
       dueOffsetMs: null,
       dueAt: ticket.dueAt,
       dueLabel: ticket.dueLabel,
@@ -795,10 +869,28 @@ export class ReceiptStore {
       return { ok: false, reason: "NOT_FOUND" };
     }
     const now = this.now();
-    const recurrence = sanitizeRecurrenceRule(req.recurrence);
+    const nextKind: TicketKind =
+      req.kind !== undefined
+        ? req.kind === "note"
+          ? "note"
+          : "todo"
+        : isNoteTicket(ticket)
+          ? "note"
+          : "todo";
+    if (nextKind === "note") {
+      ticket.kind = "note";
+    } else {
+      delete ticket.kind;
+    }
+
+    const recurrence = nextKind === "note" ? null : sanitizeRecurrenceRule(req.recurrence);
     let dueAt =
-      typeof req.dueAt === "number" && Number.isFinite(req.dueAt) ? req.dueAt : null;
-    let dueLabel = typeof req.dueLabel === "string" ? req.dueLabel.trim() : "";
+      nextKind === "note"
+        ? null
+        : typeof req.dueAt === "number" && Number.isFinite(req.dueAt)
+          ? req.dueAt
+          : null;
+    let dueLabel = nextKind === "note" ? "" : typeof req.dueLabel === "string" ? req.dueLabel.trim() : "";
     if (recurrence) {
       if (dueAt === null || dueAt <= now) {
         dueAt = computeNextWeeklyDueAt(recurrence.weekdays, recurrence.timeHHMM, now);
@@ -812,7 +904,11 @@ export class ReceiptStore {
     ticket.dueAt = dueAt;
     ticket.dueLabel = dueLabel;
     ticket.updatedAt = now;
-    if (ticket.status !== "done") {
+    if (nextKind === "note") {
+      ticket.status = "pending";
+      ticket.completedAt = null;
+      ticket.dueNotified = false;
+    } else if (ticket.status !== "done") {
       if (ticket.dueAt === null || ticket.dueAt > now) {
         ticket.dueNotified = false;
         if (ticket.status === "due") {
@@ -890,6 +986,69 @@ export class ReceiptStore {
     this.schedulePersist();
     this.notify();
 
+    return { ok: true, ticket: cloneTicket(ticket) };
+  }
+
+  public updateTicketMeta(
+    req: IpcInvokeMap["ticket:update-meta"]["req"]
+  ): IpcInvokeMap["ticket:update-meta"]["res"] {
+    const ticket = this.data.tickets.find((item) => item.id === req.ticketId);
+    if (!ticket) {
+      return { ok: false };
+    }
+
+    let changed = false;
+    if (req.kind !== undefined && isOneOf<TicketKind>(req.kind, TICKET_KINDS)) {
+      const currentKind = isNoteTicket(ticket) ? "note" : "todo";
+      if (req.kind !== currentKind) {
+        if (req.kind === "note") {
+          ticket.kind = "note";
+          ticket.status = "pending";
+          ticket.dueAt = null;
+          ticket.dueLabel = "";
+          ticket.dueNotified = false;
+          ticket.completedAt = null;
+          delete ticket.recurrence;
+        } else {
+          delete ticket.kind;
+          ticket.status = "pending";
+        }
+        changed = true;
+      }
+    }
+
+    if (typeof req.pinned === "boolean") {
+      const currentPinned = Boolean(ticket.pinned);
+      if (req.pinned !== currentPinned) {
+        if (req.pinned) {
+          ticket.pinned = true;
+        } else {
+          delete ticket.pinned;
+        }
+        changed = true;
+      }
+    }
+
+    if (typeof req.pinLabel === "string") {
+      const nextLabel = sanitizePinLabel(req.pinLabel);
+      const currentLabel = ticket.pinLabel ?? "";
+      if (nextLabel !== currentLabel) {
+        if (nextLabel.length > 0) {
+          ticket.pinLabel = nextLabel;
+        } else {
+          delete ticket.pinLabel;
+        }
+        changed = true;
+      }
+    }
+
+    if (!changed) {
+      return { ok: true, ticket: cloneTicket(ticket) };
+    }
+
+    ticket.updatedAt = this.now();
+    this.schedulePersist();
+    this.notify();
     return { ok: true, ticket: cloneTicket(ticket) };
   }
 
@@ -975,6 +1134,7 @@ export class ReceiptStore {
 
     this.data.draft = {
       markdownText: removed.markdownText,
+      kind: isNoteTicket(removed) ? "note" : "todo",
       dueOffsetMs,
       dueAt: removed.dueAt,
       dueLabel: removed.dueLabel,
@@ -1030,7 +1190,7 @@ export class ReceiptStore {
       seen.add(rawId);
 
       const ticket = this.data.tickets.find((item) => item.id === rawId);
-      if (!ticket || ticket.status === "done" || ticket.dueNotified) {
+      if (!ticket || isNoteTicket(ticket) || ticket.status === "done" || ticket.dueNotified) {
         continue;
       }
 
@@ -1148,6 +1308,16 @@ export class ReceiptStore {
         this.data.draft = {
           ...this.data.draft,
           markdownText: finalDraft.markdownText,
+          kind:
+            finalDraft.kind !== undefined
+              ? finalDraft.kind === "note"
+                ? "note"
+                : "todo"
+              : this.data.draft.kind ?? "todo",
+          ...(finalDraft.pinned ? { pinned: true } : {}),
+          ...(finalDraft.pinLabel && sanitizePinLabel(finalDraft.pinLabel).length > 0
+            ? { pinLabel: sanitizePinLabel(finalDraft.pinLabel) }
+            : {}),
           dueOffsetMs: finalDraft.dueOffsetMs,
           dueAt: finalDraft.dueAt,
           dueLabel: finalDraft.dueLabel,

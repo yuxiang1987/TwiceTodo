@@ -12,6 +12,7 @@ import {
 import {
   DEFAULT_CAPTURE_HOTKEY,
   DEFAULT_MAILBOX_HOTKEY,
+  DEFAULT_NOTE_HOTKEY,
   DISABLED_HOTKEY,
   extractDoubleTapKey,
   isDoubleTapHotkey,
@@ -96,10 +97,12 @@ export interface HotkeyBridgeOptions {
   maxConsecutiveRestarts?: number;
   mailboxHotkey?: MailboxHotkeyMod;
   captureHotkey?: string;
+  noteHotkey?: string;
   mailboxCustomHotkey?: string;
   enableMailboxHotkey?: boolean;
   fsmOptions?: Pick<DoubleTapFsmOptions, "maxGapMs" | "maxHoldMs">;
   onToggleInput: () => void;
+  onToggleNote?: () => void;
   onToggleMailbox: () => void;
   onAccessibilityRequired?: () => void;
   onStatusChange?: (
@@ -265,6 +268,7 @@ export class HotkeyBridge {
   private readonly maxConsecutiveRestarts: number;
   private readonly enableMailboxHotkey: boolean;
   private readonly onToggleInput: () => void;
+  private readonly onToggleNote: (() => void) | undefined;
   private readonly onToggleMailbox: () => void;
   private readonly onAccessibilityRequired: (() => void) | undefined;
   private readonly onStatusChange:
@@ -277,6 +281,7 @@ export class HotkeyBridge {
 
   private mailboxHotkey: MailboxHotkeyMod;
   private captureHotkey: string;
+  private noteHotkey: string;
   private mailboxCustomHotkey: string;
   private status: HotkeyBridgeStatus = "stopped";
   private degradeReason: HotkeyDegradeReason = "none";
@@ -305,24 +310,27 @@ export class HotkeyBridge {
       options.captureHotkey && isValidCustomHotkey(options.captureHotkey, false)
         ? options.captureHotkey
         : DEFAULT_CAPTURE_HOTKEY;
+    this.noteHotkey =
+      options.noteHotkey && isValidCustomHotkey(options.noteHotkey, true)
+        ? options.noteHotkey
+        : DEFAULT_NOTE_HOTKEY;
     this.mailboxCustomHotkey =
       options.mailboxCustomHotkey && isValidCustomHotkey(options.mailboxCustomHotkey, true)
         ? options.mailboxCustomHotkey
         : "";
     this.onToggleInput = options.onToggleInput;
+    this.onToggleNote = options.onToggleNote;
     this.onToggleMailbox = options.onToggleMailbox;
     this.onAccessibilityRequired = options.onAccessibilityRequired;
     this.onStatusChange = options.onStatusChange;
 
     const fsmOpts: DoubleTapFsmOptions<DoubleTapKey> = {
+      // 真实全局热键默认采用略宽裕的时间窗（580ms 两次抬起间隔 / 320ms 单次按住），
+      // 避免自然节奏双击被第二下按住时长挤超 450ms 导致需要多按几次；仍严格抑制长按与组合键。
+      maxGapMs: options.fsmOptions?.maxGapMs ?? 580,
+      maxHoldMs: options.fsmOptions?.maxHoldMs ?? 320,
       onTrigger: (mod) => this.handleDoubleTap(mod),
     };
-    if (options.fsmOptions?.maxGapMs !== undefined) {
-      fsmOpts.maxGapMs = options.fsmOptions.maxGapMs;
-    }
-    if (options.fsmOptions?.maxHoldMs !== undefined) {
-      fsmOpts.maxHoldMs = options.fsmOptions.maxHoldMs;
-    }
     this.fsm = new ModifierDoubleTapDetector<DoubleTapKey>(fsmOpts);
     this.syncAllowedDoubleTapKeys();
   }
@@ -372,6 +380,24 @@ export class HotkeyBridge {
       return;
     }
     this.captureHotkey = hotkey.trim();
+    this.syncAllowedDoubleTapKeys();
+    if (this.started) {
+      this.syncCustomShortcuts();
+    }
+  }
+
+  public getNoteHotkey(): string {
+    return this.noteHotkey;
+  }
+
+  public setNoteHotkey(hotkey: string): void {
+    if (hotkey === "") {
+      this.noteHotkey = DEFAULT_NOTE_HOTKEY;
+    } else if (isValidCustomHotkey(hotkey, true)) {
+      this.noteHotkey = hotkey.trim();
+    } else {
+      return;
+    }
     this.syncAllowedDoubleTapKeys();
     if (this.started) {
       this.syncCustomShortcuts();
@@ -523,6 +549,10 @@ export class HotkeyBridge {
     if (captureKey) {
       keys.add(captureKey);
     }
+    const noteKey = extractDoubleTapKey(this.noteHotkey);
+    if (noteKey && this.onToggleNote) {
+      keys.add(noteKey);
+    }
     if (this.enableMailboxHotkey) {
       const mailboxKey = extractDoubleTapKey(this.getEffectiveMailboxHotkey());
       if (mailboxKey) {
@@ -536,6 +566,10 @@ export class HotkeyBridge {
     const doubleKey = `Double${mod}`;
     if (this.captureHotkey === doubleKey) {
       this.onToggleInput();
+      return;
+    }
+    if (this.onToggleNote && this.noteHotkey === doubleKey) {
+      this.onToggleNote();
       return;
     }
     if (this.enableMailboxHotkey && this.getEffectiveMailboxHotkey() === doubleKey) {
@@ -555,6 +589,15 @@ export class HotkeyBridge {
       this.captureHotkey !== DISABLED_HOTKEY
     ) {
       pairs.push([this.captureHotkey, this.onToggleInput]);
+    }
+
+    if (
+      this.onToggleNote &&
+      !isDoubleTapHotkey(this.noteHotkey) &&
+      this.noteHotkey !== DISABLED_HOTKEY &&
+      this.noteHotkey !== this.captureHotkey
+    ) {
+      pairs.push([this.noteHotkey, this.onToggleNote]);
     }
 
     const effectiveMailbox = this.getEffectiveMailboxHotkey();

@@ -33,12 +33,20 @@
           </div>
           <div class="island-right">
             <span id="islandClock" class="island-clock" hidden>--:--</span>
-            <button id="btnIslandInbox" type="button" class="island-pill-btn" title="收件箱清单">
+            <button id="btnIslandInbox" type="button" class="island-pill-btn" title="待办收件箱">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
                 <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
               </svg>
               <span id="islandInboxBadge" class="island-badge">0</span>
+            </button>
+            <button id="btnIslandNotes" type="button" class="island-pill-btn notes-pill-btn" title="灵感闪念">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>
+                <path d="M9 18h6"/>
+                <path d="M10 22h4"/>
+              </svg>
+              <span id="islandNotesBadge" class="island-badge notes-badge empty">0</span>
             </button>
             <button id="btnIslandSettings" type="button" class="island-pill-btn icon-only" title="设置中心">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -69,6 +77,9 @@
 
         <!-- 收件箱清单视口（单灵动岛内丝滑切换，零独立抽屉窗口） -->
         <section id="inboxViewport" class="island-inbox-viewport" aria-label="Inbox tickets" hidden></section>
+
+        <!-- 灵感闪念流视口（单灵动岛内独立入口，不计入待办红点） -->
+        <section id="notesViewport" class="island-inbox-viewport island-notes-viewport" aria-label="Notes stream" hidden></section>
       </section>
     </div>
   </main>

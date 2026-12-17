@@ -6,6 +6,7 @@ import {
   type AppStateSnapshot,
   type DraftState,
   type RecurrenceRule,
+  type TicketKind,
 } from "../../shared/domain";
 import type { IpcEventMap, IpcSendMap } from "../../shared/ipc-types";
 
@@ -61,6 +62,7 @@ export type KeyDownHandledAction =
   | "none"
   | "composing-blocked"
   | "toggle-time-picker"
+  | "toggle-kind"
   | "close-time-picker"
   | "select-due-preset"
   | "navigate-time-picker"
@@ -98,7 +100,7 @@ export interface ResolvedDuePreset {
 
 export type DraftSavePayload = Pick<
   DraftState,
-  "markdownText" | "dueOffsetMs" | "dueAt" | "dueLabel" | "recurrence"
+  "markdownText" | "kind" | "pinned" | "pinLabel" | "dueOffsetMs" | "dueAt" | "dueLabel" | "recurrence"
 >;
 
 export const DRAFT_SAVE_DEBOUNCE_MS = 120;
@@ -113,6 +115,7 @@ export const DUE_PRESET_OPTIONS: readonly DuePresetOption[] = Object.freeze([
 
 export interface ImeSessionState {
   readonly draftText: string;
+  readonly draftKind: TicketKind;
   readonly composingText: string;
   readonly isComposing: boolean;
   readonly timePickerOpen: boolean;
@@ -357,6 +360,91 @@ function resolveTypingSoundCue(code: string): IslandSoundCue | null {
   return "key";
 }
 
+export interface MarkdownEnterContinuationResult {
+  readonly nextText: string;
+  readonly nextCaret: number;
+}
+
+/**
+ * Markdown 列表智能回车续行（无序列表 / 有序列表 / 待办复选框 / 引用块）：
+ * - 非空列表项回车自动延续同级语法（有序列表自动递增，已完成 `- [x]` 延续为 `- [ ] `）；
+ * - 空列表项再按回车自动清除前缀退出列表；
+ * - 代码块（```）内或光标位于前缀之前时不触发，返回 null 交由默认换行处理。
+ */
+export function computeMarkdownEnterContinuation(
+  text: string,
+  selectionStart: number,
+  selectionEnd: number = selectionStart
+): MarkdownEnterContinuationResult | null {
+  const len = text.length;
+  const start = Math.max(0, Math.min(len, Math.floor(selectionStart)));
+  const end = Math.max(start, Math.min(len, Math.floor(selectionEnd)));
+
+  const lineStart = text.lastIndexOf("\n", start - 1) + 1;
+  const lineEndIdx = text.indexOf("\n", end);
+  const lineEnd = lineEndIdx === -1 ? len : lineEndIdx;
+
+  // 若光标位于代码块围栏内，不触发列表续行
+  const beforeLine = text.slice(0, lineStart);
+  let fenceCount = 0;
+  for (const prevLine of beforeLine.split("\n")) {
+    if (prevLine.trimStart().startsWith("```")) {
+      fenceCount += 1;
+    }
+  }
+  if (fenceCount % 2 === 1) {
+    return null;
+  }
+
+  const beforeCaretInLine = text.slice(lineStart, start);
+  const afterCaretInLine = text.slice(end, lineEnd);
+
+  const makeResult = (nextPrefix: string, contentBeforeCaret: string): MarkdownEnterContinuationResult => {
+    if (contentBeforeCaret.trim().length === 0 && afterCaretInLine.trim().length === 0) {
+      return {
+        nextText: text.slice(0, lineStart) + text.slice(lineEnd),
+        nextCaret: lineStart,
+      };
+    }
+    const insertion = `\n${nextPrefix}`;
+    return {
+      nextText: text.slice(0, start) + insertion + text.slice(end),
+      nextCaret: start + insertion.length,
+    };
+  };
+
+  // 1. 待办任务列表：- [ ] / - [x] / * [ ] / + [ ]
+  const taskMatch = /^([ \t]*)([-*+])([ \t]+)\[[ xX]\]([ \t]+)(.*)$/.exec(beforeCaretInLine);
+  if (taskMatch) {
+    const [, indent = "", bullet = "-", sp1 = " ", sp2 = " ", content = ""] = taskMatch;
+    return makeResult(`${indent}${bullet}${sp1}[ ]${sp2}`, content);
+  }
+
+  // 2. 有序列表：1. / 1)
+  const orderedMatch = /^([ \t]*)(\d+)([.)])([ \t]+)(.*)$/.exec(beforeCaretInLine);
+  if (orderedMatch) {
+    const [, indent = "", numStr = "1", delim = ".", sp = " ", content = ""] = orderedMatch;
+    const nextNum = Number.parseInt(numStr, 10) + 1;
+    return makeResult(`${indent}${nextNum}${delim}${sp}`, content);
+  }
+
+  // 3. 无序列表：- / * / +
+  const unorderedMatch = /^([ \t]*)([-*+])([ \t]+)(.*)$/.exec(beforeCaretInLine);
+  if (unorderedMatch) {
+    const [, indent = "", bullet = "-", sp = " ", content = ""] = unorderedMatch;
+    return makeResult(`${indent}${bullet}${sp}`, content);
+  }
+
+  // 4. 引用块：>
+  const quoteMatch = /^([ \t]*)(>[ \t]?)(.*)$/.exec(beforeCaretInLine);
+  if (quoteMatch) {
+    const [, indent = "", , content = ""] = quoteMatch;
+    return makeResult(`${indent}> `, content);
+  }
+
+  return null;
+}
+
 /**
  * 格式化灵动岛顶部实时时钟 (HH:mm)
  */
@@ -510,6 +598,9 @@ const TIME_PICKER_DIGIT_PRESETS: Readonly<Record<string, { id: DuePresetId; inde
  */
 export class ImeSessionController {
   public draftText = "";
+  public draftKind: TicketKind = "todo";
+  public draftPinned = false;
+  public draftPinLabel = "";
   public composingText = "";
   public isComposing = false;
   public timePickerOpen = false;
@@ -550,18 +641,24 @@ export class ImeSessionController {
   }
 
   public getDraftPayload(): DraftSavePayload {
+    const isPinnedNote = this.draftKind === "note" && this.draftPinned;
+    const cleanPinLabel = isPinnedNote ? this.draftPinLabel.trim().slice(0, 24) : "";
     return {
       markdownText: this.draftText,
-      dueOffsetMs: this.draftDueOffsetMs,
-      dueAt: this.draftDueAt,
-      dueLabel: this.draftDueLabel,
-      recurrence: this.draftRecurrence,
+      kind: this.draftKind,
+      ...(isPinnedNote ? { pinned: true } : {}),
+      ...(cleanPinLabel.length > 0 ? { pinLabel: cleanPinLabel } : {}),
+      dueOffsetMs: this.draftKind === "note" ? null : this.draftDueOffsetMs,
+      dueAt: this.draftKind === "note" ? null : this.draftDueAt,
+      dueLabel: this.draftKind === "note" ? "" : this.draftDueLabel,
+      recurrence: this.draftKind === "note" ? null : this.draftRecurrence,
     };
   }
 
   public getState(): ImeSessionState {
     return {
       draftText: this.draftText,
+      draftKind: this.draftKind,
       composingText: this.composingText,
       isComposing: this.isComposing,
       timePickerOpen: this.timePickerOpen,
@@ -585,6 +682,30 @@ export class ImeSessionController {
       this.composingText = "";
       this.timePickerOpen = false;
     }
+  }
+
+  public setDraftKind(kind: TicketKind): void {
+    this.draftKind = kind === "note" ? "note" : "todo";
+    if (this.draftKind === "note") {
+      this.timePickerOpen = false;
+      this.draftDueOffsetMs = null;
+      this.draftDueAt = null;
+      this.draftDueLabel = "";
+      this.draftRecurrence = null;
+    } else {
+      this.draftPinned = false;
+      this.draftPinLabel = "";
+    }
+  }
+
+  public setDraftPin(pinned: boolean, pinLabel = ""): void {
+    this.draftPinned = this.draftKind === "note" && pinned;
+    this.draftPinLabel = this.draftPinned ? pinLabel.trim().slice(0, 24) : "";
+  }
+
+  public toggleDraftKind(): TicketKind {
+    this.setDraftKind(this.draftKind === "note" ? "todo" : "note");
+    return this.draftKind;
   }
 
   public setDraftDue(due: ResolvedDuePreset): void {
@@ -676,6 +797,9 @@ export class ImeSessionController {
     if (options?.syncDraft !== false) {
       const draft = snapshot.draft;
       this.draftText = draft.markdownText ?? "";
+      this.draftKind = draft.kind === "note" ? "note" : "todo";
+      this.draftPinned = this.draftKind === "note" && Boolean(draft.pinned);
+      this.draftPinLabel = this.draftPinned ? (draft.pinLabel ?? "").trim().slice(0, 24) : "";
       this.draftDueOffsetMs = draft.dueOffsetMs ?? null;
       this.draftDueAt = draft.dueAt ?? null;
       this.draftDueLabel = (draft.dueLabel ?? "").trim();
@@ -692,6 +816,9 @@ export class ImeSessionController {
 
   public resetDraft(): void {
     this.draftText = "";
+    this.draftKind = "todo";
+    this.draftPinned = false;
+    this.draftPinLabel = "";
     this.composingText = "";
     this.isComposing = false;
     this.timePickerOpen = false;
@@ -730,6 +857,9 @@ export class ImeSessionController {
       !ev.ctrlKey &&
       !ev.metaKey &&
       ev.code === "KeyT";
+    const isToggleKindShortcut =
+      (ev.code === "Tab" && Boolean(ev.shiftKey) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) ||
+      (Boolean(ev.altKey) && !ev.ctrlKey && !ev.metaKey && ev.code === "KeyM");
     let forwardedVisual = false;
 
     // 无论是否处于 IME 组字态，只要存在物理 e.code 即转发视觉反馈给底部打字机
@@ -742,14 +872,15 @@ export class ImeSessionController {
       forwardedVisual = true;
     }
 
-    // 组字期间严格屏蔽 Enter / Ctrl+Enter / Tab / Alt+T / Escape，且 Space / Digit1-9 全部 preventDefault=false 不误触任何快捷键
+    // 组字期间严格屏蔽 Enter / Ctrl+Enter / Tab / Alt+T / Alt+M / Escape，且 Space / Digit1-9 全部 preventDefault=false 不误触任何快捷键
     if (composing) {
       if (
         ev.code === "Enter" ||
         ev.code === "NumpadEnter" ||
         ev.code === "Tab" ||
         ev.code === "Escape" ||
-        isAltT
+        isAltT ||
+        isToggleKindShortcut
       ) {
         return {
           preventDefault: false,
@@ -771,8 +902,28 @@ export class ImeSessionController {
       };
     }
 
-    // 非组字态 Tab / Alt+T：必须无条件 preventDefault 并切换提醒时间条
+    // 非组字态 Shift+Tab / Alt+M：秒切 待办 / 灵感
+    if (isToggleKindShortcut) {
+      this.toggleDraftKind();
+      this.callbacks.onSoundHook?.("tab", ev.code);
+      return {
+        preventDefault: true,
+        handledAction: "toggle-kind",
+        isComposing: false,
+        forwardedVisual,
+      };
+    }
+
+    // 非组字态 Tab / Alt+T：待办模式下切换提醒时间条；灵感模式下静默屏蔽 Tab 防失焦
     if (ev.code === "Tab" || isAltT) {
+      if (this.draftKind === "note") {
+        return {
+          preventDefault: true,
+          handledAction: "none",
+          isComposing: false,
+          forwardedVisual,
+        };
+      }
       this.toggleTimePicker();
       this.callbacks.onSoundHook?.("tab", ev.code);
       return {

@@ -6,6 +6,7 @@ export const ALLOWED_INVOKE = new Set<keyof IpcInvokeMap>([
   "store:get-snapshot",
   "ticket:create",
   "ticket:update-status",
+  "ticket:update-meta",
   "ticket:toggle-task-line",
   "ticket:delete",
   "ticket:undo-staging",

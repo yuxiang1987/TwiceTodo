@@ -3,6 +3,47 @@
 /** 待办小票生命周期四态 */
 export type TodoStatus = "pending" | "doing" | "due" | "done";
 
+/** 小票内容类型：todo（待办）| note（灵感闪念，不计入未完成角标） */
+export type TicketKind = "todo" | "note";
+export const TICKET_KINDS: readonly TicketKind[] = ["todo", "note"];
+
+export function getTicketKind(ticket: Pick<TodoTicket, "kind"> | null | undefined): TicketKind {
+  return ticket?.kind === "note" ? "note" : "todo";
+}
+
+export function isNoteTicket(ticket: Pick<TodoTicket, "kind"> | null | undefined): boolean {
+  return getTicketKind(ticket) === "note";
+}
+
+/** 从 Markdown 文本中提取去重后的 #标签（忽略 Markdown 标题 `# 标题` 与代码块） */
+export function extractHashtags(markdownText: string): string[] {
+  const tags: string[] = [];
+  const seen = new Set<string>();
+  const lines = markdownText.replace(/\r\n?/g, "\n").split("\n");
+  let inCode = false;
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) {
+      continue;
+    }
+    const re = /(?:^|[\s(（[【])#([\p{L}\p{N}_-]{1,24})/gu;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(line)) !== null) {
+      const rawTag = m[1];
+      if (!rawTag) continue;
+      const key = rawTag.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        tags.push(rawTag);
+      }
+    }
+  }
+  return tags;
+}
+
 /** 四套全组件统一工业设计色调 */
 export type ThemeId = "mint" | "braun" | "obsidian" | "chomp";
 
@@ -18,6 +59,7 @@ export type MailboxHotkeyMod = "Alt" | "Shift";
 export const DEFAULT_CAPTURE_HOTKEY = "DoubleAlt";
 export const DISABLED_HOTKEY = "Disabled";
 export const DEFAULT_MAILBOX_HOTKEY = DISABLED_HOTKEY;
+export const DEFAULT_NOTE_HOTKEY = DISABLED_HOTKEY;
 export const DOUBLE_TAP_HOTKEYS = ["DoubleCtrl", "DoubleAlt", "DoubleShift"] as const;
 export type DoubleTapHotkey = (typeof DOUBLE_TAP_HOTKEYS)[number] | `Double${string}`;
 
@@ -110,6 +152,15 @@ export function resolveEffectiveMailboxHotkey(
   return DEFAULT_MAILBOX_HOTKEY;
 }
 
+export function resolveEffectiveNoteHotkey(
+  settings: Pick<AppSettings, "noteHotkey">
+): string {
+  if (settings.noteHotkey && isValidCustomHotkey(settings.noteHotkey, true)) {
+    return settings.noteHotkey;
+  }
+  return DEFAULT_NOTE_HOTKEY;
+}
+
 export function formatHotkeyLabel(hotkey: string): string {
   switch (hotkey) {
     case "DoubleCtrl":
@@ -187,6 +238,12 @@ export interface TodoTicket {
   id: string;
   /** 格式化流水单号，如 "NO.001" */
   serial: string;
+  /** 内容类型：默认 "todo"（待办），"note" 表示灵感闪念（不计入待办红点） */
+  kind?: TicketKind;
+  /** 是否置顶（主要用于灵感流常用备忘置顶） */
+  pinned?: boolean;
+  /** 置顶胶囊自定义短名称（最长 24 字符；未设时自动取正文首行摘要） */
+  pinLabel?: string;
   /** Receipt-Flavored Markdown 源文本（含 `- [ ]` / `- [x]` 子任务行） */
   markdownText: string;
   /** 当前流转状态 */
@@ -255,10 +312,12 @@ export interface AppSettings {
   soundPack: SoundPackId; // 默认 "typewriter"
   mailboxHotkey: MailboxHotkeyMod; // 默认 "Alt"（双击 Alt，向后兼容字段）
   captureHotkey?: string; // 唤出打字机快捷键（默认 "DoubleAlt"，支持双击修饰键或自定义组合键）
+  noteHotkey?: string; // 直达灵感模式快捷键（默认 "Disabled"，支持双击修饰键或自定义组合键）
   mailboxCustomHotkey?: string; // 召唤邮箱自定义快捷键（空字符串表示沿用 mailboxHotkey；支持 "Disabled" 关闭）
   openAtLogin: boolean; // 开机静默自启，默认 false
   hideTypewriter?: boolean; // 精简录入模式：唤出小票时隐藏底部打字机键盘，默认 true
   islandLingerSeconds?: number; // 收起小票/提交后灵动岛停留秒数，默认 5（0~30）
+  customNoteTags?: string[]; // 灵感流用户自定义标签列表（最多 30 个）
   receiptFormat: ReceiptFormatConfig; // 其中 brandText 写入 Store 时强制消毒裁剪为 <= 32 字符
   mailboxDock: MailboxDockAnchor;
   obsidianSync?: ObsidianSyncConfig; // Obsidian 本地 Markdown 单向镜像同步（默认关闭，向下兼容旧快照）
@@ -267,6 +326,9 @@ export interface AppSettings {
 /** 未投递打字草稿状态（保障按 Esc 收起或 3秒悬停点击“撤回修改”100% 无损恢复） */
 export interface DraftState {
   markdownText: string;
+  kind?: TicketKind;
+  pinned?: boolean;
+  pinLabel?: string;
   dueOffsetMs: number | null;
   dueAt: number | null;
   dueLabel: string;

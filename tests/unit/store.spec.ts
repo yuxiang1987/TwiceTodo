@@ -639,8 +639,8 @@ describe("P0-T02 ReceiptStore 本地持久化、并发单飞队列与领域不�
     expect(store.getSnapshot().draft.markdownText).toBe("未发出的普通草稿");
   });
 
-  it("11. Preload 三套白名单校验（22/16/9 通道）、Object.freeze 冻结与事件清理防泄漏", async () => {
-    expect(ALLOWED_INVOKE.size).toBe(22);
+  it("11. Preload 三套白名单校验（23/16/9 通道）、Object.freeze 冻结与事件清理防泄漏", async () => {
+    expect(ALLOWED_INVOKE.size).toBe(23);
     expect(ALLOWED_SEND.size).toBe(16);
     expect(ALLOWED_EVENTS.size).toBe(9);
 

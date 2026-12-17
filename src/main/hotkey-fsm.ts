@@ -32,10 +32,10 @@ export const DEFAULT_MAX_GAP_MS = 450;
 export const DEFAULT_MAX_HOLD_MS = 250;
 /** 超过此毫秒数未再收到 keydown 续期的按键视为切窗/系统吞掉 keyup 的幽灵键，自动清理 */
 export const DEFAULT_STALE_KEY_TIMEOUT_MS = 1000;
-/** 切窗组合键（如 Alt+Tab / Win+Tab）丢 keyup 后，目标键按下时自动清理早于此阈值的非目标幽灵键 */
-const STALE_NON_TARGET_KEY_MS = 400;
+/** 切窗组合键（如 Alt+Tab / Win+Tab / Win+Shift+S）丢 keyup 后，目标键按下时自动清理早于此阈值的非目标幽灵键 */
+const STALE_NON_TARGET_KEY_MS = 250;
 /** 目标修饰键自身丢 keyup 后，超过此阈值再次收到非 repeat keydown 视为全新按下而非自动重复 */
-const STALE_SELF_KEY_MS = 650;
+const STALE_SELF_KEY_MS = 420;
 
 export function normalizeModifierCode(code: string): ModifierGroup | null {
   if (code === "ControlLeft" || code === "ControlRight") return "Ctrl";
@@ -204,7 +204,9 @@ export class ModifierDoubleTapDetector<K extends DoubleTapKey = ModifierGroup> {
         return;
       }
 
-      if (this.phase === "IDLE") {
+      if (this.phase === "IDLE" || this.phase === "POISONED") {
+        // 走到此处已确认：非 repeat、属于允许的目标双击键、且当前仅有这 1 个键按下。
+        // 若此前残留 POISONED 锁定态，直接从本下开始全新 FIRST_DOWN，避免白吞双击第一下。
         this.phase = "FIRST_DOWN";
         this.targetMod = mod;
         this.downAt = sig.timestamp;

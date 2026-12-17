@@ -281,6 +281,25 @@ describe("ModifierDoubleTapDetector (FSM)", () => {
     expect(triggered).toEqual(["Alt", "Alt"]);
   });
 
+  it("recovers immediately on first tap after Win+Tab/screenshot drops Meta keyup 300ms earlier", () => {
+    const triggered: ModifierGroup[] = [];
+    const fsm = new ModifierDoubleTapDetector({
+      allowedKeys: ["Alt"],
+      onTrigger: (mod) => triggered.push(mod),
+    });
+
+    // MetaLeft keyup lost after Win+Shift+S / Win+Tab
+    fsm.feed({ type: "keydown", code: "MetaLeft", timestamp: 0 });
+    expect(fsm.getPhase()).toBe("POISONED");
+
+    // 300ms later user double-taps Alt cleanly -> must trigger on the very first double-tap
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 300 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 380 });
+    fsm.feed({ type: "keydown", code: "AltLeft", timestamp: 520 });
+    fsm.feed({ type: "keyup", code: "AltLeft", timestamp: 600 });
+    expect(triggered).toEqual(["Alt"]);
+  });
+
   it("strictly suppresses simultaneous Ctrl+Shift IME switching", () => {
     const triggered: ModifierGroup[] = [];
     const fsm = new ModifierDoubleTapDetector({
@@ -551,6 +570,13 @@ describe("HotkeyBridge", () => {
     proc.pushLine('{"ev":"kd","code":"ControlLeft","ts":4150}');
     proc.pushLine('{"ev":"ku","code":"ControlLeft","ts":4200}');
     expect(onToggleInput).toHaveBeenCalledTimes(1);
+
+    // Relaxed natural double-tap cadence (360ms gap + 140ms hold -> 500ms t2Up-t1Up) triggers on first attempt
+    proc.pushLine('{"ev":"kd","code":"AltLeft","ts":6000}');
+    proc.pushLine('{"ev":"ku","code":"AltLeft","ts":6140}');
+    proc.pushLine('{"ev":"kd","code":"AltLeft","ts":6500}');
+    proc.pushLine('{"ev":"ku","code":"AltLeft","ts":6640}');
+    expect(onToggleInput).toHaveBeenCalledTimes(2);
 
     bridge.stop();
   });

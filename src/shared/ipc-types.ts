@@ -9,6 +9,7 @@ import type {
   RecurrenceRule,
   RollTabId,
   ThemeId,
+  TicketKind,
   TodoStatus,
   TodoTicket,
 } from "./domain";
@@ -105,6 +106,9 @@ export interface IpcInvokeMap {
   "ticket:create": {
     req: {
       markdownText: string;
+      kind?: TicketKind;
+      pinned?: boolean;
+      pinLabel?: string;
       dueAt: number | null;
       dueOffsetMs?: number | null;
       dueLabel: string;
@@ -117,6 +121,10 @@ export interface IpcInvokeMap {
   };
   "ticket:update-status": {
     req: { ticketId: string; status: TodoStatus; creaseSeed?: string };
+    res: { ok: boolean; ticket?: TodoTicket };
+  };
+  "ticket:update-meta": {
+    req: { ticketId: string; kind?: TicketKind; pinned?: boolean; pinLabel?: string };
     res: { ok: boolean; ticket?: TodoTicket };
   };
   "ticket:toggle-task-line": {
@@ -139,6 +147,7 @@ export interface IpcInvokeMap {
     req: {
       ticketId: string;
       markdownText: string;
+      kind?: TicketKind;
       dueAt: number | null;
       dueLabel: string;
       recurrence?: RecurrenceRule | null;
@@ -218,7 +227,10 @@ export interface IpcSendMap {
   /** 关闭输入双舱时同步附带最终草稿快照，彻底消除 120ms 防抖未落盘导致的丢字竞态 */
   "session:close": {
     preserveDraft: boolean;
-    finalDraft?: Pick<DraftState, "markdownText" | "dueOffsetMs" | "dueAt" | "dueLabel" | "recurrence">;
+    finalDraft?: Pick<
+      DraftState,
+      "markdownText" | "kind" | "pinned" | "pinLabel" | "dueOffsetMs" | "dueAt" | "dueLabel" | "recurrence"
+    >;
   };
   /** island 窗捕获物理键盘按键后同步转发给底部 typewriter 窗仅播放键帽按压动画（音效由 island 单点播放） */
   "session:forward-key-visual": { code: string; key: string; isComposing: boolean };
@@ -240,7 +252,7 @@ export interface IpcSendMap {
 /** 3. Main -> Renderers 广播事件通道 (webContents.send) */
 export interface IpcEventMap {
   "store:broadcast": AppStateSnapshot;
-  "session:visibility": { open: boolean; focusIme: boolean };
+  "session:visibility": { open: boolean; focusIme: boolean; initialKind?: TicketKind };
   "session:key-visual": { code: string; key: string; isComposing: boolean };
   "session:virtual-key": { action: "char" | "backspace" | "enter" | "tab" | "submit"; value?: string };
   "mailbox:command":

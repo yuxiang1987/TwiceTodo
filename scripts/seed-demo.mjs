@@ -216,6 +216,7 @@ export function buildDemoSeedState(nowMs = Date.now()) {
       soundPack: "typewriter",
       mailboxHotkey: "Alt",
       captureHotkey: "DoubleCtrl",
+      noteHotkey: "Disabled",
       mailboxCustomHotkey: "",
       openAtLogin: false,
       hideTypewriter: false,
