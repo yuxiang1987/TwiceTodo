@@ -433,6 +433,21 @@ export class HotkeyBridge {
    * 通过 Win32 AttachThreadInput + SetForegroundWindow 突破 Windows 11 Foreground Lock。
    */
   public requestWindowsForegroundFocus(hwnd: bigint | number): boolean {
+    return this.sendWindowsWindowCommand("focus", hwnd);
+  }
+
+  /**
+   * Windows 专用：向常驻 drt-hook.exe 子进程写入置顶复核指令，
+   * 在第三方置顶管理器（如 MacDock）于窗口显示后异步清除 WS_EX_TOPMOST 时无闪烁恢复。
+   */
+  public requestWindowsTopmost(hwnd: bigint | number): boolean {
+    return this.sendWindowsWindowCommand("topmost", hwnd);
+  }
+
+  private sendWindowsWindowCommand(
+    cmd: "focus" | "topmost",
+    hwnd: bigint | number
+  ): boolean {
     if (this.platform !== "win32") {
       return false;
     }
@@ -455,7 +470,7 @@ export class HotkeyBridge {
     }
 
     try {
-      stdin.write(`{"cmd":"focus","hwnd":${normalized.toString()}}\n`);
+      stdin.write(`{"cmd":"${cmd}","hwnd":${normalized.toString()}}\n`);
       return true;
     } catch {
       return false;

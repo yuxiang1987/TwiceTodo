@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.1.0">
-    <img src="https://img.shields.io/badge/Release-v1.1.0%20Stable-ff5b2e?style=for-the-badge" alt="Release v1.1.0 Stable">
+  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.1.1">
+    <img src="https://img.shields.io/badge/Release-v1.1.1%20Stable-ff5b2e?style=for-the-badge" alt="Release v1.1.1 Stable">
   </a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0ea5e9?style=for-the-badge" alt="Platform Windows 10/11 x64">
   <img src="https://img.shields.io/badge/Stack-Electron%20%2B%20TypeScript-1e293b?style=for-the-badge" alt="Electron + TypeScript">
@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://twicetodo.vercel.app">🌐 官方主页与宣传片</a> ·
-  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.1.0">⬇️ 下载 Windows 正式版 (v1.1.0)</a> ·
+  <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.1.1">⬇️ 下载 Windows 正式版 (v1.1.1)</a> ·
   <a href="#核心亮点">✨ 核心亮点</a> ·
   <a href="#obsidian-本地自动同步">📝 Obsidian 同步</a> ·
   <a href="#快捷键一览">⌨️ 快捷键</a> ·
@@ -68,13 +68,13 @@
 
 ---
 
-## 下载与安装（v1.1.0 正式稳定版）
+## 下载与安装（v1.1.1 正式稳定版）
 
-前往 **[Releases 页面](https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.1.0)** 下载 **Windows 10 / 11 (x64)** 稳定版安装包：
+前往 **[Releases 页面](https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.1.1)** 下载 **Windows 10 / 11 (x64)** 稳定版安装包：
 
 | 发布包 | 适用系统 | 说明 |
 | :--- | :--- | :--- |
-| **`TwiceTodo-v1.1.0-win-x64-Setup.exe`** | Windows 10 / 11 (64-bit) | 标准 NSIS 安装程序，支持自定义安装路径与开始菜单快捷方式，覆盖安装自动无损保留原有待办数据 |
+| **`TwiceTodo-v1.1.1-win-x64-Setup.exe`** | Windows 10 / 11 (64-bit) | 标准 NSIS 安装程序，支持自定义安装路径与开始菜单快捷方式，覆盖安装自动无损保留原有待办数据 |
 
 > **提示**：独立开源项目暂未购买商业代码签名证书，Windows SmartScreen 首次运行如弹出提示，点击「更多信息 → 仍要运行」即可。
 

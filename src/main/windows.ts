@@ -420,6 +420,7 @@ export interface WindowManagerOptions {
   createWebPreferences?: (preloadPath: string) => WebPreferences;
   focusApp?: (options?: { steal?: boolean }) => void;
   forceForegroundWindow?: (hwnd: bigint) => void;
+  ensureWindowsTopmost?: (hwnd: bigint) => void;
   onIslandBlurAutoClose?: () => void;
   islandBlurCloseDelayMs?: number;
   islandBlurGraceMs?: number;
@@ -483,6 +484,7 @@ export class WindowManager {
   private readonly webPreferencesFactory: (preloadPath: string) => WebPreferences;
   private readonly focusApp: (options?: { steal?: boolean }) => void;
   private readonly forceForegroundWindow: ((hwnd: bigint) => void) | undefined;
+  private readonly ensureWindowsTopmost: ((hwnd: bigint) => void) | undefined;
   private readonly onIslandBlurAutoClose: (() => void) | undefined;
   private readonly islandBlurCloseDelayMs: number;
   private readonly islandBlurGraceMs: number;
@@ -530,6 +532,7 @@ export class WindowManager {
       options.createWebPreferences ?? defaultSafeWebPreferences;
     this.focusApp = options.focusApp ?? defaultFocusApp;
     this.forceForegroundWindow = options.forceForegroundWindow;
+    this.ensureWindowsTopmost = options.ensureWindowsTopmost;
     this.onIslandBlurAutoClose = options.onIslandBlurAutoClose;
     this.islandBlurCloseDelayMs =
       options.islandBlurCloseDelayMs ?? DEFAULT_ISLAND_BLUR_CLOSE_DELAY_MS;
@@ -908,8 +911,7 @@ export class WindowManager {
       win.setIgnoreMouseEvents(true, { forward: false });
       this.lastMouseIgnore.set(winId, { ignore: true, forward: false });
       win.showInactive();
-      win.setAlwaysOnTop(true, spec.alwaysOnTopLevel);
-      win.moveTop?.();
+      this.reassertAlwaysOnTop(win, spec.alwaysOnTopLevel);
     } else if (spec.showInactiveOnShow) {
       if (spec.initialShowIgnoreMouse) {
         win.setIgnoreMouseEvents(true, { forward: spec.initialShowForward });
@@ -922,8 +924,7 @@ export class WindowManager {
         this.lastMouseIgnore.set(winId, { ignore: false, forward: false });
       }
       win.showInactive();
-      win.setAlwaysOnTop(true, spec.alwaysOnTopLevel);
-      win.moveTop?.();
+      this.reassertAlwaysOnTop(win, spec.alwaysOnTopLevel);
     } else {
       // show() 激活类窗口：先临时解除 WS_EX_TRANSPARENT 确保 OS 允许获焦，show() 后重申置顶并恢复透明区穿透
       win.setIgnoreMouseEvents(false);
@@ -931,11 +932,11 @@ export class WindowManager {
       try {
         win.show();
         if (spec.alwaysOnTop !== false) {
-          win.setAlwaysOnTop(true, spec.alwaysOnTopLevel);
+          this.reassertAlwaysOnTop(win, spec.alwaysOnTopLevel);
         } else {
           win.setAlwaysOnTop(false);
+          win.moveTop?.();
         }
-        win.moveTop?.();
       } finally {
         if (spec.initialShowIgnoreMouse && !win.isDestroyed()) {
           win.setIgnoreMouseEvents(true, { forward: spec.initialShowForward });
@@ -1034,8 +1035,7 @@ export class WindowManager {
     win.setIgnoreMouseEvents(true, { forward: true });
     this.lastMouseIgnore.set("island", { ignore: true, forward: true });
     win.showInactive();
-    win.setAlwaysOnTop(true, "screen-saver");
-    win.moveTop?.();
+    this.reassertAlwaysOnTop(win, "screen-saver");
     return win;
   }
 
@@ -1290,6 +1290,33 @@ export class WindowManager {
         this.closeInputSession();
       }
     }, this.islandBlurCloseDelayMs);
+  }
+
+  /**
+   * 绕过 Electron/Chromium 对 alwaysOnTop 状态的内部缓存：
+   * Windows 11 下系统偶发清除 WS_EX_TOPMOST 后，重复传入相同 (true, level) 可能被跳过；
+   * 先复位 false 再重申 (true, level) 与 moveTop()，强制向 OS 下发置顶。
+   */
+  private reassertAlwaysOnTop(
+    win: ManagedWindow,
+    level: AlwaysOnTopLevel
+  ): void {
+    win.setAlwaysOnTop(false);
+    win.setAlwaysOnTop(true, level);
+    win.moveTop?.();
+    if (
+      this.ensureWindowsTopmost &&
+      typeof win.getNativeWindowHandle === "function"
+    ) {
+      const hwnd = decodeNativeWindowHandle(win.getNativeWindowHandle());
+      if (hwnd !== null) {
+        try {
+          this.ensureWindowsTopmost(hwnd);
+        } catch {
+          // 静默兜底
+        }
+      }
+    }
   }
 
   private focusIslandForInput(island: ManagedWindow): void {

@@ -1730,6 +1730,9 @@ function bootstrap(): void {
       forceForegroundWindow: (hwnd) => {
         hotkeyBridge?.requestWindowsForegroundFocus(hwnd);
       },
+      ensureWindowsTopmost: (hwnd) => {
+        hotkeyBridge?.requestWindowsTopmost(hwnd);
+      },
       onIslandBlurAutoClose: () => {
         controller?.closeInputSessionOnBlur();
       },

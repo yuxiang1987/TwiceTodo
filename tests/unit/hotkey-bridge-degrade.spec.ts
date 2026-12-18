@@ -947,8 +947,9 @@ describe("P5-T02: 无权限环境降级引导、杀软兼容性与开机静默�
     // 有效 bigint / number -> 写入 NDJSON 行
     expect(winBridge.requestWindowsForegroundFocus(987654321n)).toBe(true);
     expect(winBridge.requestWindowsForegroundFocus(4242)).toBe(true);
+    expect(winBridge.requestWindowsTopmost(4242n)).toBe(true);
     expect(writtenChunks.join("")).toBe(
-      '{"cmd":"focus","hwnd":987654321}\n{"cmd":"focus","hwnd":4242}\n'
+      '{"cmd":"focus","hwnd":987654321}\n{"cmd":"focus","hwnd":4242}\n{"cmd":"topmost","hwnd":4242}\n'
     );
 
     // 非法 hwnd -> false 且不追加写入
@@ -978,6 +979,7 @@ describe("P5-T02: 无权限环境降级引导、杀软兼容性与开机静默�
     });
     macBridge.start();
     expect(macBridge.requestWindowsForegroundFocus(123456n)).toBe(false);
+    expect(macBridge.requestWindowsTopmost(123456n)).toBe(false);
     expect(macChunks).toHaveLength(0);
     macBridge.dispose();
   });

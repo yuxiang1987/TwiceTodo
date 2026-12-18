@@ -1583,6 +1583,7 @@ describe("BUG-P5-004 & BUG-P5-005 回归：Z-order 重申、前台夺焦与懒�
     expect(tw.callOrder).toEqual([
       "setIgnoreMouseEvents:true:true",
       "showInactive",
+      "setAlwaysOnTop:false:none",
       "setAlwaysOnTop:true:floating",
       "moveTop",
     ]);
@@ -1631,6 +1632,7 @@ describe("BUG-P5-004 & BUG-P5-005 回归：Z-order 重申、前台夺焦与懒�
     expect(island.callOrder).toEqual([
       "setIgnoreMouseEvents:false:none",
       "show",
+      "setAlwaysOnTop:false:none",
       "setAlwaysOnTop:true:floating",
       "moveTop",
       "setIgnoreMouseEvents:true:true",
@@ -1641,10 +1643,65 @@ describe("BUG-P5-004 & BUG-P5-005 回归：Z-order 重申、前台夺焦与懒�
     expect(tw.callOrder).toEqual([
       "setIgnoreMouseEvents:true:true",
       "showInactive",
+      "setAlwaysOnTop:false:none",
       "setAlwaysOnTop:true:floating",
       "moveTop",
       "send:session:visibility",
     ]);
+
+    mgr.dispose();
+  });
+
+  it("reasserts alwaysOnTop via false -> true toggle on showWindow(mailbox) and showIslandForDueAlert to recover from stripped WS_EX_TOPMOST", () => {
+    const screen = new MockScreen([PRIMARY_DISPLAY]);
+    const created = new Map<WindowId, MockManagedWindow>();
+    const topmostHwnds: bigint[] = [];
+    const mgr = new WindowManager({
+      preloadPath: "/preload.cjs",
+      rendererRoot: "/renderer",
+      screen,
+      ensureWindowsTopmost: (hwnd) => {
+        topmostHwnds.push(hwnd);
+      },
+      createWindow: (id, opts) => {
+        const win = new MockManagedWindow(id, opts);
+        created.set(id, win);
+        return win;
+      },
+    });
+
+    mgr.ensureWindow("mailbox");
+    const mailbox = created.get("mailbox")!;
+    const mailboxBuf = Buffer.alloc(8);
+    mailboxBuf.writeBigUInt64LE(777n);
+    mailbox.getNativeWindowHandle = () => mailboxBuf;
+    mailbox.callOrder.length = 0;
+    mgr.showMailbox(PRIMARY_DISPLAY);
+    expect(mailbox.callOrder).toEqual([
+      "setIgnoreMouseEvents:false:none",
+      "show",
+      "setAlwaysOnTop:false:none",
+      "setAlwaysOnTop:true:screen-saver",
+      "moveTop",
+      "setIgnoreMouseEvents:true:true",
+      "send:mailbox:command",
+    ]);
+
+    mgr.ensureWindow("island");
+    const island = created.get("island")!;
+    const islandBuf = Buffer.alloc(8);
+    islandBuf.writeBigUInt64LE(888n);
+    island.getNativeWindowHandle = () => islandBuf;
+    island.callOrder.length = 0;
+    mgr.showIslandForDueAlert(PRIMARY_DISPLAY);
+    expect(island.callOrder).toEqual([
+      "setIgnoreMouseEvents:true:true",
+      "showInactive",
+      "setAlwaysOnTop:false:none",
+      "setAlwaysOnTop:true:screen-saver",
+      "moveTop",
+    ]);
+    expect(topmostHwnds).toEqual([777n, 888n]);
 
     mgr.dispose();
   });

@@ -5,6 +5,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace DrtHook;
 
@@ -15,6 +16,12 @@ internal static class Program
 
     private const uint WM_QUIT = 0x0012;
     private const uint PM_NOREMOVE = 0x0000;
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOACTIVATE = 0x0010;
+    private const int GWL_EXSTYLE = -20;
+    private const int WS_EX_TOPMOST = 0x00000008;
 
     private const int WM_KEYDOWN = 0x0100;
     private const int WM_KEYUP = 0x0101;
@@ -36,6 +43,9 @@ internal static class Program
     private static readonly LowLevelProc MouseProc = MouseHookCallback;
 
     private static readonly BlockingCollection<string> OutputQueue = new(boundedCapacity: 4096);
+    private static readonly ConcurrentDictionary<long, int> TopmostGuardGenerations = new();
+    // Cumulative offsets from command arrival: 60ms, 180ms, 350ms.
+    private static readonly int[] TopmostGuardDelaysMs = new[] { 60, 120, 170 };
 
     private static IntPtr _keyboardHook = IntPtr.Zero;
     private static IntPtr _mouseHook = IntPtr.Zero;
@@ -107,6 +117,10 @@ internal static class Program
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool BringWindowToTop(IntPtr hWnd);
 
     [DllImport("user32.dll")]
@@ -116,6 +130,13 @@ internal static class Program
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
 
     public static int Main()
     {
@@ -307,9 +328,19 @@ internal static class Program
             string? line;
             while ((line = reader.ReadLine()) != null)
             {
-                if (TryParseFocusHwnd(line, out long hwnd) && hwnd > 0)
+                if (TryParseWindowCommand(line, out string cmd, out long hwnd) && hwnd > 0)
                 {
-                    ForceForegroundWindow(new IntPtr(hwnd));
+                    IntPtr target = new IntPtr(hwnd);
+                    if (cmd == "focus")
+                    {
+                        ForceForegroundWindow(target);
+                        ScheduleTopmostGuard(hwnd);
+                    }
+                    else if (cmd == "topmost")
+                    {
+                        EnsureTopmostIfVisible(target);
+                        ScheduleTopmostGuard(hwnd);
+                    }
                 }
             }
         }
@@ -323,16 +354,29 @@ internal static class Program
         }
     }
 
-    private static bool TryParseFocusHwnd(string line, out long hwnd)
+    private static bool TryParseWindowCommand(string line, out string cmd, out long hwnd)
     {
+        cmd = string.Empty;
         hwnd = 0;
         if (string.IsNullOrWhiteSpace(line))
         {
             return false;
         }
 
-        if (line.IndexOf("\"cmd\"", StringComparison.Ordinal) < 0 ||
-            line.IndexOf("\"focus\"", StringComparison.Ordinal) < 0)
+        if (line.IndexOf("\"cmd\"", StringComparison.Ordinal) < 0)
+        {
+            return false;
+        }
+
+        if (line.IndexOf("\"focus\"", StringComparison.Ordinal) >= 0)
+        {
+            cmd = "focus";
+        }
+        else if (line.IndexOf("\"topmost\"", StringComparison.Ordinal) >= 0)
+        {
+            cmd = "topmost";
+        }
+        else
         {
             return false;
         }
@@ -406,6 +450,7 @@ internal static class Program
                 attachedCurrentToTarget = AttachThreadInput(currentThreadId, targetThreadId, true);
             }
 
+            SetWindowPos(targetHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             BringWindowToTop(targetHwnd);
             SetForegroundWindow(targetHwnd);
         }
@@ -430,6 +475,53 @@ internal static class Program
                 AttachThreadInput(currentThreadId, fgThreadId, false);
             }
         }
+    }
+
+    private static void EnsureTopmostIfVisible(IntPtr targetHwnd)
+    {
+        if (targetHwnd == IntPtr.Zero || !IsWindow(targetHwnd) || !IsWindowVisible(targetHwnd))
+        {
+            return;
+        }
+
+        int exStyle = GetWindowLong(targetHwnd, GWL_EXSTYLE);
+        if ((exStyle & WS_EX_TOPMOST) == 0)
+        {
+            SetWindowPos(targetHwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
+
+    private static void ScheduleTopmostGuard(long hwnd)
+    {
+        int gen = TopmostGuardGenerations.AddOrUpdate(hwnd, 1, static (_, prev) => prev + 1);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                IntPtr target = new IntPtr(hwnd);
+                foreach (int delayMs in TopmostGuardDelaysMs)
+                {
+                    await Task.Delay(delayMs).ConfigureAwait(false);
+                    if (Volatile.Read(ref _quitRequested) != 0)
+                    {
+                        return;
+                    }
+                    if (!TopmostGuardGenerations.TryGetValue(hwnd, out int currentGen) || currentGen != gen)
+                    {
+                        return;
+                    }
+                    if (!IsWindow(target) || !IsWindowVisible(target))
+                    {
+                        return;
+                    }
+                    EnsureTopmostIfVisible(target);
+                }
+            }
+            catch
+            {
+                // Best-effort topmost guard; never crash hook process.
+            }
+        });
     }
 
     private static void RequestQuit()

@@ -2,11 +2,11 @@
 
 - **机器可读唯一数据源（SSOT）**：[project-ledger.json](./project-ledger.json)
 - **台账管理技能与 CLI**：[.agents/skills/project-ledger/SKILL.md](../.agents/skills/project-ledger/SKILL.md)（通过 `ledger.mjs` 自动同步生成本文件，请勿手动改写状态错位）
-- **最近更新时间**：`2026-12-11T00:42:31.675Z`
+- **最近更新时间**：`2026-12-17T11:25:53.861Z`
 - **当前所处阶段**：**`P5`**
 - **全周期总进度**：`[███████████████████░░░░░] 32/40 (80.0%)`（含立项架构基线）
 - **研发编码进度（P0~P6）**：`[███████████████████░░░░░] 28/36 (77.8%)`
-- **下一推荐执行任务**：**`P5-T03` · 真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta）**（当前正在进行中的活跃任务）
+- **下一推荐执行任务**：**`P5-T03` · 真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta）**（存在组负责人打回待修复（REWORK）任务，需优先闭环）
 
 ---
 
@@ -100,7 +100,7 @@
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- |
 | **`P5-T01`** | 原生钩子二进制预检门禁 verify-native-hook.mjs 与双端 electron-builder 打包流水线 | ★ 是 | `P0-T05`, `P4-T03`, `P4-T04` | Pod 05 | `qa-release-lead`, `desktop-lead` | ✅ 已完成 | `[PASS]` 完成 scripts/verify-native-hook.mjs 硬门禁（Win PE MZ / macOS Mach-O & +x / >=1024B）、electron-builder.yml 双端配置（Win NSIS perMachine:false + Portable、macOS LSUIElement:true + Universal DMG、严格白名单与 extraResources 对齐 resolveHookHelperPath）及 package.json 打包流水线；typecheck/build/21文件265单测(含12项门禁单测)全绿；缺失钩子实测 exit 1，临时 PE 桩实测 electron-builder --win --x64 --dir 验证 resources/drt-hook.exe 与 app.asar(36项零违规)后已清理。注：宿主未安装 .NET SDK，真实 dotnet publish 将在 P5-T02/P5-T03 真机环境补验。 |
 | **`P5-T02`** | 无权限环境降级引导、杀软兼容性与开机静默自启实测 | ★ 是 | `P5-T01` | Pod 03 | `desktop-lead` | ✅ 已完成 | `[PASS]` 完成 HotkeyBridge 降级原因追踪与杀软拦截(ENOENT/EACCES/EPERM)1s内平滑降级、macOS辅助功能安全降级与activate自动重检拉起、跨平台静默自启零弹窗闭环、托盘与设置中心降级横幅联动及最小白名单IPC；desktop-lead红线评审PASS；typecheck/build/22测试文件272用例100%全绿。 |
-| **`P5-T03`** | 真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta） | ★ 是 | `P5-T02` | Pod 03 × Pod 05 | `qa-release-lead`, `desktop-lead` | 🔄 进行中 | - |
+| **`P5-T03`** | 真实安装包 48~72 小时连续后台挂机内测（Dogfooding Beta） | ★ 是 | `P5-T02` | Pod 03 × Pod 05 | `qa-release-lead`, `desktop-lead` | ⚠️ 待返工(REWORK) | `[REWORK]` 2026-12-17 双负责人只读联合评审：v1.1.0 本地门禁全绿（typecheck 0错、build 122.9ms、test 28文件325用例、verify:native 10571094B 0x4D5A），安全隔离与设计红线静态通过，存储JSON零损坏零残留；但真机当前运行实例仍为 v1.0.0（app.asar 与 v1.1.0 不一致），v1.1.0 尚未安装启动（已挂机 0h/48h），T+0h~T+48h 与 S-01~S-05 全部 PENDING；新增 P2 缺陷 BUG-P5-016~018 转交 P5-T04。待安装启动 TwiceTodo-v1.1.0-win-x64-Setup.exe 并补齐 >=48h 真机采数与五大专项实测后复审。 |
 | **`P5-T04`** | 挂机环境级缺陷清零与候选发布包 v1.0.0-rc1 冻结 | ★ 是 | `P5-T03` | Pod 05 | `qa-release-lead` | ⬜ 待开始 | - |
 
 ### P6 · 验收期（红线终审与 v1.0 签字交付）（⏳ 待启动 · `0/3`）
@@ -133,6 +133,7 @@
 
 ## 三、最近台账变更审计日志（Audit Trail）
 
+- `2026-12-17T11:25:53.861Z` **[REWORK_TASK]** (`desktop-lead, qa-release-lead`): 任务 P5-T03 评审结论 [REWORK]：2026-12-17 双负责人只读联合评审：v1.1.0 本地门禁全绿（typecheck 0错、build 122.9ms、test 28文件325用例、verify:native 10571094B 0x4D5A），安全隔离与设计红线静态通过，存储JSON零损坏零残留；但真机当前运行实例仍为 v1.0.0（app.asar 与 v1.1.0 不一致），v1.1.0 尚未安装启动（已挂机 0h/48h），T+0h~T+48h 与 S-01~S-05 全部 PENDING；新增 P2 缺陷 BUG-P5-016~018 转交 P5-T04。待安装启动 TwiceTodo-v1.1.0-win-x64-Setup.exe 并补齐 >=48h 真机采数与五大专项实测后复审。
 - `2026-12-11T00:42:31.675Z` **[ACCEPT_TASK]** (`design-lead, qa-release-lead`): 任务 P8-T01 评审结论 [PASS]：定稿品牌识别规范（docs/BRAND_IDENTITY.md，保持 appId com.deskreceipttodo.app 与 userData 零断联），由 Nano Banana 统一生图并通过 scripts/convert-brand-icons.py 确定性产出 icon-1024/512.png、7尺寸合法 icon.ico（00000100）、多分辨率合法 icon.icns（icns+icp4..ic10）、1200x630 og-share.png 与纯黑透明 32x32 assets/trayTemplate.png；补齐 package.json author 与 electron-builder.yml 图标/extraResources 且保留 !build/** 白名单，实测 electron-builder --win --x64 --dir 0条 author/icon 警告（彻底闭环 BUG-P5-002/003）；typecheck/build/vitest（25文件 311用例）100% 绿灯，design-lead 与 qa-release-lead（Gemini 4 Carbon）双签 PASS。
 - `2026-12-11T00:34:46.369Z` **[START_TASK]** (`Pod 01 x Pod 05`): 启动任务 P8-T01（产品正式命名与全套应用图标设计（.ico / .icns / 托盘图标））。
 - `2026-12-11T01:15:00+08:00` **[PLAN_UPDATED]** (`chief-coordinator`): 新增未来规划阶段 P8（品牌视觉与独立官网期），登记 P8-T01（产品正式命名与全套应用图标设计）与 P8-T02（独立产品官网设计与开发部署）两项任务。
@@ -147,4 +148,3 @@
 - `2026-12-10T08:25:23.112Z` **[START_TASK]** (`Pod 01 (skeuomorphic-ui-designer, motion-audio-designer)`): 启动任务 P4-T04（闭环 P3 Demo 锁定的全部声学参数与视觉细节微调项）。
 - `2026-12-10T08:21:13.312Z` **[ACCEPT_TASK]** (`frontend-lead, design-lead`): 任务 P4-T03 评审结论 [PASS]：WebGL2 显存/槽位解绑与 WEBGL_lose_context 即时回收+rAF AbortSignal 取消、SoundEngine 空闲自动 suspend 与静音零功耗、200+ 长卷 DocumentFragment 批量挂载与 contain: layout style + .roll-seg.menu-open 层叠抬升、island/mailbox/fx 待机零定时器与 rAF 收口全部落地；typecheck/build/vitest (20/20 files, 242/242 tests) 全绿，design-lead REWORK 复审与 frontend-lead 复核均 PASS
 - `2026-12-10T08:19:38.998Z` **[REWORK_TASK]** (`design-lead`): 任务 P4-T03 评审结论 [REWORK]：BLOCKING: .roll-seg contain: layout style 创建独立层叠上下文导致短小票 .seg-status-menu 被后续兄弟节点遮挡，需按方案 A 为展开态 .roll-seg 抬升 z-index: 30 后复审
-- `2026-12-10T08:11:54.967Z` **[START_TASK]** (`chief-coordinator`): 启动任务 P4-T03（WebGL2 资源即时回收、百条长卷 60fps 滚动与待机零功耗优化）。

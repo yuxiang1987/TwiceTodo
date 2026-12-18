@@ -3,7 +3,7 @@
   "project": {
     "name": "灵动小票待办（Desk Receipt Todo）",
     "version": "1.0.0-plan",
-    "updatedAt": "2026-12-11T00:42:31.675Z",
+    "updatedAt": "2026-12-17T11:25:53.861Z",
     "currentPhaseId": "P5",
     "references": {
       "charter": "AGENTS.md",
@@ -1328,13 +1328,21 @@
         "P5-T02"
       ],
       "critical": true,
-      "status": "in_progress",
+      "status": "rework",
       "deliverables": [
         "docs/DOGFOODING_REPORT.md"
       ],
       "dod": "连续挂机 >=48h 零鼠标穿透锁死、零热键静默失效、零到期漏提醒、零数据损坏。",
       "completedAt": null,
-      "signOff": null,
+      "signOff": {
+        "verdict": "REWORK",
+        "by": [
+          "desktop-lead",
+          "qa-release-lead"
+        ],
+        "note": "2026-12-17 双负责人只读联合评审：v1.1.0 本地门禁全绿（typecheck 0错、build 122.9ms、test 28文件325用例、verify:native 10571094B 0x4D5A），安全隔离与设计红线静态通过，存储JSON零损坏零残留；但真机当前运行实例仍为 v1.0.0（app.asar 与 v1.1.0 不一致），v1.1.0 尚未安装启动（已挂机 0h/48h），T+0h~T+48h 与 S-01~S-05 全部 PENDING；新增 P2 缺陷 BUG-P5-016~018 转交 P5-T04。待安装启动 TwiceTodo-v1.1.0-win-x64-Setup.exe 并补齐 >=48h 真机采数与五大专项实测后复审。",
+        "reviewedAt": "2026-12-17T11:25:53.860Z"
+      },
       "startedAt": "2026-12-10T09:03:34.580Z"
     },
     {
@@ -2014,6 +2022,12 @@
       "action": "ACCEPT_TASK",
       "actor": "design-lead, qa-release-lead",
       "detail": "任务 P8-T01 评审结论 [PASS]：定稿品牌识别规范（docs/BRAND_IDENTITY.md，保持 appId com.deskreceipttodo.app 与 userData 零断联），由 Nano Banana 统一生图并通过 scripts/convert-brand-icons.py 确定性产出 icon-1024/512.png、7尺寸合法 icon.ico（00000100）、多分辨率合法 icon.icns（icns+icp4..ic10）、1200x630 og-share.png 与纯黑透明 32x32 assets/trayTemplate.png；补齐 package.json author 与 electron-builder.yml 图标/extraResources 且保留 !build/** 白名单，实测 electron-builder --win --x64 --dir 0条 author/icon 警告（彻底闭环 BUG-P5-002/003）；typecheck/build/vitest（25文件 311用例）100% 绿灯，design-lead 与 qa-release-lead（Gemini 4 Carbon）双签 PASS。"
+    },
+    {
+      "timestamp": "2026-12-17T11:25:53.861Z",
+      "action": "REWORK_TASK",
+      "actor": "desktop-lead, qa-release-lead",
+      "detail": "任务 P5-T03 评审结论 [REWORK]：2026-12-17 双负责人只读联合评审：v1.1.0 本地门禁全绿（typecheck 0错、build 122.9ms、test 28文件325用例、verify:native 10571094B 0x4D5A），安全隔离与设计红线静态通过，存储JSON零损坏零残留；但真机当前运行实例仍为 v1.0.0（app.asar 与 v1.1.0 不一致），v1.1.0 尚未安装启动（已挂机 0h/48h），T+0h~T+48h 与 S-01~S-05 全部 PENDING；新增 P2 缺陷 BUG-P5-016~018 转交 P5-T04。待安装启动 TwiceTodo-v1.1.0-win-x64-Setup.exe 并补齐 >=48h 真机采数与五大专项实测后复审。"
     }
   ]
 }

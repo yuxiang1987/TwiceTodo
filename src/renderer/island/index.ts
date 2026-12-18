@@ -10,7 +10,11 @@ import {
 import type { IpcEventMap, ReceiptBridge } from "../../shared/ipc-types";
 import { createHitGuard } from "../common/hit-guard";
 import type { LogoEyeExpression } from "../common/logo-eyes";
-import { escapeHtml, renderReceiptMarkdown } from "../common/markdown";
+import {
+  escapeHtml,
+  renderReceiptMarkdown,
+  toggleTaskLineAt,
+} from "../common/markdown";
 import { sfx } from "../common/sound";
 import {
   DUE_PRESET_OPTIONS,
@@ -2326,6 +2330,43 @@ export function mountIslandWindow(): void {
     body.innerHTML = renderReceiptMarkdown(state.draftText, {
       caretOffset,
       caretHtml,
+      interactiveTicketId: state.editingTicketId ?? "__draft__",
+    });
+    body.addEventListener("mousedown", (ev) => {
+      if (
+        ev.target instanceof HTMLElement &&
+        ev.target.closest(".md-task[data-toggle-line]")
+      ) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    });
+    body.addEventListener("click", (ev) => {
+      const taskEl =
+        ev.target instanceof HTMLElement
+          ? ev.target.closest<HTMLElement>(".md-task[data-toggle-line]")
+          : null;
+      if (!taskEl) return;
+      ev.stopPropagation();
+      const current = controller.getState();
+      if (current.isComposing || current.composingText.length > 0) {
+        return;
+      }
+      const idx = Number.parseInt(taskEl.dataset.toggleLine ?? "", 10);
+      if (!Number.isInteger(idx) || idx < 0) return;
+      const res = toggleTaskLineAt(current.draftText, idx);
+      if (!res.changed) return;
+      const prevCaret = getCurrentCaretOffset(current.draftText.length);
+      controller.handleTextInput(res.nextText);
+      imeInput.value = res.nextText;
+      const nextCaret = Math.min(prevCaret, res.nextText.length);
+      imeInput.focus({ preventScroll: true });
+      if (typeof imeInput.setSelectionRange === "function") {
+        imeInput.setSelectionRange(nextCaret, nextCaret);
+      }
+      sfx.space();
+      scheduleDraftSave();
+      render();
     });
     paper.appendChild(body);
 
