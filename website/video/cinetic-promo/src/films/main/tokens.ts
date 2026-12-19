@@ -1,84 +1,131 @@
 import { useEffect, useState } from 'react';
 import { continueRender, delayRender, staticFile } from 'remotion';
 
-/** TwiceTodo · docs/DESIGN_SYSTEM.md 唯一视觉真源 */
+/** TwiceTodo v3 · 浅暖灰哑光棚拍基底 + 黑曜石硬件主体（docs/DESIGN_SYSTEM.md） */
 export const C = {
-  ground: '#07080c',
-  shell: '#07080c',
-  shellAlt: '#080a10',
-  card: '#121622',
-  cardHover: '#171c2c',
-  deep: '#090c14',
-  editorBg: '#0b0e15',
-  editorBar: '#0f131d',
+  /** 浅暖灰/银白哑光棚拍幕布（Apple / Braun 硬件质感，彻底解决黑压黑与 AI 味） */
+  studioLight: '#ecebe7',
+  studioWarm: '#efeae4',
+  studioCool: '#e6ebf0',
+  /** 结尾纯黑暗棚（衔接参考视频干净定版） */
+  studioDark: '#06070a',
+
+  /** 黑曜石硬件机身与暗夜磨砂内舱（严格来自 DESIGN_SYSTEM.md） */
+  shell: '#090b10',
+  shellAlt: '#0e1118',
+  card: '#141824',
+  deep: '#0b0e16',
+
+  /** 浅底深炭文字（高对比度 > 14:1） */
+  inkDark: '#111318',
+  inkDarkSub: '#525866',
+  /** 暗底亮文字 */
   ink: '#f8fafc',
-  inkSub: '#94a3b8',
-  inkMuted: '#64748b',
-  border: 'rgba(255, 255, 255, 0.10)',
+  inkSub: '#a6aebf',
+  inkMuted: '#6c7486',
+
+  border: 'rgba(255, 255, 255, 0.12)',
   borderSoft: 'rgba(255, 255, 255, 0.06)',
   orange: '#ff5b2e',
-  orangeHi: '#ff7a4d',
+  orangeHi: '#ff7d54',
   orangeSoft: 'rgba(255, 91, 46, 0.16)',
   cyan: '#38bdf8',
   cyanHi: '#7dd3fc',
-  cyanSoft: 'rgba(56, 189, 248, 0.15)',
-  indigo: '#818cf8',
+  cyanSoft: 'rgba(56, 189, 248, 0.16)',
+  /** 浅底专用高亮青蓝（保证在浅灰背景上的可读性） */
+  cyanDeep: '#0284c7',
   green: '#34d399',
   greenHi: '#6ee7b7',
   greenSoft: 'rgba(52, 211, 153, 0.16)',
-  obsidianPurple: '#7c3aed',
+  cream: '#f5f2eb',
 } as const;
 
+/** 真实硬件立体接触阴影（仅用于宣传片 16:9 实底画布，不影响 Electron 透明窗口规范） */
+export const SHADOW_HERO =
+  '0 34px 72px -18px rgba(15, 18, 28, 0.34), 0 12px 26px -10px rgba(15, 18, 28, 0.22)';
+export const SHADOW_CARD =
+  '0 24px 52px -14px rgba(15, 18, 28, 0.28), 0 8px 18px -6px rgba(15, 18, 28, 0.16)';
+export const SHADOW_CARD_ACTIVE =
+  '0 40px 84px -16px rgba(15, 18, 28, 0.42), 0 14px 30px -8px rgba(15, 18, 28, 0.24)';
+
+export const FONT_DISPLAY =
+  '"Geist Variable", "Inter Variable", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif';
 export const FONT_UI = '"LXGW WenKai Screen", "Inter Variable", "Microsoft YaHei UI", system-ui, sans-serif';
 export const FONT_MONO = '"LXGW WenKai Mono", "Geist Mono Variable", "Cascadia Mono", Consolas, monospace';
 
-/** 960 frames = 32.0 s @ 30 fps */
+/** 720 frames = 24.0 s @ 30 fps · 120 BPM (1 beat = 15 f, 1 bar = 60 f, 12 bars) */
 export const T = {
   open: 0,
-  h1Swap: 46,
-  keyIn: 40,
-  tap1: 56,
-  tap2: 68,
-  orbBloom: 72,
-  captureStart: 115,
-  typeTitle: 120,
-  typeLine1: 168,
-  typeLine2: 222,
-  line2Check: 266,
-  calStart: 300,
-  tabPress: 302,
-  calOpen: 308,
-  calClickDate: 342,
-  calClickWeekdays: 382,
-  calTagSnap: 410,
-  calClose: 426,
-  ctrlEnterPress: 448,
-  retractStart: 465,
-  retractDone: 482,
-  orbShrink: 522,
-  orbVanish: 540,
-  inboxStart: 555,
-  inboxCheck: 602,
-  inboxDone: 636,
-  dueStart: 705,
-  dueClick: 744,
-  obsidianStart: 765,
-  obsidianSync: 804,
-  lockup: 855,
-  lockupRest: 912,
-  end: 960,
+  tap1: 12,
+  tap2: 24,
+  orbBloom: 26,
+
+  // Bar 2: Snappy Markdown Todo
+  captureStart: 56,
+  mdLine1: 64,
+  mdLine2: 78,
+  mdLine3: 92,
+  mdCheck: 100,
+
+  // Bar 3: Snappy Time Reminder
+  calStart: 120,
+  calDate: 136,
+  calWeekdays: 148,
+  calTag: 156,
+  calClose: 164,
+  ctrlEnter: 172,
+
+  // Bar 4: Time flies out -> Due Reminder Pill
+  timeFlyStart: 180,
+  timeFlyLand: 206,
+
+  // Bar 5: Complete -> Shift+Tab -> Note
+  dueClick: 248,
+  shiftTab: 268,
+  noteOpen: 278,
+  noteLine1: 282,
+  noteLine2: 294,
+  noteSave: 308,
+
+  // Bar 6-8a: 3D Vortex Card Storm -> 3 staggered highlights -> Suction Gather
+  cardsFan: 318,
+  cardHi1: 348,
+  cardHi2: 374,
+  cardHi3: 400,
+  cardsGather: 426,
+
+  // Bar 8b-10: Calm after storm -> GitHub Milestone Timeline (12.09 -> 12.18)
+  msStart: 454,
+  ms1: 472, // 12.09 Init
+  ms2: 488, // 12.11 v0.1.0-beta.1
+  ms3: 504, // 12.13 v1.0.0
+  ms4: 520, // 12.17 v1.1.0
+  ms5: 536, // 12.18 v1.1.1
+  orbShrink: 568,
+
+  // Bar 11-12: Exposure ramp -> Flip -> Double-tap -> Lockup
+  lockup: 600,
+  flipDone: 618,
+  endTap1: 628,
+  endTap2: 640,
+  wordmarkReveal: 644,
+  lockupRest: 675,
+  end: 720,
 } as const;
 
 export const LOCKUP = T.lockup;
 
 export const JOINS: ({ at: number; len: number } | number)[] = [
-  { at: T.orbBloom, len: 24 },
-  { at: T.calStart, len: 18 },
-  { at: T.retractStart, len: 20 },
-  { at: T.inboxStart, len: 16 },
-  { at: T.dueStart, len: 16 },
-  { at: T.obsidianStart, len: 18 },
-  { at: T.lockup, len: 20 },
+  { at: T.orbBloom, len: 18 },
+  { at: T.calStart, len: 14 },
+  { at: T.timeFlyStart, len: 26 },
+  { at: T.dueClick, len: 20 },
+  { at: T.cardsFan, len: 24 },
+  { at: T.cardsGather, len: 26 },
+  { at: T.msStart, len: 20 },
+  { at: T.orbShrink, len: 26 },
+  { at: T.lockup, len: 18 },
+  { at: T.wordmarkReveal, len: 20 },
 ];
 
 let fontsPromise: Promise<void> | null = null;
