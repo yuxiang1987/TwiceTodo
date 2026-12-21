@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://twicetodo.vercel.app">🌐 官方主页与宣传片</a> ·
+  <a href="https://twicetodo.cc.cd">🌐 官方主页与宣传片</a> ·
   <a href="https://github.com/yuxiang1987/TwiceTodo/releases/tag/v1.2.0">⬇️ 下载 Windows 正式版 (v1.2.0)</a> ·
   <a href="#核心亮点">✨ 核心亮点</a> ·
   <a href="#obsidian-本地自动同步">📝 Obsidian 同步</a> ·
