@@ -1,8 +1,11 @@
 // src/renderer/island/index.ts
 import {
+  DEFAULT_QUICK_LAUNCH_MAX_VISIBLE,
   extractHashtags,
   isNoteTicket,
   type AppStateSnapshot,
+  type InstalledAppEntry,
+  type QuickLaunchApp,
   type RollTabId,
   type TodoStatus,
   type TodoTicket,
@@ -223,6 +226,21 @@ export function mountIslandWindow(): void {
   const rawBtnNotes = document.getElementById("btnIslandNotes");
   const rawNotesBadge = document.getElementById("islandNotesBadge");
   const rawBtnSettings = document.getElementById("btnIslandSettings");
+  const rawLauncherBar = document.getElementById("islandLauncherBar");
+  const rawLauncherRow = document.getElementById("islandLauncherRow");
+  const rawLauncherMenu = document.getElementById("islandLauncherMenu");
+  const rawLauncherMenuName = document.getElementById("islandLauncherMenuName");
+  const rawBtnLauncherReplace = document.getElementById("btnLauncherReplace");
+  const rawBtnLauncherRemove = document.getElementById("btnLauncherRemove");
+  const rawBtnLauncherMenuClose = document.getElementById("btnLauncherMenuClose");
+  const rawAppPicker = document.getElementById("islandAppPicker");
+  const rawAppPickerTitle = document.getElementById("appPickerTitle");
+  const rawBtnAppPickerRefresh = document.getElementById("btnAppPickerRefresh");
+  const rawBtnAppPickerClose = document.getElementById("btnAppPickerClose");
+  const rawAppPickerSearch = document.getElementById("appPickerSearch");
+  const rawAppPickerGrid = document.getElementById("appPickerGrid");
+  const rawAppPickerCount = document.getElementById("appPickerCount");
+  const rawBtnAppPickerBrowseFile = document.getElementById("btnAppPickerBrowseFile");
 
   if (
     !(rawImeInput instanceof HTMLTextAreaElement) ||
@@ -256,6 +274,537 @@ export function mountIslandWindow(): void {
   const btnNotes = rawBtnNotes instanceof HTMLButtonElement ? rawBtnNotes : null;
   const notesBadge = rawNotesBadge instanceof HTMLElement ? rawNotesBadge : null;
   const btnSettings = rawBtnSettings instanceof HTMLButtonElement ? rawBtnSettings : null;
+  const launcherBar = rawLauncherBar instanceof HTMLElement ? rawLauncherBar : null;
+  const launcherRow = rawLauncherRow instanceof HTMLElement ? rawLauncherRow : null;
+  const launcherMenu = rawLauncherMenu instanceof HTMLElement ? rawLauncherMenu : null;
+  const launcherMenuName = rawLauncherMenuName instanceof HTMLElement ? rawLauncherMenuName : null;
+  const btnLauncherReplace =
+    rawBtnLauncherReplace instanceof HTMLButtonElement ? rawBtnLauncherReplace : null;
+  const btnLauncherRemove =
+    rawBtnLauncherRemove instanceof HTMLButtonElement ? rawBtnLauncherRemove : null;
+  const btnLauncherMenuClose =
+    rawBtnLauncherMenuClose instanceof HTMLButtonElement ? rawBtnLauncherMenuClose : null;
+  const appPicker = rawAppPicker instanceof HTMLElement ? rawAppPicker : null;
+  const appPickerTitle = rawAppPickerTitle instanceof HTMLElement ? rawAppPickerTitle : null;
+  const btnAppPickerRefresh =
+    rawBtnAppPickerRefresh instanceof HTMLButtonElement ? rawBtnAppPickerRefresh : null;
+  const btnAppPickerClose =
+    rawBtnAppPickerClose instanceof HTMLButtonElement ? rawBtnAppPickerClose : null;
+  const appPickerSearch =
+    typeof HTMLInputElement !== "undefined" && rawAppPickerSearch instanceof HTMLInputElement
+      ? rawAppPickerSearch
+      : null;
+  const appPickerGrid = rawAppPickerGrid instanceof HTMLElement ? rawAppPickerGrid : null;
+  const appPickerCount = rawAppPickerCount instanceof HTMLElement ? rawAppPickerCount : null;
+  const btnAppPickerBrowseFile =
+    rawBtnAppPickerBrowseFile instanceof HTMLButtonElement ? rawBtnAppPickerBrowseFile : null;
+
+  const MONOGRAM_GRADIENTS = [
+    "linear-gradient(135deg, #38bdf8, #6366f1)",
+    "linear-gradient(135deg, #ff7a4d, #ff5b2e)",
+    "linear-gradient(135deg, #34d399, #0ea5e9)",
+    "linear-gradient(135deg, #a855f7, #ec4899)",
+    "linear-gradient(135deg, #f59e0b, #ef4444)",
+    "linear-gradient(135deg, #14b8a6, #3b82f6)",
+  ] as const;
+
+  function monogramGradientForName(name: string): string {
+    let hash = 0;
+    for (let i = 0; i < name.length; i += 1) {
+      hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+    }
+    return MONOGRAM_GRADIENTS[hash % MONOGRAM_GRADIENTS.length] ?? MONOGRAM_GRADIENTS[0];
+  }
+
+  let launcherMenuAppId: string | null = null;
+  let launcherPickerOpen = false;
+  let launcherPickerReplaceId: string | null = null;
+  let launcherPickerLimit = 36;
+  let installedAppsCache: InstalledAppEntry[] = [];
+  let installedAppsLoading = false;
+  let launcherNotice = "";
+  let launcherNoticeTimer: number | null = null;
+  let launcherBusy = false;
+
+  function closeAppPicker(refocusIme = false): void {
+    launcherPickerOpen = false;
+    launcherPickerReplaceId = null;
+    launcherPickerLimit = 36;
+    if (appPicker) appPicker.hidden = true;
+    if (appPickerSearch) appPickerSearch.value = "";
+    if (refocusIme && controller.sessionOpen && viewMode === "capture") {
+      imeInput.focus({ preventScroll: true });
+    }
+  }
+
+  function renderAppPickerGrid(): void {
+    if (!appPickerGrid || !appPickerCount) return;
+    if (installedAppsLoading && installedAppsCache.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "app-picker-empty";
+      empty.textContent = "正在扫描本机已安装应用与高清图标…";
+      appPickerGrid.replaceChildren(empty);
+      appPickerCount.textContent = "扫描中…";
+      return;
+    }
+    const query = (appPickerSearch?.value ?? "").trim().toLowerCase();
+    const filtered = query
+      ? installedAppsCache.filter((item) => item.name.toLowerCase().includes(query))
+      : installedAppsCache;
+
+    appPickerCount.textContent = query
+      ? `匹配 ${filtered.length} / ${installedAppsCache.length}`
+      : `共 ${installedAppsCache.length} 个应用`;
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "app-picker-empty";
+      empty.textContent = query ? "未找到匹配的应用，可点击右下角从本地文件选择" : "未扫描到应用，请点击右下角从本地文件选择";
+      appPickerGrid.replaceChildren(empty);
+      return;
+    }
+
+    const existingNames = new Set(
+      getQuickLaunchState().items.map((item) => item.name.trim().toLowerCase())
+    );
+    const visibleSlice = query ? filtered.slice(0, 60) : filtered.slice(0, launcherPickerLimit);
+    const tiles: HTMLElement[] = [];
+    for (const entry of visibleSlice) {
+      const tile = document.createElement("button");
+      tile.type = "button";
+      const isAdded = existingNames.has(entry.name.trim().toLowerCase());
+      tile.className = isAdded ? "app-picker-tile is-added" : "app-picker-tile";
+      tile.title = isAdded ? `${entry.name}（已在快捷启动栏）` : entry.name;
+
+      if (entry.iconDataUrl) {
+        const img = document.createElement("img");
+        img.className = "app-picker-tile-icon";
+        img.src = entry.iconDataUrl;
+        img.alt = "";
+        tile.appendChild(img);
+      } else {
+        const glyph = document.createElement("span");
+        glyph.className = "app-picker-tile-glyph";
+        glyph.style.background = monogramGradientForName(entry.name);
+        glyph.textContent = (entry.name.trim()[0] ?? "?").toUpperCase();
+        tile.appendChild(glyph);
+      }
+
+      const label = document.createElement("span");
+      label.className = "app-picker-tile-name";
+      label.textContent = entry.name;
+      tile.appendChild(label);
+
+      tile.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      tile.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (!bridge || launcherBusy) return;
+        launcherBusy = true;
+        const replaceId = launcherPickerReplaceId;
+        const reqPromise = replaceId
+          ? bridge.invoke("launcher:replace-installed", { id: replaceId, installedId: entry.id })
+          : bridge.invoke("launcher:add-installed", { installedId: entry.id });
+        void reqPromise
+          .then((res) => {
+            if (res.ok && res.app) {
+              sfx.space();
+              launcherMenuAppId = null;
+              closeAppPicker(true);
+              showLauncherNotice(replaceId ? `已替换为 ${res.app.name}` : `已添加 ${res.app.name}`);
+              render();
+            } else if (res.reason === "MAX_LIMIT") {
+              triggerIslandShake();
+              showLauncherNotice("已达快捷启动数量上限");
+            }
+          })
+          .catch(() => {
+            triggerIslandShake();
+          })
+          .finally(() => {
+            launcherBusy = false;
+          });
+      });
+      tiles.push(tile);
+    }
+    if (!query && filtered.length > visibleSlice.length) {
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "app-picker-file-btn";
+      moreBtn.style.gridColumn = "1 / -1";
+      moreBtn.style.padding = "6px 10px";
+      moreBtn.textContent = `显示更多应用（还有 ${filtered.length - visibleSlice.length} 个）`;
+      moreBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      moreBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        launcherPickerLimit += 48;
+        renderAppPickerGrid();
+      });
+      tiles.push(moreBtn);
+    }
+    appPickerGrid.replaceChildren(...tiles);
+  }
+
+  function loadInstalledApps(refresh: boolean): void {
+    if (!bridge || installedAppsLoading) return;
+    installedAppsLoading = true;
+    if (btnAppPickerRefresh) btnAppPickerRefresh.disabled = true;
+    renderAppPickerGrid();
+    void bridge
+      .invoke("launcher:list-installed", { refresh })
+      .then((res) => {
+        if (res.ok && Array.isArray(res.apps)) {
+          installedAppsCache = res.apps;
+        }
+      })
+      .finally(() => {
+        installedAppsLoading = false;
+        if (btnAppPickerRefresh) btnAppPickerRefresh.disabled = false;
+        if (launcherPickerOpen) {
+          renderAppPickerGrid();
+          hitGuard?.refreshRects();
+        }
+      });
+  }
+
+  function openAppPicker(replaceTarget: QuickLaunchApp | null): void {
+    launcherPickerOpen = true;
+    launcherPickerReplaceId = replaceTarget?.id ?? null;
+    launcherMenuAppId = null;
+    if (launcherMenu) launcherMenu.hidden = true;
+    if (appPickerTitle) {
+      appPickerTitle.textContent = replaceTarget ? `替换「${replaceTarget.name}」` : "选择要添加的应用";
+    }
+    if (appPickerSearch) {
+      appPickerSearch.value = "";
+    }
+    renderLauncherBar(true);
+    if (installedAppsCache.length === 0) {
+      loadInstalledApps(false);
+    } else {
+      renderAppPickerGrid();
+    }
+    window.setTimeout(() => {
+      if (launcherPickerOpen && appPickerSearch) {
+        appPickerSearch.focus({ preventScroll: true });
+      }
+      hitGuard?.refreshRects();
+    }, 20);
+    // 等待 .dynamic-island 280ms 宽度展开动画结束后再次刷新命中矩形，确保第 4 列图标 100% 可点
+    window.setTimeout(() => {
+      if (launcherPickerOpen) {
+        hitGuard?.refreshRects();
+      }
+    }, 320);
+  }
+
+  function showLauncherNotice(message: string, durationMs = 2600): void {
+    launcherNotice = message;
+    if (launcherNoticeTimer !== null) {
+      window.clearTimeout(launcherNoticeTimer);
+    }
+    launcherNoticeTimer = window.setTimeout(() => {
+      launcherNoticeTimer = null;
+      launcherNotice = "";
+      updateStatusText();
+    }, durationMs);
+    updateStatusText();
+  }
+
+  function getQuickLaunchState(): { maxVisible: number; items: QuickLaunchApp[] } {
+    const cfg = latestSnapshot?.settings.quickLaunch;
+    const maxVisible =
+      typeof cfg?.maxVisible === "number" && Number.isFinite(cfg.maxVisible)
+        ? Math.max(1, Math.min(10, Math.round(cfg.maxVisible)))
+        : DEFAULT_QUICK_LAUNCH_MAX_VISIBLE;
+    const items = Array.isArray(cfg?.items) ? cfg.items : [];
+    return { maxVisible, items };
+  }
+
+  function renderLauncherBar(visible: boolean): void {
+    if (!launcherBar || !launcherRow) {
+      islandRoot.classList.remove("launcher-wide");
+      return;
+    }
+    if (!visible) {
+      launcherBar.hidden = true;
+      if (launcherMenu) launcherMenu.hidden = true;
+      launcherMenuAppId = null;
+      closeAppPicker(false);
+      islandRoot.classList.remove("launcher-wide");
+      return;
+    }
+
+    const { maxVisible, items } = getQuickLaunchState();
+    const shownItems = items.slice(0, maxVisible);
+    const canAddMore = shownItems.length < maxVisible;
+    const totalSlots = shownItems.length + (canAddMore ? 1 : 0);
+
+    islandRoot.classList.toggle("launcher-wide", totalSlots >= 8 || launcherPickerOpen);
+    launcherRow.dataset.dense = totalSlots >= 9 ? "1" : "0";
+    launcherBar.hidden = false;
+
+    const nodes: HTMLElement[] = [];
+
+    for (const appItem of shownItems) {
+      const wrap = document.createElement("div");
+      wrap.className =
+        launcherMenuAppId === appItem.id ? "launcher-slot-wrap is-selected" : "launcher-slot-wrap";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className =
+        launcherMenuAppId === appItem.id ? "launcher-slot is-selected" : "launcher-slot";
+      btn.title = `${appItem.name}（点击启动 · 右键替换或删除）`;
+      btn.setAttribute("aria-label", `启动 ${appItem.name}`);
+
+      if (appItem.iconDataUrl) {
+        const img = document.createElement("img");
+        img.className = "launcher-slot-icon";
+        img.src = appItem.iconDataUrl;
+        img.alt = "";
+        btn.appendChild(img);
+      } else {
+        const glyph = document.createElement("span");
+        glyph.className = "launcher-slot-glyph";
+        glyph.style.background = monogramGradientForName(appItem.name);
+        glyph.textContent = (appItem.name.trim()[0] ?? "?").toUpperCase();
+        btn.appendChild(glyph);
+      }
+
+      btn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (!bridge || launcherBusy) return;
+        launcherMenuAppId = null;
+        if (launcherMenu) launcherMenu.hidden = true;
+        launcherBusy = true;
+        void bridge
+          .invoke("launcher:launch", { id: appItem.id })
+          .then((res) => {
+            if (res.ok) {
+              sfx.space();
+            } else {
+              triggerIslandShake();
+              if (res.reason === "MISSING_TARGET") {
+                launcherMenuAppId = appItem.id;
+                showLauncherNotice("应用路径已失效，请替换或删除", 3600);
+                render();
+              } else {
+                showLauncherNotice("启动应用失败", 2400);
+              }
+            }
+          })
+          .catch(() => {
+            triggerIslandShake();
+            showLauncherNotice("启动应用失败", 2400);
+          })
+          .finally(() => {
+            launcherBusy = false;
+          });
+      });
+
+      btn.addEventListener("contextmenu", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        launcherMenuAppId = launcherMenuAppId === appItem.id ? null : appItem.id;
+        renderLauncherBar(true);
+        hitGuard?.refreshRects();
+      });
+
+      const editDot = document.createElement("button");
+      editDot.type = "button";
+      editDot.className = "launcher-slot-edit";
+      editDot.textContent = "⋯";
+      editDot.title = "替换或删除";
+      editDot.setAttribute("aria-label", `管理 ${appItem.name}`);
+      editDot.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      editDot.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        launcherMenuAppId = launcherMenuAppId === appItem.id ? null : appItem.id;
+        renderLauncherBar(true);
+        hitGuard?.refreshRects();
+      });
+
+      wrap.appendChild(btn);
+      wrap.appendChild(editDot);
+      nodes.push(wrap);
+    }
+
+    if (canAddMore) {
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "launcher-slot launcher-add-btn";
+      addBtn.textContent = "+";
+      addBtn.title = "添加快捷启动软件";
+      addBtn.setAttribute("aria-label", "添加快捷启动软件");
+      addBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      addBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (!bridge || launcherBusy) return;
+        if (launcherPickerOpen && launcherPickerReplaceId === null) {
+          closeAppPicker(true);
+          renderLauncherBar(true);
+          hitGuard?.refreshRects();
+          return;
+        }
+        openAppPicker(null);
+      });
+      nodes.push(addBtn);
+
+      if (shownItems.length === 0) {
+        const hint = document.createElement("span");
+        hint.className = "launcher-empty-hint";
+        hint.textContent = "添加快捷启动软件";
+        nodes.push(hint);
+      }
+    }
+
+    launcherRow.replaceChildren(...nodes);
+
+    if (launcherMenu && launcherMenuName) {
+      const activeApp = shownItems.find((item) => item.id === launcherMenuAppId) ?? null;
+      if (activeApp && !launcherPickerOpen) {
+        launcherMenuName.textContent = activeApp.name;
+        launcherMenu.hidden = false;
+      } else {
+        launcherMenuAppId = null;
+        launcherMenu.hidden = true;
+      }
+    }
+
+    if (appPicker) {
+      appPicker.hidden = !launcherPickerOpen;
+      if (launcherPickerOpen) {
+        renderAppPickerGrid();
+      }
+    }
+  }
+
+  btnLauncherReplace?.addEventListener("mousedown", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  btnLauncherReplace?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const targetId = launcherMenuAppId;
+    if (!bridge || !targetId || launcherBusy) return;
+    const targetApp = getQuickLaunchState().items.find((item) => item.id === targetId) ?? null;
+    if (!targetApp) return;
+    openAppPicker(targetApp);
+  });
+
+  appPickerSearch?.addEventListener("input", () => {
+    renderAppPickerGrid();
+  });
+  appPickerSearch?.addEventListener("keydown", (ev) => {
+    ev.stopPropagation();
+    if (ev.code === "Escape") {
+      ev.preventDefault();
+      closeAppPicker(true);
+      renderLauncherBar(true);
+      hitGuard?.refreshRects();
+    }
+  });
+  btnAppPickerRefresh?.addEventListener("mousedown", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  btnAppPickerRefresh?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    loadInstalledApps(true);
+  });
+  btnAppPickerClose?.addEventListener("mousedown", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  btnAppPickerClose?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    closeAppPicker(true);
+    renderLauncherBar(true);
+    hitGuard?.refreshRects();
+  });
+  btnAppPickerBrowseFile?.addEventListener("mousedown", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  btnAppPickerBrowseFile?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (!bridge || launcherBusy) return;
+    const replaceId = launcherPickerReplaceId;
+    launcherBusy = true;
+    const reqPromise = replaceId
+      ? bridge.invoke("launcher:replace-app", { id: replaceId, source: "island" })
+      : bridge.invoke("launcher:pick-app", { source: "island" });
+    void reqPromise
+      .then((res) => {
+        if (res.ok && res.app) {
+          sfx.space();
+          closeAppPicker(true);
+          showLauncherNotice(replaceId ? `已替换为 ${res.app.name}` : `已添加 ${res.app.name}`);
+          render();
+        } else if (!res.canceled && res.reason === "MAX_LIMIT") {
+          triggerIslandShake();
+          showLauncherNotice("已达快捷启动数量上限");
+        }
+      })
+      .catch(() => {
+        triggerIslandShake();
+      })
+      .finally(() => {
+        launcherBusy = false;
+      });
+  });
+
+  btnLauncherRemove?.addEventListener("mousedown", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  btnLauncherRemove?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const targetId = launcherMenuAppId;
+    if (!bridge || !targetId || launcherBusy) return;
+    launcherBusy = true;
+    void bridge
+      .invoke("launcher:remove-app", { id: targetId })
+      .then((res) => {
+        if (res.ok) {
+          sfx.deletePop();
+          launcherMenuAppId = null;
+          showLauncherNotice("已移除快捷启动");
+          render();
+        }
+      })
+      .finally(() => {
+        launcherBusy = false;
+      });
+  });
+
+  btnLauncherMenuClose?.addEventListener("mousedown", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  btnLauncherMenuClose?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    launcherMenuAppId = null;
+    renderLauncherBar(true);
+    hitGuard?.refreshRects();
+  });
 
   document.documentElement.dataset.window = "island";
 
@@ -821,6 +1370,11 @@ export function mountIslandWindow(): void {
       return;
     }
     const state = controller.getState();
+    if (launcherNotice.length > 0 && (!state.isPaperOpen || paperHiddenByEsc) && !state.isComposing) {
+      lastIdleFlipRendered = -1;
+      islandStatus.textContent = launcherNotice;
+      return;
+    }
     if (postSubmitNotice.length > 0 && (!state.isPaperOpen || paperHiddenByEsc) && !state.isComposing) {
       lastIdleFlipRendered = -1;
       islandStatus.textContent = postSubmitNotice;
@@ -2166,6 +2720,10 @@ export function mountIslandWindow(): void {
     if (btnInbox) btnInbox.classList.toggle("active", viewMode === "inbox");
     if (btnNotes) btnNotes.classList.toggle("active", viewMode === "notes");
 
+    const showLauncherBar =
+      state.sessionOpen && viewMode === "capture" && !isPaperOpenNow && !isDueVisible;
+    renderLauncherBar(showLauncherBar);
+
     syncInboxBadge();
     updateStatusText();
     syncIslandFaceMood();
@@ -2909,7 +3467,7 @@ export function mountIslandWindow(): void {
   // 点击胶囊非按钮区域回焦 #imeInput
   islandCapsule.addEventListener("mousedown", (ev) => {
     const target = ev.target;
-    if (target instanceof HTMLElement && target.closest("button, .inbox-sheet")) {
+    if (target instanceof HTMLElement && target.closest("button, input, .inbox-sheet, .island-app-picker")) {
       return;
     }
     ev.preventDefault();
@@ -2931,6 +3489,20 @@ export function mountIslandWindow(): void {
 
   // 绑定 #imeInput 键盘与四层 IME 组字事件
   imeInput.addEventListener("keydown", (ev) => {
+    if (ev.code === "Escape" && launcherPickerOpen) {
+      ev.preventDefault();
+      closeAppPicker(true);
+      renderLauncherBar(true);
+      hitGuard?.refreshRects();
+      return;
+    }
+    if (ev.code === "Escape" && launcherMenuAppId !== null) {
+      ev.preventDefault();
+      launcherMenuAppId = null;
+      renderLauncherBar(true);
+      hitGuard?.refreshRects();
+      return;
+    }
     if (ev.code !== "Escape") {
       cancelPostSubmitLinger();
       paperHiddenByEsc = false;
@@ -3168,10 +3740,11 @@ export function mountIslandWindow(): void {
     clearIslandEq();
     clearIslandShake();
     collapseFeeder();
+    renderLauncherBar(false);
     if (inboxViewport) inboxViewport.hidden = true;
     if (notesViewport) notesViewport.hidden = true;
     const wasVisible = islandRoot.classList.contains("is-open");
-    islandRoot.classList.remove("is-open", "has-sheet");
+    islandRoot.classList.remove("is-open", "has-sheet", "launcher-wide");
     islandRoot.dataset.faceMood = "standby";
     applyAnchorStyle(imeInput, computeImeAnchorStyle(null));
     hitGuard?.refreshRects();
@@ -3259,7 +3832,7 @@ export function mountIslandWindow(): void {
   }
 
   const handleWindowFocus = (): void => {
-    if (!controller.sessionOpen || viewMode !== "capture") {
+    if (!controller.sessionOpen || viewMode !== "capture" || launcherPickerOpen) {
       return;
     }
     imeInput.focus({ preventScroll: true });
@@ -3279,6 +3852,7 @@ export function mountIslandWindow(): void {
     clearIslandShake();
     if (happyTimer !== null) clearTimeout(happyTimer);
     if (copiedTimer !== null) clearTimeout(copiedTimer);
+    if (launcherNoticeTimer !== null) clearTimeout(launcherNoticeTimer);
     if (notesUndoTimer !== null) clearTimeout(notesUndoTimer);
     if (collapseAnimTimer !== null) clearTimeout(collapseAnimTimer);
     if (enterAnimTimer !== null) clearTimeout(enterAnimTimer);

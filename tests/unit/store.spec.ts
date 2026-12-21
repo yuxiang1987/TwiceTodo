@@ -639,10 +639,17 @@ describe("P0-T02 ReceiptStore 本地持久化、并发单飞队列与领域不�
     expect(store.getSnapshot().draft.markdownText).toBe("未发出的普通草稿");
   });
 
-  it("11. Preload 三套白名单校验（23/16/9 通道）、Object.freeze 冻结与事件清理防泄漏", async () => {
-    expect(ALLOWED_INVOKE.size).toBe(23);
+  it("11. Preload 三套白名单校验（30/16/9 通道）、Object.freeze 冻结与事件清理防泄漏", async () => {
+    expect(ALLOWED_INVOKE.size).toBe(30);
     expect(ALLOWED_SEND.size).toBe(16);
     expect(ALLOWED_EVENTS.size).toBe(9);
+    expect(ALLOWED_INVOKE.has("launcher:pick-app")).toBe(true);
+    expect(ALLOWED_INVOKE.has("launcher:replace-app")).toBe(true);
+    expect(ALLOWED_INVOKE.has("launcher:remove-app")).toBe(true);
+    expect(ALLOWED_INVOKE.has("launcher:launch")).toBe(true);
+    expect(ALLOWED_INVOKE.has("launcher:list-installed")).toBe(true);
+    expect(ALLOWED_INVOKE.has("launcher:add-installed")).toBe(true);
+    expect(ALLOWED_INVOKE.has("launcher:replace-installed")).toBe(true);
 
     const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
     const invokeSpy = vi.fn(async (channel: string, payload: unknown) => ({ channel, payload }));
@@ -781,5 +788,56 @@ describe("P0-T02 ReceiptStore 本地持久化、并发单飞队列与领域不�
 
     writeFileSync(getStorageConfigPath(defaultDir), "{ broken json", "utf8");
     expect(resolveInitialDataDir(defaultDir)).toBe(path.resolve(defaultDir));
+  });
+
+  it("14. 灵动岛快捷启动软件（add / replace / remove / maxVisible 裁剪保护与安全隔离）", () => {
+    const stateFile = createTempStateFile();
+    const store = trackStore(new ReceiptStore({ stateFile }));
+
+    // 默认配置
+    expect(store.getSnapshot().settings.quickLaunch).toEqual({
+      maxVisible: 6,
+      items: [],
+    });
+
+    // 添加 2 个应用
+    const a1 = store.addQuickLaunchApp({
+      name: "VS Code",
+      launchPath: "C:\\Apps\\Code.lnk",
+      targetPath: "C:\\Apps\\Code.exe",
+      iconDataUrl: "data:image/png;base64,AAAA",
+    });
+    const a2 = store.addQuickLaunchApp({
+      name: "Notion",
+      launchPath: "C:\\Apps\\Notion.exe",
+      targetPath: "C:\\Apps\\Notion.exe",
+      iconDataUrl: "",
+    });
+    expect(a1?.name).toBe("VS Code");
+    expect(a2?.name).toBe("Notion");
+    expect(store.getSnapshot().settings.quickLaunch?.items.length).toBe(2);
+
+    // 调小 maxVisible 不会丢失既有列表项，且钳制在 [1..10]
+    store.updateSettings({ quickLaunch: { maxVisible: 1 } });
+    expect(store.getSnapshot().settings.quickLaunch?.maxVisible).toBe(1);
+    expect(store.getSnapshot().settings.quickLaunch?.items.length).toBe(2);
+
+    store.updateSettings({ quickLaunch: { maxVisible: 99 } });
+    expect(store.getSnapshot().settings.quickLaunch?.maxVisible).toBe(10);
+
+    // 替换指定 id 保持原位与 id 不变
+    const replaced = store.replaceQuickLaunchApp(a1!.id, {
+      name: "Cursor",
+      launchPath: "C:\\Apps\\Cursor.exe",
+      targetPath: "C:\\Apps\\Cursor.exe",
+      iconDataUrl: "data:image/png;base64,BBBB",
+    });
+    expect(replaced?.id).toBe(a1!.id);
+    expect(store.getSnapshot().settings.quickLaunch?.items[0]?.name).toBe("Cursor");
+
+    // 删除指定 id
+    expect(store.removeQuickLaunchApp(a2!.id)).toBe(true);
+    expect(store.getSnapshot().settings.quickLaunch?.items.map((i) => i.name)).toEqual(["Cursor"]);
+    expect(store.removeQuickLaunchApp("non-existent")).toBe(false);
   });
 });

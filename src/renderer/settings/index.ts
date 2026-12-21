@@ -4,11 +4,14 @@ import {
   DEFAULT_MAILBOX_HOTKEY,
   DEFAULT_NOTE_HOTKEY,
   DEFAULT_OBSIDIAN_DAILY_HEADING,
+  DEFAULT_QUICK_LAUNCH_MAX_VISIBLE,
   DISABLED_HOTKEY,
   formatHotkeyLabel,
   isValidCustomHotkey,
   MAILBOX_HOTKEY_MODS,
   MAX_BRAND_TEXT_LENGTH,
+  MAX_QUICK_LAUNCH_MAX_VISIBLE,
+  MIN_QUICK_LAUNCH_MAX_VISIBLE,
   OBSIDIAN_SYNC_MODES,
   PAPER_THEME_IDS,
   resolveEffectiveCaptureHotkey,
@@ -18,10 +21,12 @@ import {
   THEME_IDS,
   type AppSettings,
   type AppStateSnapshot,
+  type InstalledAppEntry,
   type MailboxHotkeyMod,
   type ObsidianSyncConfig,
   type ObsidianSyncMode,
   type PaperThemeId,
+  type QuickLaunchConfig,
   type ReceiptCustomField,
   type SoundPackId,
   type ThemeId,
@@ -104,12 +109,24 @@ function getDefaultObsidianSync(): ObsidianSyncConfig {
   };
 }
 
+function getDefaultQuickLaunch(): QuickLaunchConfig {
+  return {
+    maxVisible: DEFAULT_QUICK_LAUNCH_MAX_VISIBLE,
+    items: [],
+  };
+}
+
 function cloneSettings(settings: AppSettings): AppSettings {
+  const ql = settings.quickLaunch ?? getDefaultQuickLaunch();
   return {
     ...settings,
     receiptFormat: { ...settings.receiptFormat },
     mailboxDock: { ...settings.mailboxDock },
     obsidianSync: { ...(settings.obsidianSync ?? getDefaultObsidianSync()) },
+    quickLaunch: {
+      maxVisible: ql.maxVisible,
+      items: ql.items.map((item) => ({ ...item })),
+    },
   };
 }
 
@@ -302,7 +319,152 @@ export function createSettingsController(
   const chkOpenAtLogin = doc.getElementById("chkOpenAtLogin") as HTMLInputElement | null;
   const chkHideTypewriter = doc.getElementById("chkHideTypewriter") as HTMLInputElement | null;
   const selIslandLinger = doc.getElementById("selIslandLinger") as HTMLSelectElement | null;
+  const selQuickLaunchMax = doc.getElementById("selQuickLaunchMax") as HTMLSelectElement | null;
+  const quickLaunchCountHint = doc.getElementById("quickLaunchCountHint");
+  const quickLaunchList = doc.getElementById("quickLaunchList");
+  const btnAddQuickLaunchApp = doc.getElementById("btnAddQuickLaunchApp") as HTMLButtonElement | null;
+  const btnAddQuickLaunchFile = doc.getElementById("btnAddQuickLaunchFile") as HTMLButtonElement | null;
+  const settingsAppPicker = doc.getElementById("settingsAppPicker");
+  const settingsAppPickerTitle = doc.getElementById("settingsAppPickerTitle");
+  const btnSettingsPickerRefresh = doc.getElementById("btnSettingsPickerRefresh") as HTMLButtonElement | null;
+  const btnSettingsPickerClose = doc.getElementById("btnSettingsPickerClose") as HTMLButtonElement | null;
+  const settingsAppPickerSearch = doc.getElementById("settingsAppPickerSearch") as HTMLInputElement | null;
+  const settingsAppPickerGrid = doc.getElementById("settingsAppPickerGrid");
   const customSelectSyncers: Array<() => void> = [];
+
+  const SETTINGS_MONOGRAM_GRADIENTS = [
+    "linear-gradient(135deg, #38bdf8, #6366f1)",
+    "linear-gradient(135deg, #ff7a4d, #ff5b2e)",
+    "linear-gradient(135deg, #34d399, #0ea5e9)",
+    "linear-gradient(135deg, #a855f7, #ec4899)",
+    "linear-gradient(135deg, #f59e0b, #ef4444)",
+    "linear-gradient(135deg, #14b8a6, #3b82f6)",
+  ] as const;
+
+  function settingsMonogramGradient(name: string): string {
+    let hash = 0;
+    for (let i = 0; i < name.length; i += 1) {
+      hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+    }
+    return SETTINGS_MONOGRAM_GRADIENTS[hash % SETTINGS_MONOGRAM_GRADIENTS.length] ?? SETTINGS_MONOGRAM_GRADIENTS[0];
+  }
+
+  let settingsInstalledApps: InstalledAppEntry[] = [];
+  let settingsInstalledLoading = false;
+  let settingsPickerReplaceId: string | null = null;
+  let settingsPickerLimit = 36;
+
+  function renderSettingsAppPickerGrid(): void {
+    if (!settingsAppPickerGrid) return;
+    if (settingsInstalledLoading && settingsInstalledApps.length === 0) {
+      const empty = doc.createElement("div");
+      empty.className = "ql-empty";
+      empty.style.gridColumn = "1 / -1";
+      empty.textContent = "正在扫描本机已安装应用与高清图标…";
+      settingsAppPickerGrid.replaceChildren(empty);
+      return;
+    }
+    const query = (settingsAppPickerSearch?.value ?? "").trim().toLowerCase();
+    const filtered = query
+      ? settingsInstalledApps.filter((a) => a.name.toLowerCase().includes(query))
+      : settingsInstalledApps;
+    if (filtered.length === 0) {
+      const empty = doc.createElement("div");
+      empty.className = "ql-empty";
+      empty.style.gridColumn = "1 / -1";
+      empty.textContent = "未找到匹配的应用，可点击「本地文件…」手动选择";
+      settingsAppPickerGrid.replaceChildren(empty);
+      return;
+    }
+    const visibleSlice = query ? filtered.slice(0, 60) : filtered.slice(0, settingsPickerLimit);
+    const tiles: HTMLElement[] = [];
+    for (const entry of visibleSlice) {
+      const tile = doc.createElement("button");
+      tile.type = "button";
+      tile.className = "ql-picker-tile";
+      tile.title = entry.name;
+      if (entry.iconDataUrl) {
+        const img = doc.createElement("img");
+        img.src = entry.iconDataUrl;
+        img.alt = "";
+        tile.appendChild(img);
+      } else {
+        const g = doc.createElement("span");
+        g.className = "ql-picker-tile-glyph";
+        g.style.background = settingsMonogramGradient(entry.name);
+        g.textContent = (entry.name.trim()[0] ?? "?").toUpperCase();
+        tile.appendChild(g);
+      }
+      const label = doc.createElement("span");
+      label.className = "ql-picker-tile-name";
+      label.textContent = entry.name;
+      tile.appendChild(label);
+      tile.addEventListener("click", () => {
+        if (!bridge) return;
+        const replaceId = settingsPickerReplaceId;
+        const p = replaceId
+          ? bridge.invoke("launcher:replace-installed", { id: replaceId, installedId: entry.id })
+          : bridge.invoke("launcher:add-installed", { installedId: entry.id });
+        void p.then((res) => {
+          if (res.ok && settingsAppPicker) {
+            settingsAppPicker.hidden = true;
+            settingsPickerReplaceId = null;
+          }
+        });
+      });
+      tiles.push(tile);
+    }
+    if (!query && filtered.length > visibleSlice.length) {
+      const moreBtn = doc.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "ql-mini-btn";
+      moreBtn.style.gridColumn = "1 / -1";
+      moreBtn.style.padding = "6px 10px";
+      moreBtn.textContent = `显示更多应用（还有 ${filtered.length - visibleSlice.length} 个）`;
+      moreBtn.addEventListener("click", () => {
+        settingsPickerLimit += 48;
+        renderSettingsAppPickerGrid();
+      });
+      tiles.push(moreBtn);
+    }
+    settingsAppPickerGrid.replaceChildren(...tiles);
+  }
+
+  function loadSettingsInstalledApps(refresh: boolean): void {
+    if (!bridge || settingsInstalledLoading) return;
+    settingsInstalledLoading = true;
+    if (btnSettingsPickerRefresh) btnSettingsPickerRefresh.disabled = true;
+    renderSettingsAppPickerGrid();
+    void bridge
+      .invoke("launcher:list-installed", { refresh })
+      .then((res) => {
+        if (res.ok && Array.isArray(res.apps)) {
+          settingsInstalledApps = res.apps;
+        }
+      })
+      .finally(() => {
+        settingsInstalledLoading = false;
+        if (btnSettingsPickerRefresh) btnSettingsPickerRefresh.disabled = false;
+        renderSettingsAppPickerGrid();
+      });
+  }
+
+  function openSettingsAppPicker(replaceTarget: { id: string; name: string } | null): void {
+    if (!settingsAppPicker) return;
+    settingsPickerReplaceId = replaceTarget?.id ?? null;
+    settingsPickerLimit = 36;
+    if (settingsAppPickerTitle) {
+      settingsAppPickerTitle.textContent = replaceTarget ? `替换「${replaceTarget.name}」` : "选择要添加的应用";
+    }
+    if (settingsAppPickerSearch) settingsAppPickerSearch.value = "";
+    settingsAppPicker.hidden = false;
+    if (settingsInstalledApps.length === 0) {
+      loadSettingsInstalledApps(false);
+    } else {
+      renderSettingsAppPickerGrid();
+    }
+    settingsAppPickerSearch?.focus();
+  }
   const previewBox = doc.getElementById("fmtPreviewBox");
   const btnTriggerDemoDue = doc.getElementById("btnTriggerDemoDue");
   const storagePathDisplay = doc.getElementById("storagePathDisplay");
@@ -511,6 +673,100 @@ export function createSettingsController(
     }
     if (selIslandLinger) {
       selIslandLinger.value = String(settings.islandLingerSeconds ?? 5);
+    }
+    const ql = settings.quickLaunch ?? getDefaultQuickLaunch();
+    if (selQuickLaunchMax) {
+      selQuickLaunchMax.value = String(ql.maxVisible);
+    }
+    if (quickLaunchCountHint) {
+      quickLaunchCountHint.textContent = `${ql.items.length} / ${ql.maxVisible}`;
+    }
+    if (quickLaunchList) {
+      if (ql.items.length === 0) {
+        const empty = doc.createElement("div");
+        empty.className = "ql-empty";
+        empty.textContent = "暂未添加应用，可在灵动岛或下方点击添加";
+        quickLaunchList.replaceChildren(empty);
+      } else {
+        const rows: HTMLElement[] = [];
+        ql.items.forEach((appItem, idx) => {
+          const isOverflow = idx >= ql.maxVisible;
+          const row = doc.createElement("div");
+          row.className = isOverflow ? "ql-item is-overflow" : "ql-item";
+
+          const iconWrap = doc.createElement("div");
+          iconWrap.className = "ql-item-icon";
+          if (appItem.iconDataUrl) {
+            const img = doc.createElement("img");
+            img.src = appItem.iconDataUrl;
+            img.alt = "";
+            iconWrap.appendChild(img);
+          } else {
+            const glyph = doc.createElement("span");
+            glyph.className = "ql-item-glyph";
+            glyph.style.background = settingsMonogramGradient(appItem.name);
+            glyph.style.width = "100%";
+            glyph.style.height = "100%";
+            glyph.style.display = "inline-flex";
+            glyph.style.alignItems = "center";
+            glyph.style.justifyContent = "center";
+            glyph.style.color = "#ffffff";
+            glyph.textContent = (appItem.name.trim()[0] ?? "?").toUpperCase();
+            iconWrap.appendChild(glyph);
+          }
+
+          const info = doc.createElement("div");
+          info.className = "ql-item-info";
+          const nameRow = doc.createElement("div");
+          nameRow.className = "ql-item-name-row";
+          const nameEl = doc.createElement("span");
+          nameEl.className = "ql-item-name";
+          nameEl.textContent = appItem.name;
+          nameEl.title = appItem.name;
+          nameRow.appendChild(nameEl);
+          if (isOverflow) {
+            const tag = doc.createElement("span");
+            tag.className = "ql-item-tag";
+            tag.textContent = "超出上限已隐藏";
+            nameRow.appendChild(tag);
+          }
+          const pathEl = doc.createElement("div");
+          pathEl.className = "ql-item-path";
+          pathEl.textContent = appItem.targetPath || appItem.launchPath;
+          pathEl.title = appItem.targetPath || appItem.launchPath;
+          info.appendChild(nameRow);
+          info.appendChild(pathEl);
+
+          const actions = doc.createElement("div");
+          actions.className = "ql-item-actions";
+
+          const replaceBtn = doc.createElement("button");
+          replaceBtn.type = "button";
+          replaceBtn.className = "ql-mini-btn";
+          replaceBtn.textContent = "替换";
+          replaceBtn.addEventListener("click", () => {
+            openSettingsAppPicker({ id: appItem.id, name: appItem.name });
+          });
+
+          const removeBtn = doc.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "ql-mini-btn danger";
+          removeBtn.textContent = "删除";
+          removeBtn.addEventListener("click", () => {
+            if (!bridge) return;
+            void bridge.invoke("launcher:remove-app", { id: appItem.id });
+          });
+
+          actions.appendChild(replaceBtn);
+          actions.appendChild(removeBtn);
+
+          row.appendChild(iconWrap);
+          row.appendChild(info);
+          row.appendChild(actions);
+          rows.push(row);
+        });
+        quickLaunchList.replaceChildren(...rows);
+      }
     }
     for (const syncFn of customSelectSyncers) {
       syncFn();
@@ -1387,7 +1643,61 @@ export function createSettingsController(
     }
 
     enhanceSelectControl(selIslandLinger);
+    enhanceSelectControl(selQuickLaunchMax);
     enhanceSelectControl(selObsidianMode);
+
+    listen(selQuickLaunchMax, "change", () => {
+      if (!selQuickLaunchMax) {
+        return;
+      }
+      const parsed = Number.parseInt(selQuickLaunchMax.value, 10);
+      const maxVisible = Number.isFinite(parsed)
+        ? Math.max(
+            MIN_QUICK_LAUNCH_MAX_VISIBLE,
+            Math.min(MAX_QUICK_LAUNCH_MAX_VISIBLE, parsed)
+          )
+        : DEFAULT_QUICK_LAUNCH_MAX_VISIBLE;
+      applyOptimisticUpdate(
+        (draft) => {
+          const cur = draft.quickLaunch ?? getDefaultQuickLaunch();
+          draft.quickLaunch = {
+            maxVisible,
+            items: cur.items,
+          };
+        },
+        { quickLaunch: { maxVisible } }
+      );
+    });
+
+    listen(btnAddQuickLaunchApp, "click", () => {
+      if (settingsAppPicker && !settingsAppPicker.hidden && settingsPickerReplaceId === null) {
+        settingsAppPicker.hidden = true;
+        return;
+      }
+      openSettingsAppPicker(null);
+    });
+
+    listen(btnAddQuickLaunchFile, "click", () => {
+      if (!bridge) {
+        return;
+      }
+      void bridge.invoke("launcher:pick-app", { source: "settings" });
+    });
+
+    listen(settingsAppPickerSearch, "input", () => {
+      renderSettingsAppPickerGrid();
+    });
+
+    listen(btnSettingsPickerRefresh, "click", () => {
+      loadSettingsInstalledApps(true);
+    });
+
+    listen(btnSettingsPickerClose, "click", () => {
+      if (settingsAppPicker) {
+        settingsAppPicker.hidden = true;
+        settingsPickerReplaceId = null;
+      }
+    });
 
     listen(selIslandLinger, "change", () => {
       if (!selIslandLinger) {

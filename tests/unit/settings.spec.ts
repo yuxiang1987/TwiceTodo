@@ -524,12 +524,16 @@ function createMockBridge(
       if (channel === "settings:update") {
         const req = payload as IpcInvokeMap["settings:update"]["req"];
         const patch = req.patch;
-        const { obsidianSync: obsidianPatch, ...restPatch } = patch;
+        const { obsidianSync: obsidianPatch, quickLaunch: quickLaunchPatch, ...restPatch } = patch;
         const currentObs = snapshot.settings.obsidianSync ?? {
           enabled: false,
           vaultDir: "",
           mode: "daily" as const,
           dailyHeading: "## 🧾 双击待办",
+        };
+        const currentQl = snapshot.settings.quickLaunch ?? {
+          maxVisible: 6,
+          items: [],
         };
         snapshot = {
           ...snapshot,
@@ -547,6 +551,12 @@ function createMockBridge(
                   ...obsidianPatch,
                 }
               : currentObs,
+            quickLaunch: quickLaunchPatch
+              ? {
+                  ...currentQl,
+                  maxVisible: quickLaunchPatch.maxVisible ?? currentQl.maxVisible,
+                }
+              : currentQl,
           },
         };
         return snapshot.settings as IpcInvokeMap[K]["res"];

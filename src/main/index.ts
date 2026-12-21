@@ -1,5 +1,6 @@
 // src/main/index.ts
-import { accessSync, constants as fsConstants, mkdirSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { accessSync, constants as fsConstants, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import {
   app,
@@ -15,6 +16,9 @@ import {
   DISABLED_HOTKEY,
   isValidCustomHotkey,
   MAILBOX_HOTKEY_MODS,
+  MAX_QUICK_LAUNCH_APPS,
+  MAX_QUICK_LAUNCH_MAX_VISIBLE,
+  MIN_QUICK_LAUNCH_MAX_VISIBLE,
   OBSIDIAN_SYNC_MODES,
   PAPER_THEME_IDS,
   resolveEffectiveMailboxHotkey,
@@ -31,6 +35,7 @@ import {
   type ObsidianSyncConfig,
   type ObsidianSyncMode,
   type PaperThemeId,
+  type QuickLaunchApp,
   type ReceiptFormatConfig,
   type RollTabId,
   type SoundPackId,
@@ -48,6 +53,8 @@ import type {
   IpcSendMap,
   ObsidianPickDirResult,
   ObsidianSyncResult,
+  QuickLaunchLaunchResult,
+  QuickLaunchPickResult,
   ScreenPoint,
   StoragePathInfo,
   StorageSwitchResult,
@@ -67,6 +74,10 @@ import {
   NON_RETRYABLE_SPAWN_CODES,
 } from "./hotkey-bridge";
 import {
+  extractWindowsIconDataUrl,
+  InstalledAppCatalog,
+} from "./installed-apps";
+import {
   removeTicketFromObsidian,
   syncAllTicketsToObsidian,
   syncTicketToObsidian,
@@ -76,7 +87,11 @@ import {
   resolveInitialDataDir,
   writeStorageConfig,
 } from "./storage-config";
-import { createDefaultObsidianSync, ReceiptStore } from "./store";
+import {
+  createDefaultObsidianSync,
+  createDefaultQuickLaunch,
+  ReceiptStore,
+} from "./store";
 import {
   TrayController,
   type LoginItemAdapter,
@@ -674,6 +689,17 @@ function parseSettingsUpdatePayload(payload: unknown): SettingsUpdatePatch | nul
     }
   }
 
+  if (isPlainRecord(raw.quickLaunch)) {
+    const ql = raw.quickLaunch;
+    if (typeof ql.maxVisible === "number" && Number.isFinite(ql.maxVisible)) {
+      const clamped = Math.min(
+        MAX_QUICK_LAUNCH_MAX_VISIBLE,
+        Math.max(MIN_QUICK_LAUNCH_MAX_VISIBLE, Math.round(ql.maxVisible))
+      );
+      patch.quickLaunch = { maxVisible: clamped };
+    }
+  }
+
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
@@ -729,6 +755,7 @@ export class MainAppController {
   private readonly openDirectoryFn:
     | ((dirPath: string) => Promise<boolean>)
     | undefined;
+  private readonly installedAppCatalog: InstalledAppCatalog;
 
   private unsubscribeStore: (() => void) | null = null;
   private mailboxAutoHideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -758,6 +785,7 @@ export class MainAppController {
     );
     this.pickDirectoryFn = options.pickDirectory;
     this.openDirectoryFn = options.openDirectory;
+    this.installedAppCatalog = new InstalledAppCatalog(this.defaultDataDir);
     this.dueScheduler =
       options.dueScheduler ??
       new DueScheduler({
@@ -1170,6 +1198,214 @@ export class MainAppController {
       return { ok: false };
     });
 
+    this.registerHandle(
+      "launcher:pick-app",
+      async (_ev, payload): Promise<QuickLaunchPickResult> => {
+        const current =
+          this.store.getSnapshot().settings.quickLaunch ?? createDefaultQuickLaunch();
+        if (current.items.length >= MAX_QUICK_LAUNCH_APPS) {
+          return { ok: false, reason: "MAX_LIMIT" };
+        }
+        const source =
+          isPlainRecord(payload) && payload.source === "settings" ? "settings" : "island";
+        const picked = await this.pickQuickLaunchAppDialog(source);
+        if (picked === "unavailable") {
+          return { ok: false, reason: "UNAVAILABLE" };
+        }
+        if (picked === null) {
+          return { ok: false, canceled: true };
+        }
+        const added = this.store.addQuickLaunchApp(picked);
+        if (!added) {
+          return { ok: false, reason: "INVALID_FILE" };
+        }
+        return { ok: true, app: added };
+      }
+    );
+
+    this.registerHandle(
+      "launcher:replace-app",
+      async (_ev, payload): Promise<QuickLaunchPickResult> => {
+        if (!isPlainRecord(payload) || typeof payload.id !== "string" || !payload.id.trim()) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        const id = payload.id.trim();
+        const current =
+          this.store.getSnapshot().settings.quickLaunch ?? createDefaultQuickLaunch();
+        if (!current.items.some((item) => item.id === id)) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        const source = payload.source === "settings" ? "settings" : "island";
+        const picked = await this.pickQuickLaunchAppDialog(source);
+        if (picked === "unavailable") {
+          return { ok: false, reason: "UNAVAILABLE" };
+        }
+        if (picked === null) {
+          return { ok: false, canceled: true };
+        }
+        const replaced = this.store.replaceQuickLaunchApp(id, picked);
+        if (!replaced) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        return { ok: true, app: replaced };
+      }
+    );
+
+    this.registerHandle("launcher:remove-app", (_ev, payload): { ok: boolean } => {
+      if (!isPlainRecord(payload) || typeof payload.id !== "string" || !payload.id.trim()) {
+        return { ok: false };
+      }
+      this.getWindowManager()?.cancelIslandBlurClose();
+      return { ok: this.store.removeQuickLaunchApp(payload.id.trim()) };
+    });
+
+    this.registerHandle(
+      "launcher:launch",
+      async (_ev, payload): Promise<QuickLaunchLaunchResult> => {
+        if (!isPlainRecord(payload) || typeof payload.id !== "string" || !payload.id.trim()) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        const id = payload.id.trim();
+        const current =
+          this.store.getSnapshot().settings.quickLaunch ?? createDefaultQuickLaunch();
+        const entry = current.items.find((item) => item.id === id);
+        if (!entry) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        // Windows StartApps (包含传统桌面程序与微软商店 UWP 应用) 统一通过 explorer.exe shell:AppsFolder\<AppID> 拉起
+        const isShellAppsFolder =
+          entry.launchPath.startsWith("shell:AppsFolder\\") ||
+          (typeof entry.appId === "string" && entry.appId.trim().length > 0);
+        if (isShellAppsFolder && process.platform === "win32") {
+          const shellTarget = entry.launchPath.startsWith("shell:AppsFolder\\")
+            ? entry.launchPath
+            : `shell:AppsFolder\\${entry.appId}`;
+          try {
+            const child = execFile("explorer.exe", [shellTarget], { windowsHide: true });
+            child.unref();
+            this.getWindowManager()?.closeInputSession();
+            return { ok: true };
+          } catch (err) {
+            return {
+              ok: false,
+              reason: "LAUNCH_FAILED",
+              error: err instanceof Error ? err.message : String(err),
+            };
+          }
+        }
+        const candidatePath = existsSync(entry.launchPath)
+          ? entry.launchPath
+          : existsSync(entry.targetPath)
+            ? entry.targetPath
+            : null;
+        if (!candidatePath) {
+          return { ok: false, reason: "MISSING_TARGET" };
+        }
+        if (typeof shell === "undefined" || typeof shell.openPath !== "function") {
+          return { ok: false, reason: "LAUNCH_FAILED" };
+        }
+        try {
+          const errMsg = await shell.openPath(candidatePath);
+          if (errMsg && errMsg.trim().length > 0) {
+            return { ok: false, reason: "LAUNCH_FAILED", error: errMsg.trim() };
+          }
+          // 启动成功后立即收起灵动岛，将前台焦点平滑让给目标软件
+          this.getWindowManager()?.closeInputSession();
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            reason: "LAUNCH_FAILED",
+            error: err instanceof Error ? err.message : String(err),
+          };
+        }
+      }
+    );
+
+    this.registerHandle("launcher:list-installed", async (_ev, payload) => {
+      const refresh = isPlainRecord(payload) && payload.refresh === true;
+      try {
+        const res = await this.installedAppCatalog.list({ refresh });
+        return { ok: true, apps: res.apps, cached: res.cached };
+      } catch {
+        return { ok: false, apps: [] };
+      }
+    });
+
+    this.registerHandle(
+      "launcher:add-installed",
+      async (_ev, payload): Promise<QuickLaunchPickResult> => {
+        if (
+          !isPlainRecord(payload) ||
+          typeof payload.installedId !== "string" ||
+          !payload.installedId.trim()
+        ) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        const current =
+          this.store.getSnapshot().settings.quickLaunch ?? createDefaultQuickLaunch();
+        if (current.items.length >= MAX_QUICK_LAUNCH_APPS) {
+          return { ok: false, reason: "MAX_LIMIT" };
+        }
+        const installedId = payload.installedId.trim();
+        let entry = this.installedAppCatalog.getCachedById(installedId);
+        if (!entry) {
+          const { apps } = await this.installedAppCatalog.list({ refresh: false });
+          entry = apps.find((a) => a.id === installedId) ?? null;
+        }
+        if (!entry) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        const added = this.store.addQuickLaunchApp({
+          name: entry.name,
+          launchPath: entry.launchPath,
+          targetPath: entry.launchPath,
+          ...(process.platform === "win32" ? { appId: entry.id } : {}),
+          iconDataUrl: entry.iconDataUrl,
+        });
+        if (!added) {
+          return { ok: false, reason: "INVALID_FILE" };
+        }
+        return { ok: true, app: added };
+      }
+    );
+
+    this.registerHandle(
+      "launcher:replace-installed",
+      async (_ev, payload): Promise<QuickLaunchPickResult> => {
+        if (
+          !isPlainRecord(payload) ||
+          typeof payload.id !== "string" ||
+          !payload.id.trim() ||
+          typeof payload.installedId !== "string" ||
+          !payload.installedId.trim()
+        ) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        const id = payload.id.trim();
+        const installedId = payload.installedId.trim();
+        let entry = this.installedAppCatalog.getCachedById(installedId);
+        if (!entry) {
+          const { apps } = await this.installedAppCatalog.list({ refresh: false });
+          entry = apps.find((a) => a.id === installedId) ?? null;
+        }
+        if (!entry) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        const replaced = this.store.replaceQuickLaunchApp(id, {
+          name: entry.name,
+          launchPath: entry.launchPath,
+          targetPath: entry.launchPath,
+          ...(process.platform === "win32" ? { appId: entry.id } : {}),
+          iconDataUrl: entry.iconDataUrl,
+        });
+        if (!replaced) {
+          return { ok: false, reason: "NOT_FOUND" };
+        }
+        return { ok: true, app: replaced };
+      }
+    );
+
     this.registerOn("staging:set-paused", (_ev, payload) => {
       if (
         !isPlainRecord(payload) ||
@@ -1495,6 +1731,146 @@ export class MainAppController {
     }
     const chosen = res.filePaths[0]?.trim();
     return chosen && chosen.length > 0 ? chosen : null;
+  }
+
+  private async pickQuickLaunchAppDialog(
+    source: "island" | "settings"
+  ): Promise<Omit<QuickLaunchApp, "id"> | null | "unavailable"> {
+    if (typeof dialog === "undefined" || typeof dialog.showOpenDialog !== "function") {
+      return "unavailable";
+    }
+    const winMgr = this.getWindowManager();
+    winMgr?.setIslandBlurSuppressed(true);
+    try {
+      const parentWin =
+        source === "settings"
+          ? (winMgr?.getWindow("settings") as BrowserWindow | undefined)
+          : undefined;
+      const isWin = process.platform === "win32";
+      const isMac = process.platform === "darwin";
+      const dialogOpts: Electron.OpenDialogOptions = {
+        title: "选择要添加到灵动岛的应用程序",
+        properties: isMac ? ["openFile"] : ["openFile", "dontAddToRecent"],
+        ...(isWin
+          ? {
+              filters: [
+                { name: "应用程序与快捷方式", extensions: ["exe", "lnk", "bat", "cmd"] },
+                { name: "所有文件", extensions: ["*"] },
+              ],
+            }
+          : isMac
+            ? {
+                defaultPath: "/Applications",
+                filters: [{ name: "应用程序", extensions: ["app"] }],
+              }
+            : {}),
+      };
+      const res = parentWin
+        ? await dialog.showOpenDialog(parentWin, dialogOpts)
+        : await dialog.showOpenDialog(dialogOpts);
+      if (res.canceled || res.filePaths.length === 0) {
+        return null;
+      }
+      const chosen = res.filePaths[0]?.trim();
+      if (!chosen) {
+        return null;
+      }
+      const launchPath = path.resolve(chosen);
+      let targetPath = launchPath;
+      let shortcutIconPath = "";
+      let shortcutIconIndex = 0;
+      let args: string | undefined;
+      if (
+        isWin &&
+        launchPath.toLowerCase().endsWith(".lnk") &&
+        typeof shell !== "undefined" &&
+        typeof shell.readShortcutLink === "function"
+      ) {
+        try {
+          const linkInfo = shell.readShortcutLink(launchPath);
+          if (linkInfo.target && linkInfo.target.trim().length > 0) {
+            targetPath = path.resolve(linkInfo.target.trim());
+          }
+          if (linkInfo.icon && linkInfo.icon.trim().length > 0) {
+            const resolvedIcon = path.resolve(linkInfo.icon.trim());
+            if (existsSync(resolvedIcon)) {
+              shortcutIconPath = resolvedIcon;
+              if (
+                typeof linkInfo.iconIndex === "number" &&
+                Number.isFinite(linkInfo.iconIndex) &&
+                linkInfo.iconIndex >= 0
+              ) {
+                shortcutIconIndex = Math.floor(linkInfo.iconIndex);
+              }
+            }
+          }
+          if (linkInfo.args && linkInfo.args.trim().length > 0) {
+            args = linkInfo.args.trim();
+          }
+        } catch {
+          // 无法解析快捷方式时直接回退原始 .lnk 路径
+        }
+      }
+      const ext = path.extname(launchPath);
+      const baseName = path.basename(launchPath, ext).trim();
+      const name = (baseName.length > 0 ? baseName : path.basename(targetPath)).slice(0, 48);
+
+      const iconCandidates: Array<{ filePath: string; iconIndex: number }> = [];
+      const seenIconPaths = new Set<string>();
+      const pushIconCandidate = (filePath: string, iconIndex: number): void => {
+        if (!filePath || seenIconPaths.has(filePath)) return;
+        seenIconPaths.add(filePath);
+        iconCandidates.push({ filePath, iconIndex });
+      };
+      if (shortcutIconPath) {
+        pushIconCandidate(shortcutIconPath, shortcutIconIndex);
+      }
+      pushIconCandidate(targetPath, 0);
+      pushIconCandidate(launchPath, 0);
+
+      let iconDataUrl = "";
+      if (isWin) {
+        for (const candidate of iconCandidates) {
+          const extracted = await extractWindowsIconDataUrl(
+            candidate.filePath,
+            candidate.iconIndex
+          );
+          if (extracted) {
+            iconDataUrl = extracted;
+            break;
+          }
+        }
+      }
+      if (!iconDataUrl && typeof app !== "undefined" && typeof app.getFileIcon === "function") {
+        for (const candidate of iconCandidates) {
+          try {
+            const nativeImg = await app.getFileIcon(candidate.filePath, { size: "normal" });
+            if (nativeImg && !nativeImg.isEmpty()) {
+              const dataUrl = nativeImg.toDataURL();
+              if (dataUrl.startsWith("data:image/")) {
+                iconDataUrl = dataUrl;
+                break;
+              }
+            }
+          } catch {
+            // 尝试下一个图标候选路径
+          }
+        }
+      }
+
+      return {
+        name,
+        launchPath,
+        targetPath,
+        ...(args ? { args } : {}),
+        iconDataUrl,
+      };
+    } finally {
+      winMgr?.setIslandBlurSuppressed(false);
+      if (source === "island") {
+        winMgr?.focusIslandIfVisible();
+      }
+    }
   }
 
   private switchStorageDirectory(targetDir: string): StorageSwitchResult {

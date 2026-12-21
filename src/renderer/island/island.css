@@ -82,7 +82,8 @@
   animation: islandWidthBloom 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-#islandRoot.is-entering:not(.has-sheet) .island-screen > * {
+#islandRoot.is-entering:not(.has-sheet) .island-screen > *,
+#islandRoot.is-entering:not(.has-sheet) .island-launcher-bar {
   animation: islandContentFadeIn 440ms ease forwards;
 }
 
@@ -131,10 +132,12 @@
   0%,
   50% {
     width: 46px;
+    max-height: 46px;
     border-radius: 99px;
   }
   100% {
-    width: 376px;
+    width: var(--island-compact-width, 376px);
+    max-height: 160px;
     border-radius: 23.5px;
   }
 }
@@ -163,10 +166,18 @@
 
 #islandRoot.is-collapsing .dynamic-island {
   width: 46px !important;
+  max-height: 46px !important;
   border-radius: 99px;
   transition:
     width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 180ms cubic-bezier(0.22, 1, 0.36, 1),
     border-radius 220ms ease;
+}
+
+#islandRoot.is-collapsing .island-launcher-bar,
+#islandRoot.is-collapsing .ticket-feeder-viewport,
+#islandRoot.is-collapsing .island-inbox-viewport {
+  display: none !important;
 }
 
 #islandRoot.is-collapsing .island-screen > * {
@@ -265,7 +276,12 @@
     border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+#islandRoot.launcher-wide {
+  --island-compact-width: 446px;
+}
+
 #islandRoot.has-sheet .dynamic-island,
+#islandRoot.launcher-wide .dynamic-island,
 #islandRoot[data-island-mode="inbox"] .dynamic-island {
   width: 446px;
 }
@@ -2013,4 +2029,466 @@
 .notes-inline-cancel:hover {
   background: rgba(255, 91, 46, 0.25);
   color: #ff9270;
+}
+
+/* ============================================================================
+ * 灵动岛快捷启动软件横排（单行横排 + 行内黑曜石替换/删除操作条）
+ * ============================================================================ */
+.island-launcher-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 12px 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.island-launcher-bar[hidden] {
+  display: none;
+}
+
+.island-launcher-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-height: 34px;
+}
+
+.island-launcher-row[data-dense="1"] {
+  gap: 5px;
+}
+
+.launcher-slot-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.launcher-slot {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.045);
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 140ms ease,
+    border-color 140ms ease;
+}
+
+.island-launcher-row[data-dense="1"] .launcher-slot {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+}
+
+.launcher-slot:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(56, 189, 248, 0.52);
+  transform: translateY(-1px);
+}
+
+.launcher-slot:active {
+  transform: translateY(0) scale(0.95);
+}
+
+.launcher-slot.is-selected {
+  border-color: rgba(255, 91, 46, 0.78);
+  background: rgba(255, 91, 46, 0.15);
+}
+
+.launcher-slot-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.island-launcher-row[data-dense="1"] .launcher-slot-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.launcher-slot-glyph {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.launcher-slot-edit {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #0f172a;
+  color: #cbd5e1;
+  font-size: 10px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.launcher-slot-wrap:hover .launcher-slot-edit,
+.launcher-slot-wrap.is-selected .launcher-slot-edit {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.launcher-slot-edit:hover {
+  background: #ff5b2e;
+  border-color: #ff7a4d;
+  color: #ffffff;
+}
+
+.launcher-add-btn {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.025);
+  color: #94a3b8;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.launcher-add-btn:hover {
+  border-style: solid;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+
+.launcher-empty-hint {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: #64748b;
+  margin-left: 4px;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.island-launcher-menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 10px;
+  background: #121622;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.island-launcher-menu[hidden] {
+  display: none;
+}
+
+.island-launcher-menu-name {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: #e2e8f0;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.island-launcher-menu-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.island-launcher-menu-btn {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.island-launcher-menu-btn:hover {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #ffffff;
+}
+
+.island-launcher-menu-btn.danger {
+  border-color: rgba(255, 91, 46, 0.45);
+  background: rgba(255, 91, 46, 0.16);
+  color: #ff9270;
+}
+
+.island-launcher-menu-btn.danger:hover {
+  background: linear-gradient(135deg, #ff7a4d, #ff5b2e);
+  border-color: #ff7a4d;
+  color: #ffffff;
+}
+
+.island-launcher-menu-close {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 99px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.island-launcher-menu-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
+
+/* ============================================================================
+ * 内置本机已安装应用选择网格面板（黑曜石磨砂，零系统文件弹窗）
+ * ============================================================================ */
+.island-app-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 13px;
+  background: #121622;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.island-app-picker[hidden] {
+  display: none;
+}
+
+.app-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-picker-title {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f8fafc;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-picker-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.app-picker-mini-btn {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.app-picker-mini-btn:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.52);
+  color: #ffffff;
+}
+
+.app-picker-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.app-picker-search {
+  width: 100%;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #090c14;
+  color: #f8fafc;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+
+.app-picker-search:focus {
+  border-color: rgba(56, 189, 248, 0.72);
+}
+
+.app-picker-search::placeholder {
+  color: #64748b;
+}
+
+.app-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 248px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.app-picker-grid::-webkit-scrollbar {
+  width: 4px;
+}
+
+.app-picker-grid::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 99px;
+}
+
+.app-picker-empty {
+  grid-column: 1 / -1;
+  padding: 26px 10px;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: #64748b;
+}
+
+.app-picker-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 6px 7px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
+  color: #e2e8f0;
+  cursor: pointer;
+  min-width: 0;
+  transition:
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 130ms ease,
+    border-color 130ms ease;
+}
+
+.app-picker-tile:hover {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.48);
+  transform: translateY(-1px);
+}
+
+.app-picker-tile.is-added {
+  border-color: rgba(255, 91, 46, 0.42);
+  background: rgba(255, 91, 46, 0.08);
+}
+
+.app-picker-tile-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.app-picker-tile-glyph {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.app-picker-tile-name {
+  width: 100%;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: #cbd5e1;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.app-picker-count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.app-picker-file-btn {
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #94a3b8;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.app-picker-file-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
 }

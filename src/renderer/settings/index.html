@@ -115,7 +115,49 @@
             </label>
           </div>
 
-          <!-- 2. 敲击音效 -->
+          <!-- 2. 灵动岛快捷启动软件 -->
+          <div class="set-card quick-launch-card">
+            <div class="set-card-title">
+              <span>灵动岛快捷启动</span>
+              <span class="storage-hint" id="quickLaunchCountHint">0 / 6</span>
+            </div>
+            <div class="fmt-row">
+              <span>灵动岛最多显示个数</span>
+              <select class="fmt-select" id="selQuickLaunchMax">
+                <option value="4">4 个</option>
+                <option value="6" selected>6 个（默认）</option>
+                <option value="8">8 个</option>
+                <option value="10">10 个</option>
+              </select>
+            </div>
+            <div class="ql-list" id="quickLaunchList">
+              <div class="ql-empty">暂未添加应用，可在灵动岛或下方点击添加</div>
+            </div>
+            <div class="ql-footer-actions">
+              <button type="button" class="storage-btn ql-add-btn" id="btnAddQuickLaunchApp">+ 从已安装应用选择</button>
+              <button type="button" class="storage-btn ql-file-btn" id="btnAddQuickLaunchFile">本地文件…</button>
+            </div>
+            <div class="ql-picker" id="settingsAppPicker" hidden>
+              <div class="ql-picker-head">
+                <span class="ql-picker-title" id="settingsAppPickerTitle">选择应用程序</span>
+                <div class="ql-picker-head-actions">
+                  <button type="button" class="ql-mini-btn" id="btnSettingsPickerRefresh">刷新</button>
+                  <button type="button" class="ql-mini-btn" id="btnSettingsPickerClose">收起</button>
+                </div>
+              </div>
+              <input
+                type="text"
+                class="ql-picker-search"
+                id="settingsAppPickerSearch"
+                placeholder="搜索应用名称（如 QQ、Orca、微信）…"
+                autocomplete="off"
+                spellcheck="false"
+              >
+              <div class="ql-picker-grid" id="settingsAppPickerGrid"></div>
+            </div>
+          </div>
+
+          <!-- 3. 敲击音效 -->
           <div class="set-card">
             <div class="set-card-title">
               <span>敲击音效</span>

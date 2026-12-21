@@ -304,6 +304,49 @@ export interface ObsidianSyncConfig {
   dailyHeading: string;
 }
 
+/** 灵动岛快捷启动软件项 */
+export interface QuickLaunchApp {
+  /** 唯一标识 (UUID) */
+  id: string;
+  /** 应用显示名称 */
+  name: string;
+  /** 原始选择路径（Windows .lnk / .exe / shell:AppsFolder\<AppID>，macOS .app） */
+  launchPath: string;
+  /** 解析后的目标可执行文件路径（用于高清图标提取与失效回退） */
+  targetPath: string;
+  /** Windows StartApps AppID（若通过已安装应用列表选择） */
+  appId?: string;
+  /** 可选启动参数（来自 Windows .lnk 解析） */
+  args?: string;
+  /** 提取缓存的 PNG DataURL 图标（为空时自动渲染黑曜石渐变首字母徽标） */
+  iconDataUrl: string;
+}
+
+/** 本机已安装应用扫描条目（用于快捷启动应用选择网格面板） */
+export interface InstalledAppEntry {
+  /** 扫描唯一键（Windows 为 StartApps AppID，macOS 为 .app 绝对路径） */
+  id: string;
+  /** 应用显示名称 */
+  name: string;
+  /** 启动路径或 shell:AppsFolder\<AppID> */
+  launchPath: string;
+  /** 透明背景高清 PNG DataURL（无自定义图标时为空字符串） */
+  iconDataUrl: string;
+}
+
+/** 灵动岛快捷启动配置 */
+export interface QuickLaunchConfig {
+  /** 灵动岛横向最多显示的图标个数（默认 6，范围 1..10） */
+  maxVisible: number;
+  /** 已配置的应用列表（调小上限时不丢弃数据，仅按顺序截取前 maxVisible 个显示） */
+  items: QuickLaunchApp[];
+}
+
+export const DEFAULT_QUICK_LAUNCH_MAX_VISIBLE = 6;
+export const MIN_QUICK_LAUNCH_MAX_VISIBLE = 1;
+export const MAX_QUICK_LAUNCH_MAX_VISIBLE = 10;
+export const MAX_QUICK_LAUNCH_APPS = 30;
+
 /** 全局应用设置 */
 export interface AppSettings {
   theme: ThemeId; // 默认 "mint"
@@ -321,6 +364,7 @@ export interface AppSettings {
   receiptFormat: ReceiptFormatConfig; // 其中 brandText 写入 Store 时强制消毒裁剪为 <= 32 字符
   mailboxDock: MailboxDockAnchor;
   obsidianSync?: ObsidianSyncConfig; // Obsidian 本地 Markdown 单向镜像同步（默认关闭，向下兼容旧快照）
+  quickLaunch?: QuickLaunchConfig; // 灵动岛软件快捷启动配置（向下兼容旧快照）
 }
 
 /** 未投递打字草稿状态（保障按 Esc 收起或 3秒悬停点击“撤回修改”100% 无损恢复） */

@@ -507,6 +507,7 @@ export class WindowManager {
   private islandSessionActive = false;
   private lastSessionOpenedAt = 0;
   private islandBlurTimer: ReturnType<typeof setTimeout> | null = null;
+  private islandBlurSuppressed = false;
   private readonly activeFlightIds = new Set<string>();
   private readonly fxFlightTimers = new Map<
     string,
@@ -1258,6 +1259,30 @@ export class WindowManager {
     this.lastSessionOpenedAt = this.now();
   }
 
+  /** 在唤起系统文件选择框等外部原生弹窗期间，暂停灵动岛失焦自动隐藏 */
+  public setIslandBlurSuppressed(suppressed: boolean): void {
+    this.islandBlurSuppressed = suppressed;
+    if (suppressed) {
+      this.clearIslandBlurTimer();
+    } else {
+      this.lastSessionOpenedAt = this.now();
+    }
+  }
+
+  /** 外部弹窗关闭后，若灵动岛仍处于可见会话态，则重新聚焦并置顶 */
+  public focusIslandIfVisible(): void {
+    if (this.disposed || !this.islandSessionActive) {
+      return;
+    }
+    const island = this.getWindow("island");
+    if (!island || !island.isVisible()) {
+      return;
+    }
+    this.lastSessionOpenedAt = this.now();
+    this.reassertAlwaysOnTop(island, WINDOW_SPECS.island.alwaysOnTopLevel);
+    this.focusIslandForInput(island);
+  }
+
   private clearIslandBlurTimer(): void {
     if (this.islandBlurTimer !== null) {
       clearTimeout(this.islandBlurTimer);
@@ -1266,7 +1291,7 @@ export class WindowManager {
   }
 
   private handleIslandBlur(island: ManagedWindow): void {
-    if (this.disposed || !this.islandSessionActive) {
+    if (this.disposed || !this.islandSessionActive || this.islandBlurSuppressed) {
       return;
     }
     if (this.now() - this.lastSessionOpenedAt < this.islandBlurGraceMs) {
@@ -1278,6 +1303,7 @@ export class WindowManager {
       if (
         this.disposed ||
         !this.islandSessionActive ||
+        this.islandBlurSuppressed ||
         this.getWindow("island") !== island ||
         !island.isVisible() ||
         island.isFocused()

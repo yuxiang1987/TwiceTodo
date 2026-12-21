@@ -21,11 +21,15 @@ import {
   DEFAULT_MAILBOX_HOTKEY,
   DEFAULT_NOTE_HOTKEY,
   DEFAULT_OBSIDIAN_DAILY_HEADING,
+  DEFAULT_QUICK_LAUNCH_MAX_VISIBLE,
   DEFAULT_VOLUME,
   isNoteTicket,
   isValidCustomHotkey,
   MAILBOX_HOTKEY_MODS,
   MAX_BRAND_TEXT_LENGTH,
+  MAX_QUICK_LAUNCH_APPS,
+  MAX_QUICK_LAUNCH_MAX_VISIBLE,
+  MIN_QUICK_LAUNCH_MAX_VISIBLE,
   OBSIDIAN_SYNC_MODES,
   PAPER_THEME_IDS,
   ROLL_TAB_IDS,
@@ -48,6 +52,8 @@ import {
   type ObsidianSyncMode,
   type PaperThemeId,
   type PersistedStoreSchemaV1,
+  type QuickLaunchApp,
+  type QuickLaunchConfig,
   type ReceiptCustomField,
   type ReceiptFormatConfig,
   type RecurrenceRule,
@@ -238,6 +244,13 @@ export function createDefaultObsidianSync(): ObsidianSyncConfig {
   };
 }
 
+export function createDefaultQuickLaunch(): QuickLaunchConfig {
+  return {
+    maxVisible: DEFAULT_QUICK_LAUNCH_MAX_VISIBLE,
+    items: [],
+  };
+}
+
 export function createDefaultSettings(): AppSettings {
   return {
     theme: "mint",
@@ -254,6 +267,7 @@ export function createDefaultSettings(): AppSettings {
     receiptFormat: createDefaultReceiptFormat(),
     mailboxDock: createDefaultMailboxDock(),
     obsidianSync: createDefaultObsidianSync(),
+    quickLaunch: createDefaultQuickLaunch(),
   };
 }
 
@@ -412,9 +426,84 @@ function sanitizeCustomNoteTags(raw: unknown, fallback: string[] = []): string[]
   return result;
 }
 
+function sanitizeQuickLaunchApp(raw: unknown): QuickLaunchApp | null {
+  if (!isPlainObject(raw)) {
+    return null;
+  }
+  const launchPath =
+    typeof raw.launchPath === "string" ? raw.launchPath.replace(/[\r\n]/g, "").trim() : "";
+  const targetPathRaw =
+    typeof raw.targetPath === "string" ? raw.targetPath.replace(/[\r\n]/g, "").trim() : "";
+  const targetPath = targetPathRaw.length > 0 ? targetPathRaw : launchPath;
+  if (launchPath.length === 0 || targetPath.length === 0) {
+    return null;
+  }
+  const id =
+    typeof raw.id === "string" && raw.id.trim().length > 0
+      ? raw.id.trim().slice(0, 64)
+      : randomUUID();
+  const rawName = typeof raw.name === "string" ? raw.name.replace(/[\r\n]/g, " ").trim() : "";
+  const name = (rawName.length > 0 ? rawName : path.basename(launchPath)).slice(0, 48);
+  const args =
+    typeof raw.args === "string" && raw.args.trim().length > 0
+      ? raw.args.replace(/[\r\n]/g, " ").trim().slice(0, 512)
+      : undefined;
+  const appId =
+    typeof raw.appId === "string" && raw.appId.trim().length > 0
+      ? raw.appId.replace(/[\r\n]/g, "").trim().slice(0, 260)
+      : undefined;
+  const rawIcon = typeof raw.iconDataUrl === "string" ? raw.iconDataUrl.trim() : "";
+  const iconDataUrl =
+    rawIcon.startsWith("data:image/") && rawIcon.length <= 200_000 ? rawIcon : "";
+  return {
+    id,
+    name,
+    launchPath,
+    targetPath,
+    ...(appId ? { appId } : {}),
+    ...(args ? { args } : {}),
+    iconDataUrl,
+  };
+}
+
+function sanitizeQuickLaunch(
+  raw: unknown,
+  base: QuickLaunchConfig = createDefaultQuickLaunch()
+): QuickLaunchConfig {
+  const obj = isPlainObject(raw) ? raw : {};
+  const maxVisible =
+    typeof obj.maxVisible === "number" && Number.isFinite(obj.maxVisible)
+      ? clamp(
+          Math.round(obj.maxVisible),
+          MIN_QUICK_LAUNCH_MAX_VISIBLE,
+          MAX_QUICK_LAUNCH_MAX_VISIBLE
+        )
+      : clamp(
+          Math.round(base.maxVisible),
+          MIN_QUICK_LAUNCH_MAX_VISIBLE,
+          MAX_QUICK_LAUNCH_MAX_VISIBLE
+        );
+  const sourceItems = Array.isArray(obj.items) ? obj.items : base.items;
+  const items: QuickLaunchApp[] = [];
+  const seenIds = new Set<string>();
+  for (const entry of sourceItems) {
+    const clean = sanitizeQuickLaunchApp(entry);
+    if (!clean) continue;
+    if (seenIds.has(clean.id)) continue;
+    seenIds.add(clean.id);
+    items.push(clean);
+    if (items.length >= MAX_QUICK_LAUNCH_APPS) break;
+  }
+  return {
+    maxVisible,
+    items,
+  };
+}
+
 function sanitizeSettings(raw: unknown, base = createDefaultSettings()): AppSettings {
   const obj = isPlainObject(raw) ? raw : {};
   const baseObsidian = base.obsidianSync ?? createDefaultObsidianSync();
+  const baseQuickLaunch = base.quickLaunch ?? createDefaultQuickLaunch();
   const customNoteTags =
     "customNoteTags" in obj
       ? sanitizeCustomNoteTags(obj.customNoteTags, [])
@@ -450,6 +539,7 @@ function sanitizeSettings(raw: unknown, base = createDefaultSettings()): AppSett
     receiptFormat: sanitizeReceiptFormat(obj.receiptFormat, base.receiptFormat),
     mailboxDock: sanitizeMailboxDock(obj.mailboxDock, base.mailboxDock),
     obsidianSync: sanitizeObsidianSync(obj.obsidianSync, baseObsidian),
+    quickLaunch: sanitizeQuickLaunch(obj.quickLaunch, baseQuickLaunch),
   };
 }
 
@@ -561,12 +651,17 @@ function cloneTicket(ticket: TodoTicket): TodoTicket {
 }
 
 function cloneSettings(settings: AppSettings): AppSettings {
+  const ql = settings.quickLaunch ?? createDefaultQuickLaunch();
   return {
     ...settings,
     ...(settings.customNoteTags ? { customNoteTags: [...settings.customNoteTags] } : {}),
     receiptFormat: { ...settings.receiptFormat },
     mailboxDock: { ...settings.mailboxDock },
     obsidianSync: { ...(settings.obsidianSync ?? createDefaultObsidianSync()) },
+    quickLaunch: {
+      maxVisible: ql.maxVisible,
+      items: ql.items.map((item) => ({ ...item })),
+    },
   };
 }
 
@@ -1350,6 +1445,18 @@ export class ReceiptStore {
       };
     }
 
+    const currentQuickLaunch = this.data.settings.quickLaunch ?? createDefaultQuickLaunch();
+    const nextQuickLaunchRaw: QuickLaunchConfig = patch.quickLaunch
+      ? {
+          // 安全红线：settings:update 仅允许更新 maxVisible，严禁渲染进程直接写入应用路径列表
+          maxVisible:
+            typeof patch.quickLaunch.maxVisible === "number"
+              ? patch.quickLaunch.maxVisible
+              : currentQuickLaunch.maxVisible,
+          items: currentQuickLaunch.items,
+        }
+      : currentQuickLaunch;
+
     const mergedRaw: Record<string, unknown> = {
       ...this.data.settings,
       ...patch,
@@ -1361,6 +1468,7 @@ export class ReceiptStore {
         : this.data.settings.receiptFormat,
       mailboxDock: this.data.settings.mailboxDock,
       obsidianSync: nextObsidianRaw,
+      quickLaunch: nextQuickLaunchRaw,
     };
 
     this.data.settings = sanitizeSettings(mergedRaw, this.data.settings);
@@ -1397,6 +1505,95 @@ export class ReceiptStore {
     this.notify();
 
     return this.getSnapshot();
+  }
+
+  /**
+   * 仅供主进程原生文件选择器调用：新增快捷启动软件项。
+   */
+  public addQuickLaunchApp(input: Omit<QuickLaunchApp, "id">): QuickLaunchApp | null {
+    const current = this.data.settings.quickLaunch ?? createDefaultQuickLaunch();
+    if (current.items.length >= MAX_QUICK_LAUNCH_APPS) {
+      return null;
+    }
+    const clean = sanitizeQuickLaunchApp({
+      ...input,
+      id: this.generateId(),
+    });
+    if (!clean) {
+      return null;
+    }
+    const nextQuickLaunch = sanitizeQuickLaunch(
+      {
+        maxVisible: current.maxVisible,
+        items: [...current.items, clean],
+      },
+      current
+    );
+    this.data.settings = {
+      ...this.data.settings,
+      quickLaunch: nextQuickLaunch,
+    };
+    this.schedulePersist();
+    this.notify();
+    return { ...clean };
+  }
+
+  /**
+   * 仅供主进程原生文件选择器调用：按 id 替换已有快捷启动软件项。
+   */
+  public replaceQuickLaunchApp(
+    id: string,
+    input: Omit<QuickLaunchApp, "id">
+  ): QuickLaunchApp | null {
+    const current = this.data.settings.quickLaunch ?? createDefaultQuickLaunch();
+    const index = current.items.findIndex((item) => item.id === id);
+    if (index < 0) {
+      return null;
+    }
+    const clean = sanitizeQuickLaunchApp({
+      ...input,
+      id,
+    });
+    if (!clean) {
+      return null;
+    }
+    const nextItems = current.items.slice();
+    nextItems[index] = clean;
+    const nextQuickLaunch = sanitizeQuickLaunch(
+      {
+        maxVisible: current.maxVisible,
+        items: nextItems,
+      },
+      current
+    );
+    this.data.settings = {
+      ...this.data.settings,
+      quickLaunch: nextQuickLaunch,
+    };
+    this.schedulePersist();
+    this.notify();
+    return { ...clean };
+  }
+
+  /**
+   * 删除指定 id 的快捷启动软件项。
+   */
+  public removeQuickLaunchApp(id: string): boolean {
+    const current = this.data.settings.quickLaunch ?? createDefaultQuickLaunch();
+    const nextItems = current.items.filter((item) => item.id !== id);
+    if (nextItems.length === current.items.length) {
+      return false;
+    }
+    this.data.settings = {
+      ...this.data.settings,
+      quickLaunch: {
+        maxVisible: current.maxVisible,
+        items: nextItems,
+      },
+    };
+    this.schedulePersist();
+    this.notify();
+    return true;
   }
 
   public saveMailboxDock(anchor: MailboxDockAnchor): IpcInvokeMap["mailbox:save-dock"]["res"] {

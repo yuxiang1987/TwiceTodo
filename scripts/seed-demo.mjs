@@ -242,6 +242,10 @@ export function buildDemoSeedState(nowMs = Date.now()) {
         mode: "daily",
         dailyHeading: "## 🧾 桌面小票",
       },
+      quickLaunch: {
+        maxVisible: 6,
+        items: [],
+      },
     },
     draft: {
       markdownText: "",

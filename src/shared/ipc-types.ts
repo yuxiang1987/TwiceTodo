@@ -3,9 +3,12 @@ import type {
   AppSettings,
   AppStateSnapshot,
   DraftState,
+  InstalledAppEntry,
   MailboxDockAnchor,
   ObsidianSyncConfig,
   PaperThemeId,
+  QuickLaunchApp,
+  QuickLaunchConfig,
   RecurrenceRule,
   RollTabId,
   ThemeId,
@@ -79,6 +82,19 @@ export interface ObsidianPickDirResult {
   readonly ok: boolean;
   readonly canceled?: boolean;
   readonly vaultDir: string;
+}
+
+export interface QuickLaunchPickResult {
+  readonly ok: boolean;
+  readonly canceled?: boolean;
+  readonly reason?: "MAX_LIMIT" | "INVALID_FILE" | "NOT_FOUND" | "UNAVAILABLE";
+  readonly app?: QuickLaunchApp;
+}
+
+export interface QuickLaunchLaunchResult {
+  readonly ok: boolean;
+  readonly reason?: "NOT_FOUND" | "MISSING_TARGET" | "LAUNCH_FAILED";
+  readonly error?: string;
 }
 
 export interface TrayMenuRenderItem {
@@ -160,12 +176,13 @@ export interface IpcInvokeMap {
   };
   "settings:update": {
     req: {
-      patch: Partial<Omit<AppSettings, "receiptFormat" | "mailboxDock" | "obsidianSync">> & {
+      patch: Partial<Omit<AppSettings, "receiptFormat" | "mailboxDock" | "obsidianSync" | "quickLaunch">> & {
         receiptFormat?: Partial<AppSettings["receiptFormat"]>;
         obsidianSync?: Partial<Pick<ObsidianSyncConfig, "enabled" | "mode" | "dailyHeading">> & {
           /** 仅允许清空为 ""；严禁渲染进程写入任意磁盘路径 */
           vaultDir?: "";
         };
+        quickLaunch?: Partial<Pick<QuickLaunchConfig, "maxVisible">>;
       };
     };
     res: AppSettings;
@@ -217,6 +234,34 @@ export interface IpcInvokeMap {
   "obsidian:open-dir": {
     req: undefined;
     res: { ok: boolean };
+  };
+  "launcher:pick-app": {
+    req: { source?: "island" | "settings" } | undefined;
+    res: QuickLaunchPickResult;
+  };
+  "launcher:replace-app": {
+    req: { id: string; source?: "island" | "settings" };
+    res: QuickLaunchPickResult;
+  };
+  "launcher:remove-app": {
+    req: { id: string };
+    res: { ok: boolean };
+  };
+  "launcher:launch": {
+    req: { id: string };
+    res: QuickLaunchLaunchResult;
+  };
+  "launcher:list-installed": {
+    req: { refresh?: boolean } | undefined;
+    res: { ok: boolean; apps: InstalledAppEntry[]; cached?: boolean };
+  };
+  "launcher:add-installed": {
+    req: { installedId: string };
+    res: QuickLaunchPickResult;
+  };
+  "launcher:replace-installed": {
+    req: { id: string; installedId: string };
+    res: QuickLaunchPickResult;
   };
 }
 

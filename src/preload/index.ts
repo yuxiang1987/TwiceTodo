@@ -26,6 +26,13 @@ export const ALLOWED_INVOKE = new Set<keyof IpcInvokeMap>([
   "obsidian:pick-dir",
   "obsidian:sync-now",
   "obsidian:open-dir",
+  "launcher:pick-app",
+  "launcher:replace-app",
+  "launcher:remove-app",
+  "launcher:launch",
+  "launcher:list-installed",
+  "launcher:add-installed",
+  "launcher:replace-installed",
 ]);
 
 export const ALLOWED_SEND = new Set<keyof IpcSendMap>([

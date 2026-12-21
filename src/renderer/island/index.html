@@ -72,6 +72,42 @@
           </div>
         </div>
 
+        <!-- 快捷启动软件横排（胶囊态可见，敲字/收件箱/灵感/到期提醒自动收起） -->
+        <div id="islandLauncherBar" class="island-launcher-bar" hidden>
+          <div id="islandLauncherRow" class="island-launcher-row" role="toolbar" aria-label="快捷启动软件"></div>
+          <div id="islandLauncherMenu" class="island-launcher-menu" role="menu" hidden>
+            <span id="islandLauncherMenuName" class="island-launcher-menu-name"></span>
+            <div class="island-launcher-menu-actions">
+              <button id="btnLauncherReplace" type="button" class="island-launcher-menu-btn" role="menuitem">替换</button>
+              <button id="btnLauncherRemove" type="button" class="island-launcher-menu-btn danger" role="menuitem">删除</button>
+              <button id="btnLauncherMenuClose" type="button" class="island-launcher-menu-close" aria-label="关闭菜单">×</button>
+            </div>
+          </div>
+          <!-- 内置本机已安装应用图标选择面板（无需翻找磁盘路径） -->
+          <div id="islandAppPicker" class="island-app-picker" hidden>
+            <div class="app-picker-head">
+              <span id="appPickerTitle" class="app-picker-title">选择应用程序</span>
+              <div class="app-picker-head-actions">
+                <button id="btnAppPickerRefresh" type="button" class="app-picker-mini-btn" title="重新扫描本机已安装应用">刷新</button>
+                <button id="btnAppPickerClose" type="button" class="island-launcher-menu-close" aria-label="关闭应用选择">×</button>
+              </div>
+            </div>
+            <input
+              id="appPickerSearch"
+              type="text"
+              class="app-picker-search"
+              placeholder="搜索应用名称（如 QQ、Orca、微信）…"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <div id="appPickerGrid" class="app-picker-grid" role="listbox" aria-label="本机已安装应用"></div>
+            <div class="app-picker-foot">
+              <span id="appPickerCount" class="app-picker-count">加载中…</span>
+              <button id="btnAppPickerBrowseFile" type="button" class="app-picker-file-btn">从本地文件选择…</button>
+            </div>
+          </div>
+        </div>
+
         <!-- 敲字出票视口（未敲字时严格三归零） -->
         <section id="feederViewport" class="ticket-feeder-viewport" aria-label="Receipt feeder viewport"></section>
 
